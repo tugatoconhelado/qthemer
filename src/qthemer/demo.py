@@ -1,0 +1,476 @@
+"""Demo application for theming system."""
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QRadioButton,
+    QScrollBar,
+    QSlider,
+    QSpinBox,
+    QSplitter,
+    QTableView,
+    QTabWidget,
+    QTextEdit,
+    QToolBar,
+    QToolButton,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+
+class _TabMixin:
+    """Mini-mixin with common helpers for demo tabs."""
+
+    @staticmethod
+    def _heading(text: str) -> QLabel:
+        lbl = QLabel(text)
+        lbl.setProperty("heading", True)
+        return lbl
+
+    @staticmethod
+    def _group(title: str, layout) -> QGroupBox:
+        gb = QGroupBox(title)
+        gb.setLayout(layout)
+        return gb
+
+
+class ThemeDemo(QWidget, _TabMixin):
+    """A demonstration window for the available themes."""
+
+    def __init__(self, parent=None, *args, **kwargs):
+        super().__init__(*args, parent=parent, **kwargs)
+        self.setWindowTitle("Quest Modern Theme Demo")
+        self.resize(660, 540)
+
+        layout = QVBoxLayout(self)
+
+        tabs = QTabWidget(parent=self)
+        layout.addWidget(tabs)
+
+        tabs.addTab(self._build_inputs_tab(), "Inputs")
+        tabs.addTab(self._build_buttons_tab(), "Buttons")
+        tabs.addTab(self._build_selection_tab(), "Selection")
+        tabs.addTab(self._build_views_tab(), "Views")
+        tabs.addTab(self._build_structure_tab(), "Structure")
+
+    # ================================================================
+    # Tab 1 — Inputs
+    # ================================================================
+
+    def _build_inputs_tab(self) -> QWidget:
+        tab = QWidget(parent=self)
+        layout = QVBoxLayout(tab)
+
+        layout.addWidget(self._heading("Text Inputs"))
+
+        normal = QLineEdit("Normal text input", parent=tab)
+        disabled = QLineEdit("Disabled text input", parent=tab)
+        disabled.setEnabled(False)
+        with_placeholder = QLineEdit(parent=tab)
+        with_placeholder.setPlaceholderText("Placeholder text...")
+
+        text_edit = QTextEdit()
+        text_edit.setPlainText(
+            "QTextEdit – Rich text editor widget.\nSecond line for testing."
+        )
+
+        plain = QPlainTextEdit()
+        plain.setPlainText("QPlainTextEdit – Plain text editor.\nLine two.")
+
+        layout.addWidget(normal)
+        layout.addWidget(disabled)
+        layout.addWidget(with_placeholder)
+        layout.addWidget(text_edit)
+        layout.addWidget(plain)
+
+        layout.addWidget(self._heading("Spinners"))
+
+        spin_row = QHBoxLayout()
+        spin_row.addWidget(QLabel("QSpinBox:"))
+        spin = QSpinBox()
+        spin.setRange(0, 100)
+        spin.setValue(42)
+        spin_row.addWidget(spin)
+
+        spin_row.addWidget(QLabel("QDoubleSpinBox:"))
+        dspin = QDoubleSpinBox()
+        dspin.setRange(0.0, 1.0)
+        dspin.setSingleStep(0.1)
+        dspin.setValue(0.75)
+        spin_row.addWidget(dspin)
+        layout.addLayout(spin_row)
+
+        layout.addWidget(self._heading("Combo Boxes"))
+
+        combo_row = QHBoxLayout()
+        combo = QComboBox()
+        combo.addItems(["Option One", "Option Two", "Option Three"])
+        combo.setCurrentIndex(1)
+        combo_row.addWidget(combo)
+
+        combo_editable = QComboBox()
+        combo_editable.setEditable(True)
+        combo_editable.addItems(["Apple", "Banana", "Cherry"])
+        combo_editable.setCurrentText("Banana")
+        combo_row.addWidget(combo_editable)
+        layout.addLayout(combo_row)
+
+        # Disabled combos
+        disabled_row = QHBoxLayout()
+        combo_disabled = QComboBox()
+        combo_disabled.addItems(["Disabled Combo"])
+        combo_disabled.setEnabled(False)
+        disabled_row.addWidget(combo_disabled)
+
+        spin_disabled = QSpinBox()
+        spin_disabled.setValue(10)
+        spin_disabled.setEnabled(False)
+        disabled_row.addWidget(spin_disabled)
+        layout.addLayout(disabled_row)
+
+        layout.addStretch()
+        return tab
+
+    # ================================================================
+    # Tab 2 — Buttons
+    # ================================================================
+
+    def _build_buttons_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        layout.addWidget(self._heading("Button Variants"))
+
+        # Normal buttons
+        normal_row = QHBoxLayout()
+        normal_row.addWidget(QPushButton("Normal"))
+        normal_row.addWidget(QPushButton("Hover Test"))
+        nrm_disabled = QPushButton("Disabled")
+        nrm_disabled.setEnabled(False)
+        normal_row.addWidget(nrm_disabled)
+        layout.addLayout(normal_row)
+
+        # Accent buttons
+        accent_row = QHBoxLayout()
+        prim = QPushButton("Primary")
+        prim.setObjectName("primaryButton")
+        accent_row.addWidget(prim)
+
+        sec = QPushButton("Secondary")
+        sec.setObjectName("secondaryButton")
+        accent_row.addWidget(sec)
+
+        danger = QPushButton("Danger")
+        danger.setObjectName("dangerButton")
+        accent_row.addWidget(danger)
+        layout.addLayout(accent_row)
+
+        # Disabled accent buttons
+        disabled_accent_row = QHBoxLayout()
+        prim_d = QPushButton("Primary Disabled")
+        prim_d.setObjectName("primaryButton")
+        prim_d.setEnabled(False)
+        disabled_accent_row.addWidget(prim_d)
+
+        sec_d = QPushButton("Secondary Disabled")
+        sec_d.setObjectName("secondaryButton")
+        sec_d.setEnabled(False)
+        disabled_accent_row.addWidget(sec_d)
+
+        danger_d = QPushButton("Danger Disabled")
+        danger_d.setObjectName("dangerButton")
+        danger_d.setEnabled(False)
+        disabled_accent_row.addWidget(danger_d)
+        layout.addLayout(disabled_accent_row)
+
+        layout.addWidget(self._heading("Tool Buttons"))
+
+        # Toolbar with tool buttons
+        toolbar = QToolBar("Demo Toolbar")
+        toolbar.addWidget(QToolButton())
+        toolbar.widgetForAction(toolbar.addAction("Normal"))
+        checkable = QToolButton()
+        checkable.setCheckable(True)
+        checkable.setText("Checkable")
+        toolbar.addWidget(checkable)
+        checked = QToolButton()
+        checked.setCheckable(True)
+        checked.setChecked(True)
+        checked.setText("Checked")
+        toolbar.addWidget(checked)
+        disabled_tb = QToolButton()
+        disabled_tb.setText("Disabled")
+        disabled_tb.setEnabled(False)
+        toolbar.addWidget(disabled_tb)
+        layout.addWidget(toolbar)
+
+        layout.addStretch()
+        return tab
+
+    # ================================================================
+    # Tab 3 — Selection widgets
+    # ================================================================
+
+    def _build_selection_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        layout.addWidget(self._heading("Checkboxes"))
+
+        cb_row = QHBoxLayout()
+        cb_col1 = QVBoxLayout()
+        cb_col1.addWidget(QCheckBox("Unchecked"))
+        cb1 = QCheckBox("Checked")
+        cb1.setChecked(True)
+        cb_col1.addWidget(cb1)
+        cb_row.addLayout(cb_col1)
+
+        cb_col2 = QVBoxLayout()
+        cb_tri = QCheckBox("Tristate (partial)")
+        cb_tri.setTristate(True)
+        cb_tri.setCheckState(Qt.CheckState.PartiallyChecked)
+        cb_col2.addWidget(cb_tri)
+        cb_dis = QCheckBox("Disabled")
+        cb_dis.setEnabled(False)
+        cb_col2.addWidget(cb_dis)
+        cb_row.addLayout(cb_col2)
+
+        cb_checked_dis = QCheckBox("Checked & Disabled")
+        cb_checked_dis.setChecked(True)
+        cb_checked_dis.setEnabled(False)
+        cb_row.addWidget(cb_checked_dis)
+        layout.addLayout(cb_row)
+
+        layout.addWidget(self._heading("Radio Buttons"))
+
+        rb_row = QHBoxLayout()
+        rb_col1 = QVBoxLayout()
+        rb1 = QRadioButton("Option A")
+        rb1.setChecked(True)
+        rb_col1.addWidget(rb1)
+        rb_col1.addWidget(QRadioButton("Option B"))
+        rb_row.addLayout(rb_col1)
+
+        rb_col2 = QVBoxLayout()
+        rb_dis = QRadioButton("Disabled")
+        rb_dis.setEnabled(False)
+        rb_col2.addWidget(rb_dis)
+        rb_sel_dis = QRadioButton("Selected & Disabled")
+        rb_sel_dis.setChecked(True)
+        rb_sel_dis.setEnabled(False)
+        rb_col2.addWidget(rb_sel_dis)
+        rb_row.addLayout(rb_col2)
+        layout.addLayout(rb_row)
+
+        layout.addWidget(self._heading("Slider"))
+
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(0, 100)
+        slider.setValue(60)
+        slider.setTickPosition(QSlider.TickPosition.TicksBelow)
+        slider.setTickInterval(20)
+        layout.addWidget(slider)
+
+        disabled_slider = QSlider(Qt.Orientation.Horizontal)
+        disabled_slider.setRange(0, 100)
+        disabled_slider.setValue(30)
+        disabled_slider.setEnabled(False)
+        layout.addWidget(disabled_slider)
+
+        layout.addWidget(self._heading("Progress"))
+
+        progress = QProgressBar()
+        progress.setValue(75)
+        layout.addWidget(progress)
+
+        progress_indeterminate = QProgressBar()
+        progress_indeterminate.setMinimum(0)
+        progress_indeterminate.setMaximum(0)  # Busy indicator
+        layout.addWidget(progress_indeterminate)
+
+        layout.addStretch()
+        return tab
+
+    # ================================================================
+    # Tab 4 — Data Views
+    # ================================================================
+
+    def _build_views_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        layout.addWidget(self._heading("Tree Widget"))
+
+        tree = QTreeWidget()
+        tree.setHeaderLabels(["Column 1", "Column 2"])
+        tree.setAlternatingRowColors(True)
+        for i in range(3):
+            parent = QTreeWidgetItem(tree, [f"Parent {i}", f"Value {i}"])
+            for j in range(3):
+                QTreeWidgetItem(parent, [f"Child {i}.{j}", f"Data {i}.{j}"])
+        tree.expandAll()
+        tree.setMinimumHeight(120)
+        layout.addWidget(tree)
+
+        layout.addWidget(self._heading("Table View"))
+
+        model = QStandardItemModel(4, 3)
+        model.setHorizontalHeaderLabels(["Name", "Type", "Status"])
+        for row in range(4):
+            model.setItem(row, 0, QStandardItem(f"Module {row + 1}"))
+            model.setItem(
+                row,
+                1,
+                QStandardItem(["Device", "Measurement", "GUI", "Experiment"][row]),
+            )
+            status = QStandardItem(["Idle", "Busy", "Error", "Disconnected"][row])
+            status.setForeground(
+                self._status_color(["#4CAF50", "#FF9800", "#F44336", "#9E9E9E"][row])
+            )
+            model.setItem(row, 2, status)
+
+        table = QTableView()
+        table.setModel(model)
+        table.setAlternatingRowColors(True)
+        table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
+        table.horizontalHeader().setStretchLastSection(True)
+        table.setMinimumHeight(120)
+        layout.addWidget(table)
+
+        layout.addWidget(self._heading("List Widget"))
+
+        list_widget = QListWidget()
+        for colour, label in [
+            ("#89b4fa", "Debug message"),
+            ("#a6e3a1", "Success message"),
+            ("#eab308", "Warning message"),
+            ("#ef4444", "Error message"),
+            ("#94e2d5", "Info message"),
+        ]:
+            item = QListWidgetItem(label)
+            item.setForeground(self._status_color(colour))
+            list_widget.addItem(item)
+        list_widget.setMinimumHeight(80)
+        layout.addWidget(list_widget)
+
+        layout.addStretch()
+        return tab
+
+    # ================================================================
+    # Tab 5 — Structure (panels, splitters, scrollbars, tooltips)
+    # ================================================================
+
+    def _build_structure_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        layout.addWidget(self._heading("Group Boxes"))
+
+        gb_row = QHBoxLayout()
+
+        # Simple vertical group
+        vbox = QVBoxLayout()
+        vbox.addWidget(QPushButton("Button in group"))
+        vbox.addWidget(QCheckBox("Checkbox in group"))
+        gb1 = self._group("Vertical Group", vbox)
+        gb_row.addWidget(gb1)
+
+        # Form-like group
+        fbox = QVBoxLayout()
+        fbox.addWidget(QLabel("Name:"))
+        fbox.addWidget(QLineEdit("Input in group"))
+        fbox.addWidget(QLabel("Description:"))
+        fbox.addWidget(QTextEdit("Multi-line\ntext in a group box."))
+        gb2 = self._group("Form Group", fbox)
+        gb_row.addWidget(gb2)
+        layout.addLayout(gb_row)
+
+        layout.addWidget(self._heading("Splitter"))
+
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        left_frame = QFrame()
+        left_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        left_layout = QVBoxLayout(left_frame)
+        left_layout.addWidget(QLabel("Left panel"))
+
+        right_frame = QFrame()
+        right_frame.setFrameShape(QFrame.Shape.StyledPanel)
+        right_layout = QVBoxLayout(right_frame)
+        right_layout.addWidget(QLabel("Right panel"))
+
+        splitter.addWidget(left_frame)
+        splitter.addWidget(right_frame)
+        splitter.setMinimumHeight(60)
+        layout.addWidget(splitter)
+
+        layout.addWidget(self._heading("Label Variants"))
+
+        lbl_row = QHBoxLayout()
+        heading = QLabel("Heading label")
+        heading.setProperty("heading", True)
+        lbl_row.addWidget(heading)
+        lbl_row.addWidget(QLabel("Normal label"))
+        disabled_lbl = QLabel("Disabled label")
+        disabled_lbl.setProperty("disabled", True)
+        lbl_row.addWidget(disabled_lbl)
+        layout.addLayout(lbl_row)
+
+        layout.addWidget(self._heading("Scrollbar"))
+
+        scroll_row = QHBoxLayout()
+        scroll_row.addWidget(QLabel("Horizontal scrollbar:"))
+
+        h_scroll = QScrollBar(Qt.Orientation.Horizontal)
+        h_scroll.setRange(0, 100)
+        h_scroll.setValue(30)
+        h_scroll.setMinimumWidth(200)
+        scroll_row.addWidget(h_scroll)
+        layout.addLayout(scroll_row)
+
+        v_scroll_row = QHBoxLayout()
+        v_scroll_row.addWidget(QLabel("Vertical scrollbar:"))
+
+        v_scroll = QScrollBar(Qt.Orientation.Vertical)
+        v_scroll.setRange(0, 100)
+        v_scroll.setValue(50)
+        v_scroll.setMinimumHeight(100)
+        v_scroll_row.addWidget(v_scroll)
+        v_scroll_row.addStretch()
+        layout.addLayout(v_scroll_row)
+
+        layout.addWidget(self._heading("Tool Tip Area (hover me)"))
+        tip_label = QLabel("Hover over this label to see a themed tooltip")
+        tip_label.setToolTip(
+            "This is a themed tooltip!\n"
+            "The popup border and background come from your theme."
+        )
+        layout.addWidget(tip_label)
+
+        layout.addStretch()
+        return tab
+
+    # ================================================================
+    # Helpers
+    # ================================================================
+
+    @staticmethod
+    def _status_color(hex_str: str):
+        """Return a QColor-compatible brush from a hex string."""
+        from PySide6.QtGui import QBrush, QColor
+
+        return QBrush(QColor(hex_str))

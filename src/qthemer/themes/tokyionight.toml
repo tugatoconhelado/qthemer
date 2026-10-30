@@ -1,0 +1,54 @@
+name = "tokyo_night"
+display_name = "Tokyo Night"
+is_dark = true
+
+[palette]
+bg_dark = "#16161e"
+bg = "#1a1b26"
+bg_highlight = "#24283b"
+selection = "#283457"
+terminal_black = "#414868"
+comment = "#565f89"
+fg_dark = "#a9b1d6"
+fg = "#c0caf5"
+blue = "#7aa2f7"
+cyan = "#7dcfff"
+sky = "#89ddff"
+green = "#9ece6a"
+magenta = "#bb9af7"
+orange = "#ff9e64"
+yellow = "#e0af68"
+red = "#f7768e"
+red_dark = "#db4b4b"
+
+[tokens.surface]
+background = "bg"
+base = "bg_dark"
+alt = "bg_highlight"
+border = "terminal_black"
+
+[tokens.text]
+primary = "fg"
+muted = "fg_dark"
+disabled = "comment"
+
+[tokens.accent]
+primary = "blue"
+hover = "sky"
+text = "bg_dark"
+selection = "selection"
+
+[tokens.status]
+trace = "comment"
+debug = "magenta"
+info = "cyan"
+success = "green"
+warning = "yellow"
+error = "red"
+critical = "red_dark"
+
+[tokens.plot]
+bg = "bg_dark"
+fg = "fg"
+grid = "bg_highlight"
+trace_colors = ["blue", "green", "yellow", "red", "magenta", "cyan"]

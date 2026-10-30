@@ -1,0 +1,254 @@
+"""Ready-to-use PySide6 UI controls for selecting and toggling themes."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QObject, QSignalBlocker, Qt
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from qthemer.demo import ThemeDemo
+from qthemer.manager import ThemeManager
+
+
+def create_toggle_action(
+    manager: ThemeManager,
+    parent: QObject | None = None,
+    *,
+    text: str = "Toggle Dark/Light Theme",
+    shortcut: str | QKeySequence | None = "Ctrl+Shift+T",
+) -> QAction:
+    """Create a ``QAction`` that toggles between dark and light themes.
+
+    Parameters
+    ----------
+    manager : ThemeManager
+        The ``ThemeManager`` instance to control.
+    parent : QObject | None, optional
+        Parent object for the action, by default ``None``.
+    text : str, optional
+        Action label text, by default ``"Toggle Dark/Light Theme"``.
+    shortcut : str | QKeySequence | None, optional
+        Keyboard shortcut for the action, by default ``"Ctrl+Shift+T"``.
+        Pass ``None`` to disable the shortcut.
+
+    Returns
+    -------
+    QAction
+        Configured action connected to ``manager.toggle_dark_light()``.
+    """
+    action = QAction(text, parent)
+    if shortcut is not None:
+        action.setShortcut(QKeySequence(shortcut))
+    action.triggered.connect(manager.toggle_dark_light)
+    return action
+
+
+def create_dialog_action(
+    manager: ThemeManager,
+    parent: QWidget | None = None,
+    *,
+    text: str = "Select Theme...",
+    shortcut: str | QKeySequence | None = None,
+) -> QAction:
+    """Create a ``QAction`` that opens the ``ThemeSelectorDialog``.
+
+    Parameters
+    ----------
+    manager : ThemeManager
+        The ``ThemeManager`` instance to pass to the dialog.
+    parent : QWidget | None, optional
+        Parent widget for the action and dialog, by default ``None``.
+    text : str, optional
+        Action label text, by default ``"Select Theme..."``.
+    shortcut : str | QKeySequence | None, optional
+        Optional keyboard shortcut, by default ``None``.
+
+    Returns
+    -------
+    QAction
+        Configured action that launches ``ThemeSelectorDialog`` when triggered.
+    """
+    action = QAction(text, parent)
+    if shortcut is not None:
+        action.setShortcut(QKeySequence(shortcut))
+
+    def _open_dialog() -> None:
+        dialog = ThemeSelectorDialog(parent=parent, manager=manager)
+        dialog.exec()
+
+    action.triggered.connect(_open_dialog)
+    return action
+
+
+class ThemeSelectorDialog(QDialog):
+    """Interactive dialog for previewing, importing, and applying themes.
+
+    Selecting a theme in the combo box previews it strictly inside the
+    embedded ``ThemeDemo`` widget. Clicking **Apply** or **OK** commits
+    the selected theme globally via ``ThemeManager.set_theme()``.
+
+    Parameters
+    ----------
+    parent : QWidget | None, optional
+        Parent widget, by default ``None``.
+    manager : ThemeManager | None, optional
+        ``ThemeManager`` instance to control. If ``None``, creates a new one.
+    """
+
+    def __init__(self, parent=None, manager: ThemeManager | None = None):
+        super().__init__(parent)
+        self._manager = manager or ThemeManager()
+
+        self.init_ui()
+        self.init_preview()
+
+        self.refresh_themes()
+
+        self._refresh_btn.clicked.connect(self.refresh_themes)
+        self._theme_combo.currentIndexChanged.connect(
+            self._on_theme_combo_index_changed
+        )
+
+        apply_btn = self.buttonBox.button(QDialogButtonBox.StandardButton.Apply)
+        if apply_btn is not None:
+            apply_btn.clicked.connect(self.apply_selected_theme)
+        self._manager.theme_changed.connect(self._sync_from_manager)
+
+    @property
+    def selected_theme_name(self) -> str | None:
+        """Return the theme identifier currently selected in the combo box."""
+        data = self._theme_combo.currentData()
+        return data if isinstance(data, str) else None
+
+    # =========================================================================
+    # Ui definition
+    # =========================================================================
+
+    def init_ui(self):
+        """Initialize GUI components."""
+        self.setObjectName("ThemeSelectorDialog")
+        self.resize(497, 594)
+        self.setWindowTitle("Select a theme")
+
+        self.main_layout = QVBoxLayout()
+        self.top_layout = QVBoxLayout()
+
+        # -- Top dialog side: Theme selector --
+        self.select_theme_layout = QHBoxLayout()
+
+        self.select_theme_label = QLabel(self)
+        self.select_theme_label.setText("Select theme:")
+        self.select_theme_layout.addWidget(self.select_theme_label, 1)
+
+        self._theme_combo = QComboBox(self)
+        self.select_theme_layout.addWidget(self._theme_combo, 2)
+
+        self._refresh_btn = QPushButton(self)
+        self._refresh_btn.setText("Refresh")
+        self.select_theme_layout.addWidget(self._refresh_btn, 1)
+
+        self.top_layout.addLayout(self.select_theme_layout, 1)
+
+        # -- Top dialog side: Theme import --
+        self.import_theme_layout = QHBoxLayout()
+
+        self.import_theme_label = QLabel(self)
+        self.import_theme_label.setText("Import theme")
+        self.import_theme_layout.addWidget(self.import_theme_label, 1)
+
+        self.import_theme_button = QPushButton()
+        self.import_theme_button.setText("Import Theme")
+        self.import_theme_layout.addWidget(self.import_theme_button, 1)
+
+        self.preview_theme_button = QPushButton()
+        self.preview_theme_button.setText("Preview")
+        self.import_theme_layout.addWidget(self.preview_theme_button, 1)
+
+        self.import_qss_button = QPushButton()
+        self.import_qss_button.setText("Import QSS")
+        self.import_theme_layout.addWidget(self.import_qss_button, 1)
+
+        self.top_layout.addLayout(self.import_theme_layout, 1)
+        self.main_layout.addLayout(self.top_layout, 2)
+
+        self.preview_layout = QVBoxLayout()
+
+        self.main_layout.addLayout(self.preview_layout, 9)
+
+        self.buttonBox = QDialogButtonBox(self)
+        self.buttonBox.setOrientation(Qt.Orientation.Horizontal)
+        self.buttonBox.setStandardButtons(
+            QDialogButtonBox.StandardButton.Apply
+            | QDialogButtonBox.StandardButton.Cancel
+            | QDialogButtonBox.StandardButton.Ok
+        )
+
+        self.main_layout.addWidget(self.buttonBox, 1)
+
+        self.setLayout(self.main_layout)
+
+        self.buttonBox.accepted.connect(self._on_accepted)
+        self.buttonBox.rejected.connect(self.reject)
+
+    def init_preview(self):
+        """Initialize the preview area with a default theme."""
+        self.preview = ThemeDemo(self)
+        self.preview_layout.addWidget(self.preview)
+
+    # =========================================================================
+    # Theme implementation
+    # =========================================================================
+
+    def preview_selected_theme(self) -> None:
+        """Apply the currently selected combo box theme to ``self.preview`` only."""
+        theme_name = self.selected_theme_name
+        if theme_name is not None:
+            self._manager.apply_theme_to_widget(self.preview, theme_name)
+
+    def apply_selected_theme(self) -> None:
+        """Commit the currently selected theme globally to ``ThemeManager``."""
+        theme_name = self.selected_theme_name
+        if theme_name is not None:
+            self._manager.set_theme(theme_name)
+
+    def refresh_themes(self) -> None:
+        """Rebuild the combo box items from the manager's registered themes."""
+        with QSignalBlocker(self._theme_combo):
+            self._theme_combo.clear()
+            for name, theme in self._manager.available_themes().items():
+                self._theme_combo.addItem(theme.display_name, userData=name)
+            self._sync_from_manager(self._manager.current_theme_name)
+        self.preview_selected_theme()
+
+    # =========================================================================
+    # Internal
+    # =========================================================================
+
+    def _sync_from_manager(self, theme_name: str) -> None:
+        """Update the combo box selection when the manager changes theme."""
+        index = self._theme_combo.findData(theme_name)
+        if index >= 0 and index != self._theme_combo.currentIndex():
+            with QSignalBlocker(self._theme_combo):
+                self._theme_combo.setCurrentIndex(index)
+        self.preview_selected_theme()
+
+    def _on_theme_combo_index_changed(self, index: int) -> None:
+        """Activate the selected theme when the user changes the combo box."""
+        if index < 0:
+            return
+        self.preview_selected_theme()
+
+    def _on_accepted(self) -> None:
+        """Apply the selected theme globally and accept the dialog."""
+        self.apply_selected_theme()
+        self.accept()

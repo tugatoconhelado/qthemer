@@ -1,0 +1,152 @@
+"""Unit tests for qthemer.manager.ThemeManager."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QSettings
+from PySide6.QtGui import QPalette
+from PySide6.QtWidgets import QApplication, QWidget
+from pytestqt.qtbot import QtBot
+
+from qthemer.builtins import (
+    DARK_TOKENS,
+    DEFAULT_DARK_THEME,
+    DEFAULT_LIGHT_THEME,
+    LIGHT_TOKENS,
+)
+from qthemer.manager import ThemeManager
+
+
+@pytest.fixture
+def temp_settings(tmp_path: Path) -> QSettings:
+    """Provide an isolated INI-backed QSettings instance in tmp_path."""
+    ini_path = tmp_path / "test_settings.ini"
+    return QSettings(str(ini_path), QSettings.Format.IniFormat)
+
+
+def test_manager_initialization_and_token_lookups(
+    qapp: QApplication, temp_settings: QSettings
+) -> None:
+    """ThemeManager should initialize with default dark theme and expose lookups."""
+    manager = ThemeManager(settings=temp_settings)
+
+    assert manager.current_theme_name == DEFAULT_DARK_THEME
+    assert manager.current_theme.is_dark is True
+    assert manager.get_color("background") == DARK_TOKENS.surface.background
+    assert manager.get_color("status.critical") == DARK_TOKENS.status.critical
+    # Named palette lookup works too
+    assert manager.get_color("mauve") == "#cba6f7"
+    assert manager.get_qcolor("accent").name() == DARK_TOKENS.accent.primary
+    assert manager.trace_colors == DARK_TOKENS.trace_colors
+    assert {DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, "system"}.issubset(
+        set(manager.available_themes().keys())
+    )
+
+    with pytest.raises(KeyError):
+        ThemeManager(initial_theme="nonexistent", settings=temp_settings)
+
+    with pytest.raises(KeyError):
+        manager.get_theme("nonexistent")
+
+
+def test_set_theme_updates_qapp_and_emits_signal(
+    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
+) -> None:
+    """set_theme() should update QApplication palette/QSS and emit theme_changed."""
+    manager = ThemeManager(settings=temp_settings)
+
+    with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
+        manager.set_theme(DEFAULT_LIGHT_THEME)
+
+    assert blocker.args == [DEFAULT_LIGHT_THEME]
+    assert manager.current_theme_name == DEFAULT_LIGHT_THEME
+    assert (
+        qapp.palette().color(QPalette.ColorRole.Window).name()
+        == LIGHT_TOKENS.surface.background
+    )
+    assert LIGHT_TOKENS.accent.primary in qapp.styleSheet()
+
+
+def test_toggle_dark_light(qapp: QApplication, temp_settings: QSettings) -> None:
+    """toggle_dark_light() should alternate between default dark and light themes."""
+    manager = ThemeManager(settings=temp_settings)
+
+    new_theme = manager.toggle_dark_light()
+    assert new_theme == DEFAULT_LIGHT_THEME
+    assert manager.current_theme_name == DEFAULT_LIGHT_THEME
+
+    new_theme = manager.toggle_dark_light()
+    assert new_theme == DEFAULT_DARK_THEME
+    assert manager.current_theme_name == DEFAULT_DARK_THEME
+
+
+def test_register_custom_theme_and_load_file(
+    tmp_path: Path, temp_settings: QSettings
+) -> None:
+    """Custom themes should register from dict or file and respect overwrite."""
+    manager = ThemeManager(settings=temp_settings, apply_on_init=False)
+
+    custom_dict = {
+        "name": "custom_solarized",
+        "display_name": "Custom Solarized",
+        "is_dark": True,
+        "tokens": DARK_TOKENS.to_dict(),
+    }
+    registered = manager.register_theme(custom_dict, overwrite=False)
+    assert registered.name == "custom_solarized"
+    assert "custom_solarized" in manager.available_themes()
+
+    with pytest.raises(ValueError, match="already registered"):
+        manager.register_theme(custom_dict, overwrite=False)
+
+    json_path = tmp_path / "custom_nord.json"
+    nord_dict = {**custom_dict, "name": "custom_nord", "display_name": "Custom Nord"}
+    json_path.write_text(json.dumps(nord_dict), encoding="utf-8")
+
+    loaded = manager.load_theme_file(json_path)
+    assert loaded.name == "custom_nord"
+    manager.set_theme("custom_nord")
+    assert manager.current_theme_name == "custom_nord"
+
+
+def test_qsettings_persistence_save_and_restore(
+    qapp: QApplication, temp_settings: QSettings
+) -> None:
+    """Selected theme should persist in QSettings and restore across instances."""
+    manager1 = ThemeManager(settings=temp_settings)
+    manager1.set_theme(DEFAULT_LIGHT_THEME)
+
+    manager2 = ThemeManager(settings=temp_settings, apply_on_init=False)
+    restored = manager2.restore_state()
+    assert restored == DEFAULT_LIGHT_THEME
+    assert manager2.current_theme_name == DEFAULT_LIGHT_THEME
+
+    temp_settings.setValue("theme/active_theme", "deleted_theme")
+    fallback = manager2.restore_state()
+    assert fallback == DEFAULT_DARK_THEME
+
+
+def test_apply_theme_to_widget_and_register_widget(
+    qtbot: QtBot, temp_settings: QSettings
+) -> None:
+    """apply_theme_to_widget and register_widget should style and update widgets."""
+    manager = ThemeManager(settings=temp_settings)
+    widget = QWidget()
+    qtbot.addWidget(widget)
+
+    manager.apply_theme_to_widget(widget, DEFAULT_LIGHT_THEME)
+    assert (
+        widget.palette().color(QPalette.ColorRole.Window).name()
+        == LIGHT_TOKENS.surface.background
+    )
+
+    seen_themes: list[str] = []
+    manager.register_widget(widget, lambda theme: seen_themes.append(theme.name))
+
+    assert seen_themes == [DEFAULT_DARK_THEME]
+
+    manager.set_theme(DEFAULT_LIGHT_THEME)
+    assert seen_themes == [DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME]

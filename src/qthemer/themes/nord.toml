@@ -1,0 +1,54 @@
+name = "nord"
+display_name = "Nord"
+is_dark = true
+
+[palette]
+nord_dark = "#242933"
+nord0 = "#2e3440"
+nord1 = "#3b4252"
+nord2 = "#434c5e"
+nord3 = "#4c566a"
+nord3_bright = "#616e88"
+nord4 = "#d8dee9"
+nord6 = "#eceff4"
+nord7 = "#8fbcbb"
+nord8 = "#88c0d0"
+nord9 = "#81a1c1"
+nord10 = "#5e81ac"
+nord11 = "#bf616a"
+nord12 = "#d08770"
+nord13 = "#ebcb8b"
+nord14 = "#a3be8c"
+nord15 = "#b48ead"
+
+[tokens.surface]
+background = "nord0"
+base = "nord_dark"
+alt = "nord1"
+border = "nord3"
+
+[tokens.text]
+primary = "nord6"
+muted = "nord4"
+disabled = "nord3_bright"
+
+[tokens.accent]
+primary = "nord8"
+hover = "nord7"
+text = "nord0"
+selection = "nord2"
+
+[tokens.status]
+trace = "nord3_bright"
+debug = "nord15"
+info = "nord8"
+success = "nord14"
+warning = "nord13"
+error = "nord11"
+critical = "nord12"
+
+[tokens.plot]
+bg = "nord_dark"
+fg = "nord6"
+grid = "nord1"
+trace_colors = ["nord8", "nord14", "nord13", "nord11", "nord15", "nord12"]

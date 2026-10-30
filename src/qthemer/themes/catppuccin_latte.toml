@@ -1,0 +1,64 @@
+name = "catppuccin_latte"
+display_name = "Catppuccin Latte"
+is_dark = false
+
+[palette]
+rosewater = "#dc8a78"
+flamingo = "#dd7878"
+pink = "#ea76cb"
+mauve = "#8839ef"
+red = "#d20f39"
+maroon = "#e64553"
+peach = "#fe640b"
+yellow = "#df8e1d"
+green = "#40a02b"
+teal = "#179299"
+sky = "#04a5e5"
+sapphire = "#209fb5"
+blue = "#1e66f5"
+lavender = "#7287fd"
+text = "#4c4f69"
+subtext1 = "#5c5f77"
+subtext0 = "#6c6f85"
+overlay2 = "#7c7f93"
+overlay1 = "#8c8fa1"
+overlay0 = "#9ca0b0"
+surface2 = "#acb0be"
+surface1 = "#bcc0cc"
+surface0 = "#ccd0da"
+base = "#eff1f5"
+mantle = "#e6e9ef"
+crust = "#dce0e8"
+white = "#ffffff"
+
+[tokens.surface]
+background = "base"
+base = "white"
+alt = "mantle"
+border = "surface1"
+
+[tokens.text]
+primary = "text"
+muted = "subtext0"
+disabled = "overlay0"
+
+[tokens.accent]
+primary = "blue"
+hover = "lavender"
+text = "white"
+selection = "surface0"
+
+[tokens.status]
+trace = "overlay1"
+debug = "lavender"
+info = "sapphire"
+success = "green"
+warning = "yellow"
+error = "red"
+critical = "maroon"
+
+[tokens.plot]
+bg = "white"
+fg = "text"
+grid = "crust"
+trace_colors = ["blue", "green", "yellow", "red", "mauve", "teal"]
