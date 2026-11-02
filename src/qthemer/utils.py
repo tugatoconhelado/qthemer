@@ -1,3 +1,6 @@
+from pathlib import Path
+
+
 def _flatten_dict(d, separator=".", prefix=""):
     result = {}
     for key, value in d.items():
@@ -63,6 +66,7 @@ def parse_stylesheet(stylesheet: str, is_dark: bool, tokens) -> str:
         "font_size_l": "15px",  # QGroupBox titles, section headers
         "font_size_xl": "18px",  # Top-level dialog or panel titles
         "font_size_xxl": "24px",  # Big live sensor readouts (e.g. "532.04 nm", "12.4 mW")
+        "icons_dir": (Path(__file__).parent / "resources" / "icons").as_posix(),
     }
 
     tokens: dict = _flatten_dict(tokens, separator="_")

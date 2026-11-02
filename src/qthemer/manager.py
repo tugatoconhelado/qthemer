@@ -7,9 +7,15 @@ from pathlib import Path
 from typing import Any
 
 from pydantic.color import Color
-from PySide6.QtCore import QObject, QSettings, Signal, Slot
+from PySide6.QtCore import QEvent, QObject, QSettings, Signal, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
-from PySide6.QtWidgets import QApplication, QStyle, QWidget
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QApplication,
+    QStyle,
+    QTreeView,
+    QWidget,
+)
 
 from qthemer.builtins import (
     DEFAULT_DARK_THEME,
@@ -58,6 +64,7 @@ class ThemeManager(QObject):
             app.styleHints().colorSchemeChanged.connect(
                 self._on_system_color_scheme_changed
             )
+            app.installEventFilter(self)
 
         if apply_on_init:
             self.apply_theme()
@@ -271,10 +278,14 @@ class ThemeManager(QObject):
         tokens: ColorTokens = self.current_tokens
         palette: QPalette = build_palette(tokens)
         stylesheet: str = self._get_stylesheet(tokens)
-        print(stylesheet)
 
         target_app.setPalette(palette)
         target_app.setStyleSheet(stylesheet)
+
+        for widget in target_app.allWidgets():
+            if isinstance(widget, QAbstractItemView):
+                widget.scheduleDelayedItemsLayout()
+                widget.doItemsLayout()
 
         self.theme_changed.emit(self._current_theme_name)
 
@@ -306,6 +317,9 @@ class ThemeManager(QObject):
 
         for child in widget.findChildren(QWidget):
             child.setPalette(palette)
+            if isinstance(child, QAbstractItemView):
+                child.scheduleDelayedItemsLayout()
+                child.doItemsLayout()
 
         widget.update()
 
@@ -408,3 +422,9 @@ class ThemeManager(QObject):
             self._themes["system"] = get_system_theme()
             self.apply_theme()
             self.theme_changed.emit("system")
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Automatically recalculate QTreeView row heights when first shown."""
+        if event.type() == QEvent.Type.Show and isinstance(watched, QTreeView):
+            watched.doItemsLayout()
+        return super().eventFilter(watched, event)

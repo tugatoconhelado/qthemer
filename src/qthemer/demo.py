@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QSplitter,
+    QStyle,
     QTableView,
     QTabWidget,
     QTextEdit,
@@ -212,21 +213,37 @@ class ThemeDemo(QWidget, _TabMixin):
 
         # Toolbar with tool buttons
         toolbar = QToolBar("Demo Toolbar")
-        toolbar.addWidget(QToolButton())
+        icon_btn = QToolButton()
+        icon_btn.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay))
+        icon_btn.setToolTip("Run Experiment")
+        toolbar.addWidget(icon_btn)
+
         toolbar.widgetForAction(toolbar.addAction("Normal"))
+        toolbar.addSeparator()
+
         checkable = QToolButton()
         checkable.setCheckable(True)
         checkable.setText("Checkable")
         toolbar.addWidget(checkable)
+
         checked = QToolButton()
         checked.setCheckable(True)
         checked.setChecked(True)
         checked.setText("Checked")
         toolbar.addWidget(checked)
+
         disabled_tb = QToolButton()
         disabled_tb.setText("Disabled")
         disabled_tb.setEnabled(False)
         toolbar.addWidget(disabled_tb)
+
+        disabled_checked_tb = QToolButton()
+        disabled_checked_tb.setText("Checked & Disabled")
+        disabled_checked_tb.setCheckable(True)
+        disabled_checked_tb.setChecked(True)
+        disabled_checked_tb.setEnabled(False)
+        toolbar.addWidget(disabled_checked_tb)
+
         layout.addWidget(toolbar)
 
         layout.addStretch()
@@ -321,21 +338,22 @@ class ThemeDemo(QWidget, _TabMixin):
     # ================================================================
 
     def _build_views_tab(self):
-        tab = QWidget()
+        tab = QWidget(self)
         layout = QVBoxLayout(tab)
 
         layout.addWidget(self._heading("Tree Widget"))
 
-        tree = QTreeWidget()
+        tree = QTreeWidget(tab)
         tree.setHeaderLabels(["Column 1", "Column 2"])
         tree.setAlternatingRowColors(True)
         for i in range(3):
             parent = QTreeWidgetItem(tree, [f"Parent {i}", f"Value {i}"])
             for j in range(3):
                 QTreeWidgetItem(parent, [f"Child {i}.{j}", f"Data {i}.{j}"])
-        tree.expandAll()
         tree.setMinimumHeight(120)
         layout.addWidget(tree)
+        tree.header().setSectionsClickable(True)
+        tree.expandAll()
 
         layout.addWidget(self._heading("Table View"))
 
