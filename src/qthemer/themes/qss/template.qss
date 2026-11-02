@@ -229,6 +229,7 @@
     QCheckBox::indicator:checked {
         background-color: ${accent_primary};
         border: 1px solid ${accent_primary};
+        image: url(${icons_dir}/check.svg);
     }
     QCheckBox::indicator:checked:hover {
         background-color: ${accent_primary_hover};
@@ -236,9 +237,8 @@
     }
     QCheckBox::indicator:indeterminate {
         background-color: ${accent_selection};
-        border: 2px solid ${accent_primary};
-        width: 14px;
-        height: 14px;
+        border: 1px solid ${accent_primary};
+        image: url(${icons_dir}/minus.svg);
     }
     QCheckBox::indicator:disabled {
         background-color: ${surface_background};
@@ -247,6 +247,7 @@
     QCheckBox::indicator:checked:disabled {
         background-color: ${text_disabled};
         border: 1px solid ${text_disabled};
+        image: url(${icons_dir}/check.svg);
     }
 
     /* --- RadioButton Indicator  --- */
@@ -874,14 +875,14 @@
     QMenu::indicator {
         width: 13px;
         height: 13px;
-        background-color: ${surface_base};
-        border: 1px solid ${surface_border};
-        border-radius: 3px;
+        background-color: transparent;
+        border: none;
         margin-left: 4px;
     }
     QMenu::indicator:checked {
-        background-color: ${accent_primary};
-        border: 1px solid ${accent_primary};
+        background-color: transparent;
+        border: none;
+        image: url(${icons_dir}/check.svg);
     }
 
 /* -----QDockWidget----- */
@@ -940,7 +941,6 @@
         margin-right: 8px;
         qproperty-expanding: 1;
     }
-
 
 /* -----QTabWidget & QTabBar----- */
 
