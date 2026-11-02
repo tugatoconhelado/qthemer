@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from pydantic.color import Color
 from PySide6.QtCore import QObject, QSettings, Signal, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
 from PySide6.QtWidgets import QApplication, QStyle, QWidget
@@ -19,6 +20,7 @@ from qthemer.builtins import (
 from qthemer.palette import build_palette
 from qthemer.stylesheet import build_stylesheet
 from qthemer.tokens import ColorTokens, Theme
+from qthemer.utils import parse_stylesheet
 
 
 class ThemeManager(QObject):
@@ -40,6 +42,7 @@ class ThemeManager(QObject):
     ) -> None:
         super().__init__(parent)
         self._themes: dict[str, Theme] = get_builtin_themes()
+        self._custom_qss: str | None = None
         self._settings = settings or QSettings(organization, application)
         self._settings_key = settings_key
         self._auto_save = auto_save
@@ -267,10 +270,13 @@ class ThemeManager(QObject):
 
         tokens: ColorTokens = self.current_tokens
         palette: QPalette = build_palette(tokens)
-        stylesheet: str = build_stylesheet(tokens)
+        stylesheet: str = self._get_stylesheet(tokens)
+        print(stylesheet)
 
         target_app.setPalette(palette)
         target_app.setStyleSheet(stylesheet)
+
+        self.theme_changed.emit(self._current_theme_name)
 
     def apply_theme_to_widget(
         self, widget: QWidget, theme_name: str | None = None
@@ -292,7 +298,7 @@ class ThemeManager(QObject):
 
         theme: Theme = self.get_theme(theme_name) if theme_name else self.current_theme
         palette = build_palette(theme.tokens)
-        stylesheet = build_stylesheet(theme.tokens)
+        stylesheet = self._get_stylesheet(theme.tokens)
 
         widget.setAutoFillBackground(True)
         widget.setStyleSheet(stylesheet)
@@ -337,6 +343,27 @@ class ThemeManager(QObject):
 
         # Apply immediately for the current theme
         callback(self.current_theme)
+
+    def apply_stylesheet(self, stylesheet: str) -> None:
+        """Apply a custom QSS stylesheet to the current application.
+
+        Parameters
+        ----------
+        stylesheet : str
+            QSS string to apply to ``QApplication``.
+        """
+        self._custom_qss = stylesheet
+        self.apply_theme()
+
+    def _get_stylesheet(self, tokens: ColorTokens) -> str:
+        """Return the parsed custom qss template if set, else the built-in qss."""
+        if self._custom_qss is not None:
+            return parse_stylesheet(
+                self._custom_qss,
+                is_dark=self.current_theme.is_dark,
+                tokens=self.current_tokens.to_dict(),
+            )
+        return build_stylesheet(tokens)
 
     # =========================================================================
     # Persistence

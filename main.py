@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 
 from PySide6.QtWidgets import QApplication, QMainWindow
 
@@ -18,6 +19,14 @@ def main():
     manager = ThemeManager()
     theme_selector = ThemeSelectorDialog(manager=manager)
     theme_selector.show()
+
+    qss_file = (
+        Path(__file__).parent / "src" / "qthemer" / "themes" / "qss" / "template.qss"
+    )
+    with open(qss_file, "r") as f:
+        qss_template = f.read()
+
+    manager.apply_stylesheet(qss_template)
 
     sys.exit(app.exec())
 

@@ -1,0 +1,377 @@
+/* -----QLabel----- */
+
+QLabel {
+    background-color: transparent;
+    color: ${text_primary};
+    border: none;
+    font-size: ${font_size_m};
+}
+
+QLabel:disabled {
+    color: ${text_disabled};
+}
+
+/* Typography variants: label.setProperty("variant", "heading") */
+QLabel[variant="heading"] {
+    font-size: ${font_size_xxl};
+    font-weight: 600;
+    color: ${text_primary};
+}
+
+QLabel[variant="subheading"] {
+    font-size: ${font_size_l};
+    color: ${text_primary};
+}
+
+QLabel[variant="muted"] {
+    font-size: ${font_size_m};
+    color: ${text_muted};
+}
+
+/* Semantic status variants (great for hardware/sensor status readouts!) */
+QLabel[variant="success"] {
+    color: ${status_success};
+    font-weight: 600;
+}
+
+QLabel[variant="warning"] {
+    color: ${status_warning};
+    font-weight: 600;
+}
+
+QLabel[variant="danger"],
+QLabel[variant="error"] {
+    color: ${status_error};
+    font-weight: 600;
+}
+
+/* -----QPushButton----- */
+
+QPushButton {
+    background-color: ${surface_alt};
+    color: ${text_primary};
+    border: 1px solid ${surface_border};
+    border-radius: ${geometry_border_radius};
+    padding: ${geometry_padding_loose};
+    min-height: 18px;
+    outline: none;
+}
+QPushButton:hover {
+  background-color: ${surface_alt_hover};
+  border: 1px solid ${accent_primary};
+}
+QPushButton:focus {
+    border: 1px solid ${accent_primary};
+}
+QPushButton:checked,
+QPushButton:pressed {
+    background-color: ${surface_alt_pressed};
+    border: 1px solid ${accent_primary};
+}
+
+/* Primary / Default Action Button (e.g. Dialog "OK" or btn.setDefault(True)) */
+QPushButton:default {
+    background-color: ${accent_primary};
+    color: ${accent_text};
+    border: 1px solid ${accent_primary};
+    font-weight: bold;
+}
+QPushButton:default:hover {
+    background-color: ${accent_primary_hover};
+    border: 1px solid ${accent_primary_hover};
+}
+QPushButton:default:pressed {
+    background-color: ${accent_primary_pressed};
+    border: 1px solid ${accent_primary_pressed};
+}
+
+/* Only turns accent if you set button.setProperty("primary", True) */
+QPushButton[variant="primary"] {
+    background-color: ${accent_primary};
+    color: ${accent_text};
+    border: 1px solid ${accent_primary};
+    font-weight: 600;
+}
+QPushButton[variant="primary"]:hover {
+    background-color: ${accent_primary_hover};
+    border: 1px solid ${accent_primary_hover};
+}
+QPushButton[variant="primary"]:pressed {
+    background-color: ${accent_primary_pressed};
+    border: 1px solid ${accent_primary_pressed};
+}
+
+QPushButton[variant="secondary"] {
+    background-color: ${surface_base};
+    color: ${text_primary};
+    border: 1px solid ${accent_primary};
+    font-weight: 600;
+}
+QPushButton[variant="secondary"]:hover {
+    background-color: ${surface_base_hover};
+    border: 1px solid ${accent_primary_hover};
+}
+QPushButton[variant="secondary"]:pressed {
+    background-color: ${surface_base_pressed};
+    border: 1px solid ${accent_primary_pressed};
+}
+
+QPushButton[variant="danger"] {
+    background-color: ${status_error};
+    color: ${accent_text};
+    border: 1px solid ${status_error};
+    font-weight: 600;
+}
+QPushButton[variant="danger"]:hover {
+    background-color: ${status_error_hover};
+    border: 1px solid ${status_error_hover};
+}
+QPushButton[variant="danger"]:pressed {
+    background-color: ${status_error_pressed};
+    border: 1px solid ${status_error_pressed};
+}
+
+
+/* Disabled State (must come last so it overrides :default and :checked) */
+QPushButton:disabled {
+    background-color: ${surface_background};
+    color: ${text_disabled};
+    border: 1px solid ${surface_border};
+}
+
+/* -----QLineEdit----- */
+
+QLineEdit {
+    background-color: ${surface_base};
+    color: ${text_primary};
+    border: 1px solid ${surface_border};
+    border-radius: ${geometry_border_radius};
+    padding: ${geometry_padding_loose};
+    min-height: 18px;
+    selection-background-color: ${accent_selection};
+    selection-color: ${text_primary};
+}
+QLineEdit:hover {
+    border: 1px solid ${text_muted};
+}
+QLineEdit:focus {
+    border: 1px solid ${accent_primary};
+}
+
+QLineEdit:read-only {
+    background-color: ${surface_background};
+    color: ${text_muted};
+    border: 1px solid ${surface_border};
+}
+
+QLineEdit:disabled {
+    background-color: ${surface_background};
+    color: ${text_disabled};
+    border: 1px solid ${surface_border};
+}
+
+/* -----QTextEdit & QPlainTextEdit----- */
+
+QTextEdit,
+QPlainTextEdit {
+    background-color: ${surface_base};
+    color: ${text_primary};
+    border: 1px solid ${surface_border};
+    border-radius: ${geometry_border_radius};
+    padding: ${geometry_padding_tight};
+    selection-background-color: ${accent_selection};
+    selection-color: ${text_primary};
+}
+
+QTextEdit:hover,
+QPlainTextEdit:hover {
+    border: 1px solid ${text_muted};
+}
+
+QTextEdit:focus,
+QPlainTextEdit:focus {
+    border: 1px solid ${accent_primary};
+}
+
+QTextEdit:disabled,
+QPlainTextEdit:disabled {
+    background-color: ${surface_background};
+    color: ${text_disabled};
+    border: 1px solid ${surface_border};
+}
+
+/* -----QToolTip----- */
+
+QToolTip {
+    background-color: ${surface_alt};
+    color: ${text_primary};
+    border: 1px solid ${surface_border};
+    padding: ${geometry_padding_tight};
+    font-size: ${font_size_s};
+    border-radius: ${geometry_border_radius};
+}
+
+/* -----QSlider----- */
+
+QSlider::groove:horizontal {
+    background-color: ${surface_base};
+    border: 1px solid ${surface_border};
+    height: 6px;
+    border-radius: 3px;
+}
+QSlider::sub-page:horizontal {
+    background-color: ${accent_primary};
+    border-radius: 3px;
+}
+QSlider::handle:horizontal {
+    background-color: ${accent_primary};
+    border: 2px solid ${surface_background};
+    width: 14px;
+    height: 14px;
+    margin: -5px 0px;
+    border-radius: 8px;
+}
+QSlider::handle:horizontal:hover {
+    background-color: ${accent_primary_hover};
+}
+QSlider::handle:horizontal:pressed {
+    background-color: ${accent_primary_pressed};
+}
+QSlider::sub-page:horizontal:disabled {
+    background-color: ${surface_border};
+}
+QSlider::handle:horizontal:disabled {
+    background-color: ${text_disabled};
+    border: 2px solid ${surface_background};
+}
+
+/* -----QScrollBar----- */
+
+QScrollBar:vertical {
+    background-color: ${surface_background};
+    width: 10px;
+    margin: 0px;
+    border: none;
+}
+
+QScrollBar::handle:vertical {
+    background-color: ${surface_border};
+    min-height: 24px;
+    border-radius: 3px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: ${text_muted};
+}
+
+QScrollBar::handle:vertical:pressed {
+    background-color: ${accent_primary};
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
+    background: none;
+    border: none;
+}
+
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical {
+    background: none;
+}
+
+QScrollBar:horizontal {
+    background-color: ${surface_background};
+    height: 10px;
+    margin: 0px;
+    border: none;
+}
+
+QScrollBar::handle:horizontal {
+    background-color: ${surface_border};
+    min-width: 24px;
+    border-radius: 3px;
+    margin: 2px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background-color: ${text_muted};
+}
+
+QScrollBar::handle:horizontal:pressed {
+    background-color: ${accent_primary};
+}
+
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal {
+    width: 0px;
+    background: none;
+    border: none;
+}
+
+QScrollBar::add-page:horizontal,
+QScrollBar::sub-page:horizontal {
+    background: none;
+}
+
+/* -----QGroupBox----- */
+
+QGroupBox {
+    background-color: transparent;
+    border: 1px solid ${surface_border};
+    border-radius: ${geometry_border_radius};
+    margin-top: 12px;
+    padding-top: 10px;
+    font-size: ${font_size_l};
+    font-weight: 600;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 12px;
+    padding: 0px 6px;
+    color: ${text_primary};
+    background-color: ${surface_background};
+}
+
+QGroupBox:disabled,
+QGroupBox::title:disabled {
+    color: ${text_disabled};
+}
+
+/* -----QTabWidget & QTabBar----- */
+
+QTabWidget::pane {
+    background-color: ${surface_background};
+    border: 1px solid ${surface_border};
+    border-radius: ${geometry_border_radius};
+    border-top-left-radius: 0px;
+    top: -1px; /* move content area up to overlap with the tab bar */
+}
+
+QTabBar::tab {
+    background-color: ${surface_alt};
+    color: ${text_muted};
+    border: 1px solid ${surface_border};
+    border-bottom: 0px; /* hide the bottom border to make it look like the tab is connected to the content area */
+    border-top-left-radius: ${geometry_border_radius_small};
+    border-top-right-radius: ${geometry_border_radius_small};
+    padding: ${geometry_padding_loose};
+    margin-right: 2px;
+}
+QTabBar::tab:hover {
+    background-color: ${surface_alt_hover};
+    color: ${text_primary};
+}
+QTabBar::tab:selected {
+    background-color: ${surface_background};
+    color: ${text_primary};
+    border-top: 2px solid ${accent_primary};
+    font-weight: 600;
+}
+QTabBar::tab:disabled {
+    background-color: ${surface_background};
+    color: ${text_disabled};
+}

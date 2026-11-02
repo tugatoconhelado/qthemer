@@ -1,7 +1,9 @@
 """Demo application for theming system."""
 
+import dis
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtGui import QBrush, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -32,6 +34,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from qthemer.builtins import DARK_TOKENS
+from qthemer.tokens import ColorTokens
+
 
 class _TabMixin:
     """Mini-mixin with common helpers for demo tabs."""
@@ -39,7 +44,7 @@ class _TabMixin:
     @staticmethod
     def _heading(text: str) -> QLabel:
         lbl = QLabel(text)
-        lbl.setProperty("heading", True)
+        lbl.setProperty("variant", "heading")
         return lbl
 
     @staticmethod
@@ -56,6 +61,7 @@ class ThemeDemo(QWidget, _TabMixin):
         super().__init__(*args, parent=parent, **kwargs)
         self.setWindowTitle("Quest Modern Theme Demo")
         self.resize(660, 540)
+        self._status_items: list[tuple[QStandardItem | QListWidgetItem, str]] = []
 
         layout = QVBoxLayout(self)
 
@@ -67,6 +73,7 @@ class ThemeDemo(QWidget, _TabMixin):
         tabs.addTab(self._build_selection_tab(), "Selection")
         tabs.addTab(self._build_views_tab(), "Views")
         tabs.addTab(self._build_structure_tab(), "Structure")
+        tabs.addTab(self._build_labels_tab(), "Labels")
 
     # ================================================================
     # Tab 1 — Inputs
@@ -158,8 +165,8 @@ class ThemeDemo(QWidget, _TabMixin):
 
         # Normal buttons
         normal_row = QHBoxLayout()
-        normal_row.addWidget(QPushButton("Normal"))
-        normal_row.addWidget(QPushButton("Hover Test"))
+        normal_row.addWidget(QPushButton("Normal", autoDefault=False))
+        normal_row.addWidget(QPushButton("Hover Test", autoDefault=False))
         nrm_disabled = QPushButton("Disabled")
         nrm_disabled.setEnabled(False)
         normal_row.addWidget(nrm_disabled)
@@ -169,14 +176,17 @@ class ThemeDemo(QWidget, _TabMixin):
         accent_row = QHBoxLayout()
         prim = QPushButton("Primary")
         prim.setObjectName("primaryButton")
+        prim.setProperty("variant", "primary")
         accent_row.addWidget(prim)
 
-        sec = QPushButton("Secondary")
+        sec = QPushButton("Secondary", autoDefault=False)
         sec.setObjectName("secondaryButton")
+        sec.setProperty("variant", "secondary")
         accent_row.addWidget(sec)
 
-        danger = QPushButton("Danger")
+        danger = QPushButton("Danger", autoDefault=False)
         danger.setObjectName("dangerButton")
+        danger.setProperty("variant", "danger")
         accent_row.addWidget(danger)
         layout.addLayout(accent_row)
 
@@ -329,20 +339,20 @@ class ThemeDemo(QWidget, _TabMixin):
 
         layout.addWidget(self._heading("Table View"))
 
-        model = QStandardItemModel(4, 3)
+        model = QStandardItemModel(4, 3, tab)
         model.setHorizontalHeaderLabels(["Name", "Type", "Status"])
-        for row in range(4):
-            model.setItem(row, 0, QStandardItem(f"Module {row + 1}"))
-            model.setItem(
-                row,
-                1,
-                QStandardItem(["Device", "Measurement", "GUI", "Experiment"][row]),
-            )
-            status = QStandardItem(["Idle", "Busy", "Error", "Disconnected"][row])
-            status.setForeground(
-                self._status_color(["#4CAF50", "#FF9800", "#F44336", "#9E9E9E"][row])
-            )
-            model.setItem(row, 2, status)
+        table_rows = [
+            ("Module 1", "Device", "Idle (Ready)", "success"),
+            ("Module 2", "Measurement", "Busy (Scanning)", "warning"),
+            ("Module 3", "GUI", "Fault Detected", "error"),
+            ("Module 4", "Experiment", "Disconnected", "trace"),
+        ]
+        for row, (mod_name, mod_type, status_text, token_key) in enumerate(table_rows):
+            model.setItem(row, 0, QStandardItem(mod_name))
+            model.setItem(row, 1, QStandardItem(mod_type))
+            status_item = QStandardItem(status_text)
+            model.setItem(row, 2, status_item)
+            self._status_items.append((status_item, token_key))
 
         table = QTableView()
         table.setModel(model)
@@ -352,20 +362,23 @@ class ThemeDemo(QWidget, _TabMixin):
         table.setMinimumHeight(120)
         layout.addWidget(table)
 
-        layout.addWidget(self._heading("List Widget"))
+        layout.addWidget(self._heading("List Widget (Status / Log Levels)"))
 
         list_widget = QListWidget()
-        for colour, label in [
-            ("#89b4fa", "Debug message"),
-            ("#a6e3a1", "Success message"),
-            ("#eab308", "Warning message"),
-            ("#ef4444", "Error message"),
-            ("#94e2d5", "Info message"),
-        ]:
+        log_entries = [
+            ("trace", "TRACE — Fine-grained hardware register poll"),
+            ("debug", "DEBUG — Connected to controller on port"),
+            ("info", "INFO — Experiment sequence initialized"),
+            ("success", "SUCCESS — Laser locked and stabilized"),
+            ("warning", "WARNING — Temperature approaching upper threshold"),
+            ("error", "ERROR — Timeout waiting for trigger pulse"),
+            ("critical", "CRITICAL — Safety interlock tripped!"),
+        ]
+        for token_key, label in log_entries:
             item = QListWidgetItem(label)
-            item.setForeground(self._status_color(colour))
             list_widget.addItem(item)
-        list_widget.setMinimumHeight(80)
+            self._status_items.append((item, token_key))
+        list_widget.setMinimumHeight(110)
         layout.addWidget(list_widget)
 
         layout.addStretch()
@@ -465,12 +478,57 @@ class ThemeDemo(QWidget, _TabMixin):
         return tab
 
     # ================================================================
+    # Tab 6 — Labels
+    # ================================================================
+
+    def _build_labels_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        layout.addWidget(self._heading("Label Variants"))
+
+        lbl_row = QVBoxLayout()
+        heading = QLabel("Heading label")
+        heading.setProperty("variant", "heading")
+        lbl_row.addWidget(heading)
+
+        subheading = QLabel("Subheading label")
+        subheading.setProperty("variant", "subheading")
+        lbl_row.addWidget(subheading)
+        lbl_row.addWidget(QLabel("Normal label"))
+
+        disabled_lbl = QLabel("Disabled label")
+        disabled_lbl.setProperty("disabled", True)
+        disabled_lbl.setEnabled(False)
+        lbl_row.addWidget(disabled_lbl)
+
+        muted_lbl = QLabel("Muted label")
+        muted_lbl.setProperty("variant", "muted")
+        lbl_row.addWidget(muted_lbl)
+
+        succes_lbl = QLabel("Success label")
+        succes_lbl.setProperty("variant", "success")
+        warning_lbl = QLabel("Warning label")
+        warning_lbl.setProperty("variant", "warning")
+        error_lbl = QLabel("Error label")
+        error_lbl.setProperty("variant", "error")
+        danger_lbl = QLabel("Danger label")
+        danger_lbl.setProperty("variant", "danger")
+        lbl_row.addWidget(succes_lbl)
+        lbl_row.addWidget(warning_lbl)
+        lbl_row.addWidget(error_lbl)
+        lbl_row.addWidget(danger_lbl)
+        layout.addLayout(lbl_row)
+
+        layout.addStretch()
+        return tab
+
+    # ================================================================
     # Helpers
     # ================================================================
 
-    @staticmethod
-    def _status_color(hex_str: str):
-        """Return a QColor-compatible brush from a hex string."""
-        from PySide6.QtGui import QBrush, QColor
-
-        return QBrush(QColor(hex_str))
+    def update_status_colors(self, tokens: ColorTokens) -> None:
+        """Update foreground colors of all status items from ``tokens.status``."""
+        for item, token_key in self._status_items:
+            color = tokens.get_qcolor(token_key)
+            item.setForeground(QBrush(color))

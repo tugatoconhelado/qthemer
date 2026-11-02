@@ -23,6 +23,21 @@ def build_stylesheet(tokens: ColorTokens) -> str:
         Formatted QSS stylesheet string.
     """
     return f"""
+/* --- Label Variants --- */
+QLabel[heading="true"], QLabel[variant="heading"] {{
+    color: {tokens.accent.primary};
+    font-weight: bold;
+    font-size: 13px;
+    margin-top: 4px;
+}}
+QLabel[variant="muted"] {{
+    color: {tokens.text.muted};
+}}
+QLabel[disabled="true"], QLabel[variant="disabled"] {{
+    color: {tokens.text.disabled};
+}}
+
+
 /* --- Tooltips --- */
 QToolTip {{
     background-color: {tokens.surface.alt};
@@ -116,5 +131,83 @@ QScrollBar::handle:horizontal:hover {{
 }}
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
     width: 0px;
+}}
+
+/* --- Group Boxes  --- */
+QGroupBox {{
+    border: 1px solid {tokens.surface.border};
+    border-radius: 4px;
+    margin-top: 8px;
+    padding-top: 8px;
+}}
+QGroupBox::title {{
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 10px;
+    padding: 0px 4px;
+    color: {tokens.text.muted};
+    font-weight: bold;
+}}
+
+/* --- Table & Tree Headers (Data Views) --- */
+QTableView {{
+    gridline-color: {tokens.surface.border};
+}}
+QHeaderView::section {{
+    background-color: {tokens.surface.alt};
+    color: {tokens.text.primary};
+    border: none;
+    border-right: 1px solid {tokens.surface.border};
+    border-bottom: 1px solid {tokens.surface.border};
+    padding: 4px 8px;
+    font-weight: bold;
+}}
+QTableCornerButton::section {{
+    background-color: {tokens.surface.alt};
+    border: none;
+    border-right: 1px solid {tokens.surface.border};
+    border-bottom: 1px solid {tokens.surface.border};
+}}
+
+/* --- Progress Bars --- */
+QProgressBar {{
+    background-color: {tokens.surface.base};
+    color: {tokens.text.primary};
+    border: 1px solid {tokens.surface.border};
+    border-radius: 4px;
+    text-align: center;
+}}
+QProgressBar::chunk {{
+    background-color: {tokens.accent.primary};
+    border-radius: 3px;
+}}
+
+/* --- Menus & Menu Bars --- */
+QMenuBar {{
+    background-color: {tokens.surface.background};
+    color: {tokens.text.primary};
+    border-bottom: 1px solid {tokens.surface.border};
+}}
+QMenuBar::item:selected {{
+    background-color: {tokens.accent.selection};
+}}
+QMenu {{
+    background-color: {tokens.surface.base};
+    color: {tokens.text.primary};
+    border: 1px solid {tokens.surface.border};
+    padding: 4px;
+}}
+QMenu::item {{
+    padding: 4px 20px 4px 12px;
+    border-radius: 3px;
+}}
+QMenu::item:selected {{
+    background-color: {tokens.accent.selection};
+    color: {tokens.text.primary};
+}}
+QMenu::separator {{
+    height: 1px;
+    background: {tokens.surface.border};
+    margin: 4px 0px;
 }}
 """.strip()

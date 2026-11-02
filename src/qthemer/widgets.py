@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QSignalBlocker, Qt
-from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from pathlib import Path
+
+from PySide6.QtCore import QFile, QObject, QSignalBlocker, Qt, Slot
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
-    QMenu,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -124,6 +127,8 @@ class ThemeSelectorDialog(QDialog):
             apply_btn.clicked.connect(self.apply_selected_theme)
         self._manager.theme_changed.connect(self._sync_from_manager)
 
+        self.import_qss_button.clicked.connect(self._on_import_qss)
+
     @property
     def selected_theme_name(self) -> str | None:
         """Return the theme identifier currently selected in the combo box."""
@@ -214,6 +219,8 @@ class ThemeSelectorDialog(QDialog):
         theme_name = self.selected_theme_name
         if theme_name is not None:
             self._manager.apply_theme_to_widget(self.preview, theme_name)
+            theme = self._manager.get_theme(theme_name)
+            self.preview.update_status_colors(theme.tokens)
 
     def apply_selected_theme(self) -> None:
         """Commit the currently selected theme globally to ``ThemeManager``."""
@@ -233,6 +240,32 @@ class ThemeSelectorDialog(QDialog):
     # =========================================================================
     # Internal
     # =========================================================================
+
+    @Slot()
+    def _on_import_qss(self):
+        """Handle the import of a QSS file and add it as a new theme."""
+        file_path, _ = self._open_file_dialog()
+        print(file_path)
+        with open(str(file_path), "r") as f:
+            qss_content = f.read()
+
+        self._manager.apply_stylesheet(qss_content)
+
+    def _open_file_dialog(self, extension: str = "") -> tuple[Path | None, str]:
+        """Open a file dialog to select a file."""
+
+        dir = Path(__file__).parent / "themes" / "qss"
+
+        file_str, selected_filter = QFileDialog.getOpenFileName(
+            parent=self,
+            caption="Import QSS Theme",
+            dir=str(dir),
+            filter="QSS Files (*.qss);;All Files (*)",
+            options=QFileDialog.Option.ReadOnly,
+        )
+        if not file_str:
+            return None, selected_filter
+        return Path(file_str), selected_filter
 
     def _sync_from_manager(self, theme_name: str) -> None:
         """Update the combo box selection when the manager changes theme."""

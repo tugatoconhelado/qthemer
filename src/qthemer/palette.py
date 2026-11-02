@@ -39,7 +39,7 @@ def build_palette(tokens: ColorTokens) -> QPalette:
     selection = QColor(tokens.accent.selection)
     error = QColor(tokens.status.error)
 
-    # Base roles across all color groups
+    # 1. Base roles across all color groups
     palette.setColor(QPalette.ColorRole.Window, bg)
     palette.setColor(QPalette.ColorRole.WindowText, text)
     palette.setColor(QPalette.ColorRole.Base, surface)
@@ -53,8 +53,9 @@ def build_palette(tokens: ColorTokens) -> QPalette:
     palette.setColor(QPalette.ColorRole.BrightText, error)
     palette.setColor(QPalette.ColorRole.Link, accent)
     palette.setColor(QPalette.ColorRole.LinkVisited, accent)
+    palette.setColor(QPalette.ColorRole.Accent, accent)
 
-    # Selection / highlight roles
+    # 2. Selection / highlight roles
     palette.setColor(QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight, accent)
     palette.setColor(
         QPalette.ColorGroup.Active, QPalette.ColorRole.HighlightedText, accent_text
@@ -66,14 +67,14 @@ def build_palette(tokens: ColorTokens) -> QPalette:
         QPalette.ColorGroup.Inactive, QPalette.ColorRole.HighlightedText, text
     )
 
-    # 3D bevel and border roles used by Fusion for frames and buttons
-    palette.setColor(QPalette.ColorRole.Light, surface_alt)
+    # 3. 3D bevel and border roles used by Fusion for frames and buttons
+    palette.setColor(QPalette.ColorRole.Light, surface_alt.lighter(115))
     palette.setColor(QPalette.ColorRole.Midlight, border)
     palette.setColor(QPalette.ColorRole.Mid, border)
     palette.setColor(QPalette.ColorRole.Dark, border)
-    palette.setColor(QPalette.ColorRole.Shadow, surface)
+    palette.setColor(QPalette.ColorRole.Shadow, surface.darker(130))
 
-    # Disabled state overrides
+    # 4. Disabled state overrides
     palette.setColor(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, text_disabled
     )
@@ -83,12 +84,17 @@ def build_palette(tokens: ColorTokens) -> QPalette:
     palette.setColor(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, text_disabled
     )
+    palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Button, bg)
+    palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Light, bg)
+    palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Base, bg)
+    palette.setColor(
+        QPalette.ColorGroup.Disabled, QPalette.ColorRole.Accent, text_disabled
+    )
     palette.setColor(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Highlight, surface_alt
     )
     palette.setColor(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.HighlightedText, text_disabled
     )
-    palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Base, bg)
 
     return palette
