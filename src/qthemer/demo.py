@@ -1,9 +1,9 @@
 """Demo application for theming system."""
 
-import dis
+from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QStandardItem, QStandardItemModel
+from PySide6.QtCore import QLine, Qt
+from PySide6.QtGui import QBrush, QIcon, QPixmap, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -15,10 +15,12 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
     QRadioButton,
+    QScrollArea,
     QScrollBar,
     QSlider,
     QSpinBox,
@@ -35,6 +37,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+import qthemer
 from qthemer.builtins import DARK_TOKENS
 from qthemer.tokens import ColorTokens
 
@@ -75,6 +78,7 @@ class ThemeDemo(QWidget, _TabMixin):
         tabs.addTab(self._build_views_tab(), "Views")
         tabs.addTab(self._build_structure_tab(), "Structure")
         tabs.addTab(self._build_labels_tab(), "Labels")
+        tabs.addTab(self._build_disabled_tab(), "Disabled")
 
     # ================================================================
     # Tab 1 — Inputs
@@ -91,6 +95,9 @@ class ThemeDemo(QWidget, _TabMixin):
         disabled.setEnabled(False)
         with_placeholder = QLineEdit(parent=tab)
         with_placeholder.setPlaceholderText("Placeholder text...")
+        password_edit = QLineEdit("some password", parent=tab)
+        password_edit.setClearButtonEnabled(True)
+        password_edit.setEchoMode(QLineEdit.EchoMode.Password)
 
         text_edit = QTextEdit()
         text_edit.setPlainText(
@@ -103,6 +110,7 @@ class ThemeDemo(QWidget, _TabMixin):
         layout.addWidget(normal)
         layout.addWidget(disabled)
         layout.addWidget(with_placeholder)
+        layout.addWidget(password_edit)
         layout.addWidget(text_edit)
         layout.addWidget(plain)
 
@@ -152,7 +160,9 @@ class ThemeDemo(QWidget, _TabMixin):
         layout.addLayout(disabled_row)
 
         layout.addStretch()
-        return tab
+        scrollable_tab = QScrollArea(self, widgetResizable=True)
+        scrollable_tab.setWidget(tab)
+        return scrollable_tab
 
     # ================================================================
     # Tab 2 — Buttons
@@ -218,7 +228,7 @@ class ThemeDemo(QWidget, _TabMixin):
         icon_btn.setToolTip("Run Experiment")
         toolbar.addWidget(icon_btn)
 
-        toolbar.widgetForAction(toolbar.addAction("Normal"))
+        toolbar.addAction("Normal")
         toolbar.addSeparator()
 
         checkable = QToolButton()
@@ -226,28 +236,41 @@ class ThemeDemo(QWidget, _TabMixin):
         checkable.setText("Checkable")
         toolbar.addWidget(checkable)
 
+        bottom_tb = QToolBar("Bottom Toolbar")
         checked = QToolButton()
         checked.setCheckable(True)
         checked.setChecked(True)
         checked.setText("Checked")
-        toolbar.addWidget(checked)
+        bottom_tb.addWidget(checked)
 
         disabled_tb = QToolButton()
         disabled_tb.setText("Disabled")
         disabled_tb.setEnabled(False)
-        toolbar.addWidget(disabled_tb)
+        bottom_tb.addWidget(disabled_tb)
 
         disabled_checked_tb = QToolButton()
         disabled_checked_tb.setText("Checked & Disabled")
         disabled_checked_tb.setCheckable(True)
         disabled_checked_tb.setChecked(True)
         disabled_checked_tb.setEnabled(False)
-        toolbar.addWidget(disabled_checked_tb)
+        bottom_tb.addWidget(disabled_checked_tb)
+
+        menu_tb = QToolButton()
+        menu_tb.setText("Menu")
+        menu_tb.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        menu = QMenu(menu_tb)
+        menu.addAction("Menu Item 1")
+        menu.addAction("Menu Item 2")
+        menu_tb.setMenu(menu)
+        bottom_tb.addWidget(menu_tb)
 
         layout.addWidget(toolbar)
+        layout.addWidget(bottom_tb)
 
         layout.addStretch()
-        return tab
+        scrollable_tab = QScrollArea(self, widgetResizable=True)
+        scrollable_tab.setWidget(tab)
+        return scrollable_tab
 
     # ================================================================
     # Tab 3 — Selection widgets
@@ -306,18 +329,41 @@ class ThemeDemo(QWidget, _TabMixin):
 
         layout.addWidget(self._heading("Slider"))
 
+        slider_layout = QHBoxLayout()
+        slider_left_layout = QVBoxLayout()
+
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setRange(0, 100)
         slider.setValue(60)
         slider.setTickPosition(QSlider.TickPosition.TicksBelow)
         slider.setTickInterval(20)
-        layout.addWidget(slider)
+        slider_left_layout.addWidget(slider)
 
         disabled_slider = QSlider(Qt.Orientation.Horizontal)
         disabled_slider.setRange(0, 100)
         disabled_slider.setValue(30)
         disabled_slider.setEnabled(False)
-        layout.addWidget(disabled_slider)
+        slider_left_layout.addWidget(disabled_slider)
+        slider_layout.addLayout(slider_left_layout)
+
+        vertical_slider = QSlider(Qt.Orientation.Vertical)
+        vertical_slider.setRange(0, 100)
+        vertical_slider.setValue(80)
+        vertical_slider.setTickPosition(QSlider.TickPosition.TicksLeft)
+        vertical_slider.setTickInterval(10)
+        vertical_slider.setMinimumHeight(100)
+        slider_layout.addWidget(vertical_slider)
+
+        vertical_slider_disabled = QSlider(Qt.Orientation.Vertical)
+        vertical_slider_disabled.setRange(0, 100)
+        vertical_slider_disabled.setValue(20)
+        vertical_slider_disabled.setEnabled(False)
+        vertical_slider_disabled.setTickPosition(QSlider.TickPosition.TicksLeft)
+        vertical_slider_disabled.setTickInterval(10)
+        vertical_slider_disabled.setMinimumHeight(100)
+        slider_layout.addWidget(vertical_slider_disabled)
+
+        layout.addLayout(slider_layout)
 
         layout.addWidget(self._heading("Progress"))
 
@@ -330,8 +376,14 @@ class ThemeDemo(QWidget, _TabMixin):
         progress_indeterminate.setMaximum(0)  # Busy indicator
         layout.addWidget(progress_indeterminate)
 
+        progress_low = QProgressBar()
+        progress_low.setValue(10)
+        layout.addWidget(progress_low)
+
         layout.addStretch()
-        return tab
+        scrollable_tab = QScrollArea(self, widgetResizable=True)
+        scrollable_tab.setWidget(tab)
+        return scrollable_tab
 
     # ================================================================
     # Tab 4 — Data Views
@@ -400,7 +452,9 @@ class ThemeDemo(QWidget, _TabMixin):
         layout.addWidget(list_widget)
 
         layout.addStretch()
-        return tab
+        scrollable_tab = QScrollArea(self, widgetResizable=True)
+        scrollable_tab.setWidget(tab)
+        return scrollable_tab
 
     # ================================================================
     # Tab 5 — Structure (panels, splitters, scrollbars, tooltips)
@@ -413,6 +467,7 @@ class ThemeDemo(QWidget, _TabMixin):
         layout.addWidget(self._heading("Group Boxes"))
 
         gb_row = QHBoxLayout()
+        gb_row_2 = QHBoxLayout()
 
         # Simple vertical group
         vbox = QVBoxLayout()
@@ -428,8 +483,28 @@ class ThemeDemo(QWidget, _TabMixin):
         fbox.addWidget(QLabel("Description:"))
         fbox.addWidget(QTextEdit("Multi-line\ntext in a group box."))
         gb2 = self._group("Form Group", fbox)
+        gb2.setCheckable(True)
         gb_row.addWidget(gb2)
         layout.addLayout(gb_row)
+
+        disabled_gb_layout = QVBoxLayout()
+        disabled_gb = self._group("Disabled Group", disabled_gb_layout)
+        disabled_gb.setEnabled(False)
+        disabled_gb_layout.addWidget(QLabel("This group is disabled"))
+        disabled_gb_layout.addWidget(QPushButton("Button"))
+        gb_row_2.addWidget(disabled_gb)
+
+        disabled_gb2_layout = QVBoxLayout()
+        disabled_gb_checkable = self._group(
+            "Disabled Checkable Group", disabled_gb2_layout
+        )
+        disabled_gb_checkable.setCheckable(True)
+        disabled_gb_checkable.setChecked(True)
+        disabled_gb_checkable.setEnabled(False)
+        disabled_gb2_layout.addWidget(QLabel("This checkable group is disabled"))
+        disabled_gb2_layout.addWidget(QPushButton("Button"))
+        gb_row_2.addWidget(disabled_gb_checkable)
+        layout.addLayout(gb_row_2)
 
         layout.addWidget(self._heading("Splitter"))
 
@@ -448,18 +523,6 @@ class ThemeDemo(QWidget, _TabMixin):
         splitter.addWidget(right_frame)
         splitter.setMinimumHeight(60)
         layout.addWidget(splitter)
-
-        layout.addWidget(self._heading("Label Variants"))
-
-        lbl_row = QHBoxLayout()
-        heading = QLabel("Heading label")
-        heading.setProperty("heading", True)
-        lbl_row.addWidget(heading)
-        lbl_row.addWidget(QLabel("Normal label"))
-        disabled_lbl = QLabel("Disabled label")
-        disabled_lbl.setProperty("disabled", True)
-        lbl_row.addWidget(disabled_lbl)
-        layout.addLayout(lbl_row)
 
         layout.addWidget(self._heading("Scrollbar"))
 
@@ -488,12 +551,19 @@ class ThemeDemo(QWidget, _TabMixin):
         tip_label = QLabel("Hover over this label to see a themed tooltip")
         tip_label.setToolTip(
             "This is a themed tooltip!\n"
-            "The popup border and background come from your theme."
+            "The popup border and background come from your theme.\n"
+            "Try right clicking this item"
+        )
+        tip_label.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        tip_label.customContextMenuRequested.connect(
+            lambda pos: self._show_context_menu(tip_label, pos)
         )
         layout.addWidget(tip_label)
 
         layout.addStretch()
-        return tab
+        scrollable_tab = QScrollArea(self, widgetResizable=True)
+        scrollable_tab.setWidget(tab)
+        return scrollable_tab
 
     # ================================================================
     # Tab 6 — Labels
@@ -524,22 +594,70 @@ class ThemeDemo(QWidget, _TabMixin):
         muted_lbl.setProperty("variant", "muted")
         lbl_row.addWidget(muted_lbl)
 
-        succes_lbl = QLabel("Success label")
-        succes_lbl.setProperty("variant", "success")
+        success_lbl = QLabel("Success label")
+        success_lbl.setProperty("variant", "success")
         warning_lbl = QLabel("Warning label")
         warning_lbl.setProperty("variant", "warning")
         error_lbl = QLabel("Error label")
         error_lbl.setProperty("variant", "error")
         danger_lbl = QLabel("Danger label")
         danger_lbl.setProperty("variant", "danger")
-        lbl_row.addWidget(succes_lbl)
+        lbl_row.addWidget(success_lbl)
         lbl_row.addWidget(warning_lbl)
         lbl_row.addWidget(error_lbl)
         lbl_row.addWidget(danger_lbl)
         layout.addLayout(lbl_row)
 
+        layout.addWidget(self._heading("Icons"))
+
+        icons_dir = Path(qthemer.__file__).parent / "resources" / "icons"
+        row = QHBoxLayout()
+
+        for name in ("check", "minus", "chevron_down", "chevron_right"):
+            lbl = QLabel()
+            lbl.setPixmap(QPixmap(str(icons_dir / f"{name}.svg")))
+            row.addWidget(lbl)
+
+        for sp in (
+            QStyle.StandardPixmap.SP_MediaPlay,
+            QStyle.StandardPixmap.SP_DialogOkButton,
+            QStyle.StandardPixmap.SP_TrashIcon,
+        ):
+            icon = self.style().standardIcon(sp)
+            for mode in (QIcon.Mode.Normal, QIcon.Mode.Disabled):
+                lbl = QLabel()
+                lbl.setPixmap(icon.pixmap(16, 16, mode))
+                row.addWidget(lbl)
+
+        row.addStretch()
+        layout.addLayout(row)
+
         layout.addStretch()
-        return tab
+        scrollable_tab = QScrollArea(self, widgetResizable=True)
+        scrollable_tab.setWidget(tab)
+        return scrollable_tab
+
+    # ================================================================
+    # Tab 7 — Disabled tab
+    # ================================================================
+
+    def _build_disabled_tab(self):
+        tab = QWidget()
+        tab.setEnabled(False)
+        layout = QVBoxLayout(tab)
+        layout.addWidget(QLabel("This tab is disabled."))
+        layout.addWidget(
+            QLabel("You can still see it, but you can't interact with it.")
+        )
+        layout.addWidget(
+            QLabel(
+                "This is useful for showing information that is not currently relevant."
+            )
+        )
+        layout.addWidget(QPushButton("Button"))
+        scrollable_tab = QScrollArea(self, widgetResizable=True)
+        scrollable_tab.setWidget(tab)
+        return scrollable_tab
 
     # ================================================================
     # Helpers
@@ -550,3 +668,29 @@ class ThemeDemo(QWidget, _TabMixin):
         for item, token_key in self._status_items:
             color = tokens.get_qcolor(token_key)
             item.setForeground(QBrush(color))
+
+    def _show_context_menu(self, widget: QWidget, pos) -> None:
+        menu = QMenu(self)
+
+        menu.addAction("Regular action")
+        menu.addAction("Checked action").setCheckable(True)
+        menu.actions()[1].setChecked(True)
+
+        disabled = menu.addAction("Disabled action")
+        disabled.setEnabled(False)
+
+        menu.addSeparator()
+
+        # Shows icon tinting inside menus too
+        play = menu.addAction(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay),
+            "Icon action",
+        )
+        play.triggered.connect(lambda: None)
+
+        sub_menu = QMenu("Submenu", menu)
+        sub_menu.addAction("Submenu action 1")
+        sub_menu.addAction("Submenu action 2")
+        menu.addMenu(sub_menu)
+
+        menu.exec(widget.mapToGlobal(pos))
