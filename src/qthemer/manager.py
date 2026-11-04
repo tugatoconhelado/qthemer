@@ -24,6 +24,7 @@ from qthemer.builtins import (
     get_system_theme,
 )
 from qthemer.palette import build_palette
+from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import build_stylesheet
 from qthemer.tokens import ColorTokens, Theme
 from qthemer.utils import parse_stylesheet
@@ -271,9 +272,9 @@ class ThemeManager(QObject):
         if not isinstance(target_app, QApplication):
             return
 
-        # Ensure Fusion style is active for consistent cross-platform QPalette rendering
-        if target_app.style().objectName().lower() not in ("fusion", ""):
-            target_app.setStyle("Fusion")
+        current_style = target_app.style()
+        if not isinstance(current_style, ThemedProxyStyle):
+            target_app.setStyle(ThemedProxyStyle(self, base_style="Fusion"))
 
         tokens: ColorTokens = self.current_tokens
         palette: QPalette = build_palette(tokens)

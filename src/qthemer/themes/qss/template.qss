@@ -45,6 +45,31 @@
         font-weight: 600;
     }
 
+/* -----QLCDNumber----- */
+
+    QLCDNumber {
+        background-color: ${surface_base};
+        color: ${accent_primary};
+        border: 1px solid ${surface_border};
+        border-radius: ${geometry_border_radius};
+        padding: 4px;
+    }
+    QLCDNumber:disabled {
+        background-color: ${surface_background};
+        color: ${text_disabled};
+    }
+
+    /* Semantic readouts: lcd.setProperty("variant", "danger") */
+    QLCDNumber[variant="danger"] {
+        color: ${status_error};
+    }
+    QLCDNumber[variant="success"] {
+        color: ${status_success};
+    }
+    QLCDNumber[variant="warning"] {
+        color: ${status_warning};
+    }
+
 /* -----QPushButton----- */
 
     QPushButton {
@@ -382,6 +407,34 @@
         background-color: ${surface_background};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
+    }
+
+/* -----QKeySequenceEdit----- */
+
+    QKeySequenceEdit {
+        background-color: ${surface_base};
+        color: ${text_primary};
+        border: 1px solid ${surface_border};
+        border-radius: ${geometry_border_radius};
+        padding: ${geometry_padding_loose};
+        min-height: 18px;
+    }
+    QKeySequenceEdit:focus {
+        border: 1px solid ${accent_primary};
+    }
+    QKeySequenceEdit:disabled {
+        background-color: ${surface_background};
+        color: ${text_disabled};
+        border: 1px solid ${surface_border};
+    }
+
+/* -----QDial (Rotary Knobs)----- */
+
+    QDial {
+        background-color: ${surface_base};
+    }
+    QDial:disabled {
+        background-color: ${surface_background};
     }
 
 /* -----QTextEdit & QPlainTextEdit----- */
@@ -1005,6 +1058,12 @@
         background: none;
     }
 
+    /* Scrollbar intersection corner */
+    QAbstractScrollArea::corner {
+        background-color: ${surface_base};
+        border: none;
+    }
+
 /* -----QScrollArea----- */
 
     QScrollArea {
@@ -1420,6 +1479,38 @@
         qproperty-expanding: 1;
     }
 
+/* -----QMdiArea & QMdiSubWindow ----- */
+
+    QMdiArea {
+        background-color: ${surface_background};
+        border: none;
+    }
+
+    QMdiSubWindow {
+        background-color: ${surface_base};
+        border: 1px solid ${surface_border};
+        border-radius: ${geometry_border_radius};
+        padding: 1px;
+    }
+
+    QMdiSubWindow:active {
+        border: 1px solid ${surface_border_hover};
+    }
+
+    QMdiSubWindow:minimized {
+        background-color: ${surface_alt};
+        border: 1px solid ${surface_border};
+    }
+
+    QMdiSubWindow:maximized {
+        border: none;
+        border-radius: 0px;
+    }
+
+    QMdiSubWindow > QWidget {
+        background-color: transparent;
+    }
+
 /* -----QTabWidget & QTabBar----- */
 
     QTabWidget {
@@ -1494,7 +1585,7 @@
         background-color: ${surface_alt_pressed};
     }
 
-/* -----QToolBox (Accordion Widget)----- */
+/* -----QToolBox----- */
 
     QToolBox {
         background-color: transparent;
@@ -1558,6 +1649,57 @@
         background-color: ${surface_background};
         color: ${text_disabled};
         border-color: ${surface_border};
+    }
+
+/* -----QFrame Dividers----- */
+
+    QFrame[frameShape="4"], /* HLine */
+    QFrame[frameShape="5"] { /* VLine */
+        border: none;
+        background-color: ${surface_border};
+    }
+    QFrame[frameShape="4"] {
+        height: 1px;
+        max-height: 1px;
+    }
+    QFrame[frameShape="5"] {
+        width: 1px;
+        max-width: 1px;
+    }
+
+/* -----Dialogs & Alerts----- */
+
+    QDialog,
+    QMessageBox {
+        background-color: ${surface_background};
+        color: ${text_primary};
+    }
+
+    QDialogButtonBox {
+        dialogbuttonbox-buttons-have-icons: 0;
+    }
+
+    /* Main Headline in QMessageBox */
+    QMessageBox QLabel#qt_msgbox_label {
+        color: ${text_primary};
+        font-size: ${font_size_l};
+        font-weight: 600;
+        min-height: 36px;
+    }
+
+    /* Secondary / Informative Explanatory Text */
+    QMessageBox QLabel#qt_msgbox_informativelabel {
+        color: ${text_muted};
+        font-size: ${font_size_m};
+        padding-bottom: 4px;
+    }
+
+/* -----QSizeGrip----- */
+
+    QSizeGrip {
+        background-color: transparent;
+        width: 12px;
+        height: 12px;
     }
 
 /* -----QMainWindow::separator & QSplitter----- */

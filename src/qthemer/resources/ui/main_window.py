@@ -17,23 +17,23 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
 from PySide6.QtWidgets import (QApplication, QCalendarWidget, QCheckBox, QComboBox,
-    QDateEdit, QDateTimeEdit, QDoubleSpinBox, QFormLayout,
-    QFrame, QGridLayout, QGroupBox, QHBoxLayout,
-    QHeaderView, QKeySequenceEdit, QLCDNumber, QLabel,
-    QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
-    QMdiArea, QMenu, QMenuBar, QPlainTextEdit,
-    QProgressBar, QPushButton, QRadioButton, QScrollBar,
-    QSizePolicy, QSlider, QSpacerItem, QSpinBox,
-    QStackedWidget, QStatusBar, QTabWidget, QTableWidget,
-    QTableWidgetItem, QTextEdit, QTimeEdit, QToolBar,
-    QToolBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
-    QWidget)
+    QDateEdit, QDateTimeEdit, QDial, QDockWidget,
+    QDoubleSpinBox, QFormLayout, QFrame, QGridLayout,
+    QGroupBox, QHBoxLayout, QHeaderView, QKeySequenceEdit,
+    QLCDNumber, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QMainWindow, QMdiArea, QMenu,
+    QMenuBar, QPlainTextEdit, QProgressBar, QPushButton,
+    QRadioButton, QScrollBar, QSizePolicy, QSlider,
+    QSpacerItem, QSpinBox, QStackedWidget, QStatusBar,
+    QTabWidget, QTableWidget, QTableWidgetItem, QTextEdit,
+    QTimeEdit, QToolBar, QToolBox, QTreeWidget,
+    QTreeWidgetItem, QVBoxLayout, QWidget)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(1500, 1148)
+        MainWindow.resize(2000, 1148)
         MainWindow.setMinimumSize(QSize(0, 0))
         self.actionSubmenu_2 = QAction(MainWindow)
         self.actionSubmenu_2.setObjectName(u"actionSubmenu_2")
@@ -108,7 +108,7 @@ class Ui_MainWindow(object):
         self.toolBox.setObjectName(u"toolBox")
         self.page_22 = QWidget()
         self.page_22.setObjectName(u"page_22")
-        self.page_22.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_22.setGeometry(QRect(0, 0, 1564, 432))
         self.horizontalLayout_30 = QHBoxLayout(self.page_22)
         self.horizontalLayout_30.setObjectName(u"horizontalLayout_30")
         self.gridLayout_28 = QGridLayout()
@@ -295,7 +295,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_22, u"Buttons")
         self.page_7 = QWidget()
         self.page_7.setObjectName(u"page_7")
-        self.page_7.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_7.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_4 = QGridLayout(self.page_7)
         self.gridLayout_4.setObjectName(u"gridLayout_4")
         self.gridLayout_37 = QGridLayout()
@@ -454,7 +454,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_7, u"Colored Buttons")
         self.page_23 = QWidget()
         self.page_23.setObjectName(u"page_23")
-        self.page_23.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_23.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_19 = QGridLayout(self.page_23)
         self.gridLayout_19.setObjectName(u"gridLayout_19")
         self.horizontalLayout_19 = QHBoxLayout()
@@ -568,7 +568,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_23, u"Radios and Checkboxes")
         self.page_4 = QWidget()
         self.page_4.setObjectName(u"page_4")
-        self.page_4.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_4.setGeometry(QRect(0, 0, 1564, 432))
         self.verticalLayout_16 = QVBoxLayout(self.page_4)
         self.verticalLayout_16.setObjectName(u"verticalLayout_16")
         self.verticalSpacer_2 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
@@ -726,7 +726,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_4, u"Labels")
         self.page_2 = QWidget()
         self.page_2.setObjectName(u"page_2")
-        self.page_2.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_2.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_16 = QGridLayout(self.page_2)
         self.gridLayout_16.setObjectName(u"gridLayout_16")
         self.horizontalSpacer_25 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
@@ -956,7 +956,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_2, u"Inputs")
         self.page_3 = QWidget()
         self.page_3.setObjectName(u"page_3")
-        self.page_3.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_3.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_48 = QGridLayout(self.page_3)
         self.gridLayout_48.setObjectName(u"gridLayout_48")
         self.horizontalSpacer_27 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
@@ -980,7 +980,7 @@ class Ui_MainWindow(object):
         self.dateEdit_4 = QDateEdit(self.page_3)
         self.dateEdit_4.setObjectName(u"dateEdit_4")
         self.dateEdit_4.setEnabled(False)
-        self.dateEdit_4.setDateTime(QDateTime(QDate(1991, 2, 10), QTime(5, 0, 0)))
+        self.dateEdit_4.setDateTime(QDateTime(QDate(1991, 2, 10), QTime(17, 0, 0)))
         self.dateEdit_4.setCalendarPopup(True)
 
         self.gridLayout_47.addWidget(self.dateEdit_4, 0, 1, 1, 1)
@@ -1031,7 +1031,7 @@ class Ui_MainWindow(object):
 
         self.dateEdit = QDateEdit(self.page_3)
         self.dateEdit.setObjectName(u"dateEdit")
-        self.dateEdit.setDateTime(QDateTime(QDate(1991, 2, 10), QTime(0, 0, 0)))
+        self.dateEdit.setDateTime(QDateTime(QDate(1991, 2, 10), QTime(12, 0, 0)))
         self.dateEdit.setCalendarPopup(True)
 
         self.gridLayout_9.addWidget(self.dateEdit, 0, 1, 1, 1)
@@ -1068,7 +1068,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_3, u"Other Inputs")
         self.page_10 = QWidget()
         self.page_10.setObjectName(u"page_10")
-        self.page_10.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_10.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_33 = QGridLayout(self.page_10)
         self.gridLayout_33.setObjectName(u"gridLayout_33")
         self.widget_10 = QWidget(self.page_10)
@@ -1221,7 +1221,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_10, u"Scroll Bars")
         self.page_11 = QWidget()
         self.page_11.setObjectName(u"page_11")
-        self.page_11.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_11.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_8 = QGridLayout(self.page_11)
         self.gridLayout_8.setObjectName(u"gridLayout_8")
         self.widget_13 = QWidget(self.page_11)
@@ -1414,7 +1414,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_11, u"Sliders")
         self.page_5 = QWidget()
         self.page_5.setObjectName(u"page_5")
-        self.page_5.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_5.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_13 = QGridLayout(self.page_5)
         self.gridLayout_13.setObjectName(u"gridLayout_13")
         self.widget = QWidget(self.page_5)
@@ -1576,7 +1576,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_5, u"Progress Bar")
         self.page_13 = QWidget()
         self.page_13.setObjectName(u"page_13")
-        self.page_13.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_13.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_51 = QGridLayout(self.page_13)
         self.gridLayout_51.setObjectName(u"gridLayout_51")
         self.label_41 = QLabel(self.page_13)
@@ -1675,7 +1675,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_13, u"Tree Widget")
         self.page_16 = QWidget()
         self.page_16.setObjectName(u"page_16")
-        self.page_16.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_16.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_53 = QGridLayout(self.page_16)
         self.gridLayout_53.setObjectName(u"gridLayout_53")
         self.listWidget_7 = QListWidget(self.page_16)
@@ -1831,7 +1831,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_16, u"List Widget")
         self.page_14 = QWidget()
         self.page_14.setObjectName(u"page_14")
-        self.page_14.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_14.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_54 = QGridLayout(self.page_14)
         self.gridLayout_54.setObjectName(u"gridLayout_54")
         self.tableWidget_2 = QTableWidget(self.page_14)
@@ -2050,7 +2050,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_14, u"Table Widget")
         self.page_26 = QWidget()
         self.page_26.setObjectName(u"page_26")
-        self.page_26.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_26.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout = QGridLayout(self.page_26)
         self.gridLayout.setObjectName(u"gridLayout")
         self.label_43 = QLabel(self.page_26)
@@ -2100,7 +2100,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_26, u"TextEdits")
         self.page_17 = QWidget()
         self.page_17.setObjectName(u"page_17")
-        self.page_17.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_17.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_5 = QGridLayout(self.page_17)
         self.gridLayout_5.setObjectName(u"gridLayout_5")
         self.widget_12 = QWidget(self.page_17)
@@ -2162,9 +2162,13 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_17, u"Lines/Separators")
         self.page_24 = QWidget()
         self.page_24.setObjectName(u"page_24")
-        self.page_24.setGeometry(QRect(0, 0, 1365, 432))
-        self.gridLayout_25 = QGridLayout(self.page_24)
-        self.gridLayout_25.setObjectName(u"gridLayout_25")
+        self.page_24.setGeometry(QRect(0, 0, 1564, 432))
+        self.verticalLayout_31 = QVBoxLayout(self.page_24)
+        self.verticalLayout_31.setObjectName(u"verticalLayout_31")
+        self.verticalSpacer_16 = QSpacerItem(741, 127, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.verticalLayout_31.addItem(self.verticalSpacer_16)
+
         self.horizontalLayout_3 = QHBoxLayout()
         self.horizontalLayout_3.setObjectName(u"horizontalLayout_3")
         self.pushButton_file_dialog = QPushButton(self.page_24)
@@ -2178,20 +2182,51 @@ class Ui_MainWindow(object):
         self.horizontalLayout_3.addWidget(self.pushButton_folder_dialog)
 
 
-        self.gridLayout_25.addLayout(self.horizontalLayout_3, 1, 0, 1, 2)
+        self.verticalLayout_31.addLayout(self.horizontalLayout_3)
 
-        self.verticalSpacer_16 = QSpacerItem(741, 127, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+        self.horizontalLayout_31 = QHBoxLayout()
+        self.horizontalLayout_31.setObjectName(u"horizontalLayout_31")
+        self.dialog_btn = QPushButton(self.page_24)
+        self.dialog_btn.setObjectName(u"dialog_btn")
 
-        self.gridLayout_25.addItem(self.verticalSpacer_16, 0, 0, 1, 2)
+        self.horizontalLayout_31.addWidget(self.dialog_btn)
+
+        self.messagebox_btn = QPushButton(self.page_24)
+        self.messagebox_btn.setObjectName(u"messagebox_btn")
+
+        self.horizontalLayout_31.addWidget(self.messagebox_btn)
+
+        self.info_btn = QPushButton(self.page_24)
+        self.info_btn.setObjectName(u"info_btn")
+
+        self.horizontalLayout_31.addWidget(self.info_btn)
+
+        self.question_btn = QPushButton(self.page_24)
+        self.question_btn.setObjectName(u"question_btn")
+
+        self.horizontalLayout_31.addWidget(self.question_btn)
+
+        self.warning_btn = QPushButton(self.page_24)
+        self.warning_btn.setObjectName(u"warning_btn")
+
+        self.horizontalLayout_31.addWidget(self.warning_btn)
+
+        self.critical_btn = QPushButton(self.page_24)
+        self.critical_btn.setObjectName(u"critical_btn")
+
+        self.horizontalLayout_31.addWidget(self.critical_btn)
+
+
+        self.verticalLayout_31.addLayout(self.horizontalLayout_31)
 
         self.verticalSpacer_17 = QSpacerItem(741, 126, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.gridLayout_25.addItem(self.verticalSpacer_17, 2, 0, 1, 2)
+        self.verticalLayout_31.addItem(self.verticalSpacer_17)
 
         self.toolBox.addItem(self.page_24, u"Dialogs")
         self.page_25 = QWidget()
         self.page_25.setObjectName(u"page_25")
-        self.page_25.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_25.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_7 = QGridLayout(self.page_25)
         self.gridLayout_7.setObjectName(u"gridLayout_7")
         self.verticalLayout_10 = QVBoxLayout()
@@ -2429,7 +2464,7 @@ class Ui_MainWindow(object):
         self.toolBox.addItem(self.page_25, u"Group Boxes")
         self.page_27 = QWidget()
         self.page_27.setObjectName(u"page_27")
-        self.page_27.setGeometry(QRect(0, 0, 1365, 432))
+        self.page_27.setGeometry(QRect(0, 0, 1564, 432))
         self.gridLayout_6 = QGridLayout(self.page_27)
         self.gridLayout_6.setObjectName(u"gridLayout_6")
         self.frame = QFrame(self.page_27)
@@ -3523,7 +3558,7 @@ class Ui_MainWindow(object):
         MainWindow.addToolBar(Qt.ToolBarArea.LeftToolBarArea, self.toolBar_vertical)
         self.menubar = QMenuBar(MainWindow)
         self.menubar.setObjectName(u"menubar")
-        self.menubar.setGeometry(QRect(0, 0, 1500, 39))
+        self.menubar.setGeometry(QRect(0, 0, 2000, 39))
         self.menumenu = QMenu(self.menubar)
         self.menumenu.setObjectName(u"menumenu")
         self.menuSubmenu = QMenu(self.menumenu)
@@ -3540,6 +3575,65 @@ class Ui_MainWindow(object):
         self.menuMenu3 = QMenu(self.menubar)
         self.menuMenu3.setObjectName(u"menuMenu3")
         MainWindow.setMenuBar(self.menubar)
+        self.dockWidget = QDockWidget(MainWindow)
+        self.dockWidget.setObjectName(u"dockWidget")
+        self.dockWidget.setMinimumSize(QSize(300, 154))
+        self.dockWidget.setMaximumSize(QSize(524287, 522))
+        self.dockWidgetContents = QWidget()
+        self.dockWidgetContents.setObjectName(u"dockWidgetContents")
+        self.dockWidgetContents.setMaximumSize(QSize(16777215, 500))
+        self.verticalLayout_11 = QVBoxLayout(self.dockWidgetContents)
+        self.verticalLayout_11.setObjectName(u"verticalLayout_11")
+        self.label_23 = QLabel(self.dockWidgetContents)
+        self.label_23.setObjectName(u"label_23")
+
+        self.verticalLayout_11.addWidget(self.label_23)
+
+        self.dial = QDial(self.dockWidgetContents)
+        self.dial.setObjectName(u"dial")
+
+        self.verticalLayout_11.addWidget(self.dial)
+
+        self.pushButton_66 = QPushButton(self.dockWidgetContents)
+        self.pushButton_66.setObjectName(u"pushButton_66")
+
+        self.verticalLayout_11.addWidget(self.pushButton_66)
+
+        self.dockWidget.setWidget(self.dockWidgetContents)
+        MainWindow.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dockWidget)
+        self.dockWidget_2 = QDockWidget(MainWindow)
+        self.dockWidget_2.setObjectName(u"dockWidget_2")
+        self.dockWidgetContents_2 = QWidget()
+        self.dockWidgetContents_2.setObjectName(u"dockWidgetContents_2")
+        self.verticalLayout_30 = QVBoxLayout(self.dockWidgetContents_2)
+        self.verticalLayout_30.setObjectName(u"verticalLayout_30")
+        self.pushButton_67 = QPushButton(self.dockWidgetContents_2)
+        self.pushButton_67.setObjectName(u"pushButton_67")
+
+        self.verticalLayout_30.addWidget(self.pushButton_67)
+
+        self.pushButton_68 = QPushButton(self.dockWidgetContents_2)
+        self.pushButton_68.setObjectName(u"pushButton_68")
+
+        self.verticalLayout_30.addWidget(self.pushButton_68)
+
+        self.checkBox_15 = QCheckBox(self.dockWidgetContents_2)
+        self.checkBox_15.setObjectName(u"checkBox_15")
+
+        self.verticalLayout_30.addWidget(self.checkBox_15)
+
+        self.radioButton_14 = QRadioButton(self.dockWidgetContents_2)
+        self.radioButton_14.setObjectName(u"radioButton_14")
+
+        self.verticalLayout_30.addWidget(self.radioButton_14)
+
+        self.radioButton_15 = QRadioButton(self.dockWidgetContents_2)
+        self.radioButton_15.setObjectName(u"radioButton_15")
+
+        self.verticalLayout_30.addWidget(self.radioButton_15)
+
+        self.dockWidget_2.setWidget(self.dockWidgetContents_2)
+        MainWindow.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dockWidget_2)
 
         self.toolBar.addAction(self.actionToolbar)
         self.toolBar.addSeparator()
@@ -3580,7 +3674,7 @@ class Ui_MainWindow(object):
         self.retranslateUi(MainWindow)
 
         self.stackedWidget.setCurrentIndex(0)
-        self.toolBox.setCurrentIndex(1)
+        self.toolBox.setCurrentIndex(14)
         self.tabWidget_7.setCurrentIndex(3)
         self.tabWidget_6.setCurrentIndex(6)
         self.tabWidget_8.setCurrentIndex(0)
@@ -4188,6 +4282,12 @@ class Ui_MainWindow(object):
         self.toolBox.setItemText(self.toolBox.indexOf(self.page_17), QCoreApplication.translate("MainWindow", u"Lines/Separators", None))
         self.pushButton_file_dialog.setText(QCoreApplication.translate("MainWindow", u"QFileDialog", None))
         self.pushButton_folder_dialog.setText(QCoreApplication.translate("MainWindow", u"QFolderDialog", None))
+        self.dialog_btn.setText(QCoreApplication.translate("MainWindow", u"Dialog", None))
+        self.messagebox_btn.setText(QCoreApplication.translate("MainWindow", u"Message", None))
+        self.info_btn.setText(QCoreApplication.translate("MainWindow", u"Info", None))
+        self.question_btn.setText(QCoreApplication.translate("MainWindow", u"Question", None))
+        self.warning_btn.setText(QCoreApplication.translate("MainWindow", u"Warning", None))
+        self.critical_btn.setText(QCoreApplication.translate("MainWindow", u"Critical", None))
         self.toolBox.setItemText(self.toolBox.indexOf(self.page_24), QCoreApplication.translate("MainWindow", u"Dialogs", None))
         self.groupBox_20.setTitle(QCoreApplication.translate("MainWindow", u"GroupBox Flat Checkeable", None))
         self.label_69.setText(QCoreApplication.translate("MainWindow", u"Content", None))
@@ -4401,5 +4501,14 @@ class Ui_MainWindow(object):
         self.menuStyles.setTitle(QCoreApplication.translate("MainWindow", u"Styles", None))
         self.menuDensity.setTitle(QCoreApplication.translate("MainWindow", u"Density", None))
         self.menuMenu3.setTitle(QCoreApplication.translate("MainWindow", u"Menu 4", None))
+        self.dockWidget.setWindowTitle(QCoreApplication.translate("MainWindow", u"Dock 1", None))
+        self.label_23.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
+        self.pushButton_66.setText(QCoreApplication.translate("MainWindow", u"PushButton", None))
+        self.dockWidget_2.setWindowTitle(QCoreApplication.translate("MainWindow", u"Dock 2", None))
+        self.pushButton_67.setText(QCoreApplication.translate("MainWindow", u"PushButton", None))
+        self.pushButton_68.setText(QCoreApplication.translate("MainWindow", u"PushButton", None))
+        self.checkBox_15.setText(QCoreApplication.translate("MainWindow", u"CheckBox", None))
+        self.radioButton_14.setText(QCoreApplication.translate("MainWindow", u"RadioButton", None))
+        self.radioButton_15.setText(QCoreApplication.translate("MainWindow", u"RadioButton", None))
     # retranslateUi
 

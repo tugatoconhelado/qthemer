@@ -1,13 +1,20 @@
 import sys
 from pathlib import Path
+from typing import Literal
 
 from PySide6.QtCore import QFile, Qt
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
+    QHBoxLayout,
+    QLabel,
     QMainWindow,
+    QMessageBox,
     QProgressBar,
+    QPushButton,
     QStatusBar,
     QStyle,
     QToolBar,
@@ -48,6 +55,19 @@ class WorkbenchDemoWindow(QMainWindow, Ui_MainWindow):
         )
         self.action_examples.triggered.connect(
             lambda: self.stackedWidget.setCurrentIndex(2)
+        )
+
+        self.dialog_btn.clicked.connect(self._open_example_dialog)
+        self.messagebox_btn.clicked.connect(lambda _: self._open_example_messagebox())
+        self.info_btn.clicked.connect(lambda _: self._open_example_messagebox("info"))
+        self.question_btn.clicked.connect(
+            lambda _: self._open_example_messagebox("question")
+        )
+        self.warning_btn.clicked.connect(
+            lambda _: self._open_example_messagebox("warning")
+        )
+        self.critical_btn.clicked.connect(
+            lambda _: self._open_example_messagebox("critical")
         )
 
     def _build_menus_and_toolbar(self) -> None:
@@ -105,6 +125,68 @@ class WorkbenchDemoWindow(QMainWindow, Ui_MainWindow):
         progress.setMaximumWidth(140)
         progress.setValue(65)
         status.addPermanentWidget(progress)
+
+    def _open_example_dialog(self) -> None:
+
+        file_path = (
+            Path(__file__).parent
+            / "src"
+            / "qthemer"
+            / "resources"
+            / "ui"
+            / "example_dialog.ui"
+        )
+
+        ui_file = QFile(file_path.as_posix())
+        ui_file.open(QFile.OpenModeFlag.ReadOnly)
+        loader = QUiLoader()
+        dialog = loader.load(ui_file, self)
+        ui_file.close()
+
+        if isinstance(dialog, QDialog):
+            dialog.show()
+            dialog.exec()
+
+    def _open_example_messagebox(
+        self, kind: Literal["info", "warning", "critical", "question"] | None = None
+    ) -> None:
+
+        msg_box = QMessageBox(self)
+        kind_str = kind if kind is not None else "info"
+        msg_box.setWindowTitle("Example QMessageBox")
+        msg_box.setText(f"This is an example {kind_str} message box.")
+        msg_box.setInformativeText("You can add more details here.")
+        msg_box.setDetailedText("This is the detailed text that can be expanded.")
+
+        if kind == "warning":
+            msg_box.setIcon(QMessageBox.Icon.Warning)
+            msg_box.setStandardButtons(
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel
+            )
+        elif kind == "critical":
+            msg_box.setIcon(QMessageBox.Icon.Critical)
+            msg_box.setStandardButtons(
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel
+            )
+        elif kind == "question":
+            msg_box.setIcon(QMessageBox.Icon.Question)
+            msg_box.setStandardButtons(
+                QMessageBox.StandardButton.Yes
+                | QMessageBox.StandardButton.No
+                | QMessageBox.StandardButton.Cancel
+                | QMessageBox.StandardButton.Ok
+            )
+        elif kind == "info":
+            msg_box.setIcon(QMessageBox.Icon.Information)
+            msg_box.setStandardButtons(
+                QMessageBox.StandardButton.Save
+                | QMessageBox.StandardButton.Discard
+                | QMessageBox.StandardButton.Cancel
+                | QMessageBox.StandardButton.Ok
+            )
+
+        msg_box.setDefaultButton(QMessageBox.StandardButton.Ok)
+        msg_box.exec()
 
 
 def main() -> None:
