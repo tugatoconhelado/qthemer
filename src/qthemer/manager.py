@@ -288,8 +288,6 @@ class ThemeManager(QObject):
                 widget.scheduleDelayedItemsLayout()
                 widget.doItemsLayout()
 
-        self.theme_changed.emit(self._current_theme_name)
-
     def apply_theme_to_widget(
         self, widget: QWidget, theme_name: str | None = None
     ) -> None:
