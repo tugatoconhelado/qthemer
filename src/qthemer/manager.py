@@ -216,13 +216,16 @@ class ThemeManager(QObject):
     # Theme switching and application
     # =========================================================================
 
-    def set_theme(self, name: str) -> None:
+    def set_theme(self, name: str, force: bool = False) -> None:
         """Switch the active theme and apply it across the application.
 
         Parameters
         ----------
         name : str
             Registered theme name (e.g. ``"dark"``, ``"light"``, ``"system"``).
+        force : bool, optional
+            If ``True``, re-applies the theme even if it is already active,
+            by default ``False``.
 
         Raises
         ------
@@ -234,6 +237,9 @@ class ThemeManager(QObject):
 
         if name == "system":
             self._themes["system"] = get_system_theme()
+
+        if not force and name == self._current_theme_name:
+            return
 
         self._current_theme_name: str = name
         self.apply_theme()
