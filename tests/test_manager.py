@@ -87,7 +87,7 @@ def test_toggle_dark_light(qapp: QApplication, temp_settings: QSettings) -> None
 
 
 def test_register_custom_theme_and_load_file(
-    tmp_path: Path, temp_settings: QSettings
+    qapp: QApplication, tmp_path: Path, temp_settings: QSettings
 ) -> None:
     """Custom themes should register from dict or file and respect overwrite."""
     manager = ThemeManager(settings=temp_settings, apply_on_init=False)
@@ -327,3 +327,26 @@ def test_custom_dark_light_pair_for_toggle_and_system(
     )
     manager.set_theme("system")
     assert manager.get_color("accent.primary") == "#123456"
+
+
+def test_init_with_custom_themes_and_restore_validation(
+    qapp: QApplication, temp_settings: QSettings
+) -> None:
+    """ThemeManager should accept custom themes at init and validate default_theme in restore_state."""
+    custom_theme = {
+        "name": "startup_custom",
+        "display_name": "Startup Custom",
+        "is_dark": True,
+        "tokens": DARK_TOKENS.to_dict(),
+    }
+    manager = ThemeManager(
+        initial_theme="startup_custom",
+        themes=[custom_theme],
+        settings=temp_settings,
+    )
+    assert manager.current_theme_name == "startup_custom"
+
+    # Invalid default_theme in restore_state raises KeyError even if a valid theme is saved
+    manager.save_state()
+    with pytest.raises(KeyError, match="Default theme"):
+        manager.restore_state(default_theme="nonexistent_fallback")

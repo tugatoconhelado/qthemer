@@ -6,7 +6,7 @@ import inspect
 import weakref
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from pydantic.color import Color
 from PySide6.QtCore import QEvent, QObject, QSettings, Qt, Signal, Slot
@@ -42,11 +42,12 @@ class ThemeManager(QObject):
         self,
         initial_theme: str = DEFAULT_DARK_THEME,
         *,
+        themes: Iterable[Theme | dict[str, Any] | str | Path] | None = None,
         light_theme: str = DEFAULT_LIGHT_THEME,
         dark_theme: str = DEFAULT_DARK_THEME,
         settings: QSettings | None = None,
-        organization: str = "qthemer",
-        application: str = "workbench",
+        organization: str | None = None,
+        application: str | None = None,
         settings_key: str = "theme/active_theme",
         auto_save: bool = True,
         apply_on_init: bool = True,
@@ -55,10 +56,38 @@ class ThemeManager(QObject):
         super().__init__(parent)
         self._themes: dict[str, Theme] = get_builtin_themes()
         self._custom_qss: str | None = None
-        self._settings = settings or QSettings(organization, application)
+
+        app = QGuiApplication.instance()
+        if app is None:
+            raise RuntimeError(
+                "No QGuiApplication instance found. "
+                "ThemeManager requires a running Qt application."
+            )
+
+        org = organization or (app.organizationName() if app else "") or "qthemer"
+        app_name = application or (app.applicationName() if app else "") or "workbench"
+
+        self._settings = settings or QSettings(org, app_name)
         self._settings_key = settings_key
         self._auto_save = auto_save
         self._widget_callbacks: list[Callable[[str], None]] = []
+
+        if themes is not None:
+            for item in themes:
+                if isinstance(item, (str, Path)):
+                    parsed = Theme.from_file(item)
+                elif isinstance(item, Theme):
+                    parsed = item
+                elif isinstance(item, dict):
+                    parsed = Theme.from_dict(item)
+                else:
+                    raise TypeError(
+                        f"Unsupported theme type: {type(item).__name__}. "
+                        "Expected Theme, dict, str, or Path."
+                    )
+                if parsed.name == "system":
+                    raise ValueError("Theme name 'system' is reserved.")
+                self._themes[parsed.name] = parsed
 
         if dark_theme not in self._themes or dark_theme == "system":
             raise KeyError(f"Dark theme '{dark_theme}' is not available.")
@@ -74,7 +103,6 @@ class ThemeManager(QObject):
         self._current_theme_name: str = initial_theme
 
         # Listens for OS color scheme changes
-        app = QGuiApplication.instance()
         if isinstance(app, QGuiApplication):
             app.styleHints().colorSchemeChanged.connect(
                 self._on_system_color_scheme_changed
@@ -530,6 +558,8 @@ class ThemeManager(QObject):
         str
             The name of the restored and activated theme.
         """
+        if default_theme not in self._themes:
+            raise KeyError(f"Default theme {default_theme!r} is not available.")
         saved = self._settings.value(self._settings_key, default_theme)
         theme_name = str(saved) if isinstance(saved, str) else default_theme
         if theme_name not in self._themes:
