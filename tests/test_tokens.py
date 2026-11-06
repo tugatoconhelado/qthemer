@@ -22,14 +22,11 @@ from qthemer.tokens import ColorTokens, Theme
 
 def test_builtin_tokens_are_valid_and_immutable() -> None:
     """Built-in token sets should instantiate cleanly and be frozen."""
-    # Both alias and dotted-path lookups work
-    assert DARK_TOKENS.get("background") == "#1e1e2e"
     assert DARK_TOKENS.get("surface.background") == "#1e1e2e"
-    assert DARK_TOKENS.get("surface") == "#181825"
     assert DARK_TOKENS.get("surface.base") == "#181825"
-    assert LIGHT_TOKENS.get("background") == "#eff1f5"
+    assert LIGHT_TOKENS.get("surface.background") == "#eff1f5"
 
-    qcolor = DARK_TOKENS.get_qcolor("accent")
+    qcolor = DARK_TOKENS.get_qcolor("accent.primary")
     assert isinstance(qcolor, QColor)
     assert qcolor.isValid()
 
@@ -38,7 +35,13 @@ def test_builtin_tokens_are_valid_and_immutable() -> None:
 
 
 def test_token_lookup_errors() -> None:
-    """Looking up unknown tokens or trace_colors via get() should raise KeyError."""
+    """Looking up unknown tokens, un-aliased bare names, or trace_colors via get() should raise KeyError."""
+    with pytest.raises(KeyError):
+        DARK_TOKENS.get("background")
+
+    with pytest.raises(KeyError):
+        DARK_TOKENS.get("accent")
+
     with pytest.raises(KeyError):
         DARK_TOKENS.get("nonexistent_token")
 
@@ -173,3 +176,19 @@ def test_builtin_themes_registry() -> None:
     assert themes["catppuccin_mocha"].palette["mauve"] == "#cba6f7"
     sys_theme = get_system_theme(default_dark=False)
     assert sys_theme.name == "system"
+
+
+def test_token_lookup_rejects_dunder_and_non_fields() -> None:
+    """ColorTokens.get() must reject dunder attributes and non-declared fields."""
+    with pytest.raises(KeyError):
+        DARK_TOKENS.get("surface.__module__")
+
+    with pytest.raises(KeyError):
+        DARK_TOKENS.get("__class__.__name__")
+
+
+def test_theme_to_dict_palette_is_defensive_copy() -> None:
+    """Mutating the palette returned by to_dict() must not alter the theme."""
+    payload = DARK_THEME.to_dict()
+    payload["palette"]["injected_key"] = "#ffffff"
+    assert "injected_key" not in DARK_THEME.palette

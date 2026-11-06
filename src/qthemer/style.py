@@ -4,10 +4,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QProxyStyle, QStyle, QStyleOption, QWidget
+from PySide6.QtGui import QColor, QIcon, QPalette, Qt
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QAbstractSpinBox,
+    QApplication,
+    QProxyStyle,
+    QStyle,
+    QStyleOption,
+    QWidget,
+)
 
 from qthemer._icon_map import STANDARD_ICON_MAP
+from qthemer.tokens import Theme
 from qthemer.utils import _get_colored_icon_path
 
 if TYPE_CHECKING:
@@ -17,9 +26,15 @@ if TYPE_CHECKING:
 class ThemedProxyStyle(QProxyStyle):
     """A Fusion proxy style that injects dynamically colored SVGs for system pixmaps."""
 
-    def __init__(self, manager: ThemeManager, base_style: str = "Fusion") -> None:
+    def __init__(
+        self,
+        manager: ThemeManager,
+        theme: Theme | None = None,
+        base_style: str = "Fusion",
+    ) -> None:
         super().__init__(base_style)
         self._manager = manager
+        self._theme = theme
 
     def standardIcon(
         self,
@@ -27,7 +42,11 @@ class ThemedProxyStyle(QProxyStyle):
         option: QStyleOption | None = None,
         widget: QWidget | None = None,
     ) -> QIcon:
-        tokens = self._manager.current_tokens
+        tokens = (
+            self._theme.tokens
+            if self._theme is not None
+            else self._manager.current_tokens
+        )
 
         # Map Qt Standard Pixmaps -> (icon_name, color_hex)
         if standardIcon in STANDARD_ICON_MAP:
@@ -50,3 +69,16 @@ class ThemedProxyStyle(QProxyStyle):
                 pass  # Fall back to Fusion's native icon if SVG template is missing
 
         return super().standardIcon(standardIcon, option, widget)
+
+    def polish(
+        self,
+        target: QApplication | QWidget | QPalette | QColor | Qt.GlobalColor,
+    ) -> None:
+        super().polish(target)
+        if (
+            isinstance(target, QAbstractButton)
+            and target.focusPolicy() == Qt.FocusPolicy.StrongFocus
+        ):
+            target.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        if isinstance(target, QAbstractSpinBox):
+            target.lineEdit().setTextMargins(6, 0, 0, 0)

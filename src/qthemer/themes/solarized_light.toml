@@ -20,33 +20,34 @@ cyan = "#2aa198"
 green = "#859900"
 
 [tokens.surface]
-background = "base3"
-base = "base2"
-alt = "base2_alt"
-border = "base1"
+background = "$base3"
+base = "$base2"
+alt = "$base2_alt"
+border = "$base1"
+border_focus = "$base00"
 
 [tokens.text]
-primary = "base01"
-muted = "base00"
-disabled = "base1"
+primary = "$base01"
+muted = "$base00"
+disabled = "$base1"
 
 [tokens.accent]
-primary = "blue"
-hover = "cyan"
-text = "base3"
-selection = "base1_sel"
+primary = "$blue"
+hover = "$cyan"
+text = "$base3"
+selection = "$base1_sel"
 
 [tokens.status]
-trace = "base1"
-debug = "violet"
-info = "cyan"
-success = "green"
-warning = "yellow"
-error = "red"
-critical = "magenta"
+trace = "$base1"
+debug = "$violet"
+info = "$cyan"
+success = "$green"
+warning = "$yellow"
+error = "$red"
+critical = "$magenta"
 
 [tokens.plot]
-bg = "base3"
-fg = "base01"
-grid = "base2"
-trace_colors = ["blue", "green", "yellow", "red", "violet", "cyan"]
+bg = "$base3"
+fg = "$base01"
+grid = "$base2"
+trace_colors = ["$blue", "$green", "$yellow", "$red", "$violet", "$cyan"]

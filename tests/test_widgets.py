@@ -98,3 +98,63 @@ def test_create_actions(manager: ThemeManager) -> None:
 
     dialog_act = create_dialog_action(manager, text="Theme Settings...")
     assert dialog_act.text() == "Theme Settings..."
+
+
+def test_create_dialog_action_cleans_up_dialog(
+    qtbot: QtBot, manager: ThemeManager
+) -> None:
+    """Triggering create_dialog_action and closing it should delete the dialog."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMainWindow
+
+    win = QMainWindow()
+    qtbot.addWidget(win)
+
+    action = create_dialog_action(manager, parent=win)
+
+    def close_dialog() -> None:
+        for child in win.children():
+            if isinstance(child, ThemeSelectorDialog):
+                child.reject()
+
+    # Trigger action and close it
+    QTimer.singleShot(20, close_dialog)
+    action.trigger()
+
+    # qtbot waits for Qt event loop to complete DeferredDelete
+    qtbot.waitUntil(
+        lambda: (
+            len([c for c in win.children() if isinstance(c, ThemeSelectorDialog)]) == 0
+        ),
+        timeout=1000,
+    )
+
+    # Verify subsequent theme switch doesn't crash on deleted dialog
+    manager.set_theme("catppuccin_latte")
+
+
+def test_demo_context_menu_cleans_up_qmenu(qtbot: QtBot) -> None:
+    """Opening and closing context menu in ThemeDemo should not leak QMenu instances."""
+    from PySide6.QtCore import QPoint, QTimer
+    from PySide6.QtWidgets import QMenu
+
+    from qthemer.demo import ThemeDemo
+
+    demo = ThemeDemo()
+    qtbot.addWidget(demo)
+
+    def close_active_menu() -> None:
+        for child in demo.children():
+            if isinstance(child, QMenu) and child.isVisible():
+                child.close()
+
+    # Trigger context menu 3 times
+    for _ in range(3):
+        QTimer.singleShot(20, close_active_menu)
+        demo._show_context_menu(demo, QPoint(10, 10))
+
+    # Assert that all temporary QMenu instances were deleted
+    qtbot.waitUntil(
+        lambda: len([c for c in demo.children() if isinstance(c, QMenu)]) == 0,
+        timeout=1000,
+    )

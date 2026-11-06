@@ -35,11 +35,11 @@ def test_manager_initialization_and_token_lookups(
 
     assert manager.current_theme_name == DEFAULT_DARK_THEME
     assert manager.current_theme.is_dark is True
-    assert manager.get_color("background") == DARK_TOKENS.surface.background
+    assert manager.get_color("surface.background") == DARK_TOKENS.surface.background
     assert manager.get_color("status.critical") == DARK_TOKENS.status.critical
     # Named palette lookup works too
     assert manager.get_color("mauve") == "#cba6f7"
-    assert manager.get_qcolor("accent").name() == DARK_TOKENS.accent.primary
+    assert manager.get_qcolor("accent.primary").name() == DARK_TOKENS.accent.primary
     assert manager.trace_colors == DARK_TOKENS.trace_colors
     assert {DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, "system"}.issubset(
         set(manager.available_themes().keys())

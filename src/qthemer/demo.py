@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QLine, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QIcon, QPixmap, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -38,7 +38,6 @@ from PySide6.QtWidgets import (
 )
 
 import qthemer
-from qthemer.builtins import DARK_TOKENS
 from qthemer.tokens import ColorTokens
 
 
@@ -412,10 +411,10 @@ class ThemeDemo(QWidget, _TabMixin):
         model = QStandardItemModel(4, 3, tab)
         model.setHorizontalHeaderLabels(["Name", "Type", "Status"])
         table_rows = [
-            ("Module 1", "Device", "Idle (Ready)", "success"),
-            ("Module 2", "Measurement", "Busy (Scanning)", "warning"),
-            ("Module 3", "GUI", "Fault Detected", "error"),
-            ("Module 4", "Experiment", "Disconnected", "trace"),
+            ("Module 1", "Device", "Idle (Ready)", "status.success"),
+            ("Module 2", "Measurement", "Busy (Scanning)", "status.warning"),
+            ("Module 3", "GUI", "Fault Detected", "status.error"),
+            ("Module 4", "Experiment", "Disconnected", "status.trace"),
         ]
         for row, (mod_name, mod_type, status_text, token_key) in enumerate(table_rows):
             model.setItem(row, 0, QStandardItem(mod_name))
@@ -436,13 +435,13 @@ class ThemeDemo(QWidget, _TabMixin):
 
         list_widget = QListWidget()
         log_entries = [
-            ("trace", "TRACE — Fine-grained hardware register poll"),
-            ("debug", "DEBUG — Connected to controller on port"),
-            ("info", "INFO — Experiment sequence initialized"),
-            ("success", "SUCCESS — Laser locked and stabilized"),
-            ("warning", "WARNING — Temperature approaching upper threshold"),
-            ("error", "ERROR — Timeout waiting for trigger pulse"),
-            ("critical", "CRITICAL — Safety interlock tripped!"),
+            ("status.trace", "TRACE — Fine-grained hardware register poll"),
+            ("status.debug", "DEBUG — Connected to controller on port"),
+            ("status.info", "INFO — Experiment sequence initialized"),
+            ("status.success", "SUCCESS — Laser locked and stabilized"),
+            ("status.warning", "WARNING — Temperature approaching upper threshold"),
+            ("status.error", "ERROR — Timeout waiting for trigger pulse"),
+            ("status.critical", "CRITICAL — Safety interlock tripped!"),
         ]
         for token_key, label in log_entries:
             item = QListWidgetItem(label)
@@ -693,4 +692,7 @@ class ThemeDemo(QWidget, _TabMixin):
         sub_menu.addAction("Submenu action 2")
         menu.addMenu(sub_menu)
 
-        menu.exec(widget.mapToGlobal(pos))
+        try:
+            menu.exec(widget.mapToGlobal(pos))
+        finally:
+            menu.deleteLater()

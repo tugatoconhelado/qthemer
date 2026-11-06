@@ -132,7 +132,8 @@ class ThemeManager(QObject):
         Parameters
         ----------
         token_name : str
-            Semantic token name (e.g. ``"background"``, ``"accent"``, ``"plot_bg"``).
+            Semantic token name (e.g. ``"surface.background"``, ``"accent.primary"``)
+            or palette color name (e.g. ``"mauve"``).
 
         Returns
         -------
@@ -151,7 +152,8 @@ class ThemeManager(QObject):
         Parameters
         ----------
         token_name : str
-            Semantic token name (e.g. ``"background"``, ``"accent"``).
+            Semantic token name (e.g. ``"surface.background"``, ``"accent.primary"``)
+            or palette color name.
         Returns
         -------
         QColor
@@ -235,11 +237,11 @@ class ThemeManager(QObject):
         if name not in self._themes:
             raise KeyError(f"Unknown theme: {name!r}")
 
-        if name == "system":
-            self._themes["system"] = get_system_theme()
-
         if not force and name == self._current_theme_name:
             return
+
+        if name == "system":
+            self._themes["system"] = get_system_theme()
 
         self._current_theme_name: str = name
         self.apply_theme()
@@ -284,7 +286,7 @@ class ThemeManager(QObject):
 
         tokens: ColorTokens = self.current_tokens
         palette: QPalette = build_palette(tokens)
-        stylesheet: str = self._get_stylesheet(tokens)
+        stylesheet: str = self._get_stylesheet(self.current_theme)
 
         target_app.setPalette(palette)
         target_app.setStyleSheet(stylesheet)
@@ -306,22 +308,21 @@ class ThemeManager(QObject):
         theme_name : str | None, optional
             Theme name to apply. If ``None``, applies the currently active theme.
         """
-        target_app = QApplication.instance()
-        if isinstance(
-            target_app, QApplication
-        ) and target_app.style().objectName().lower() not in ("fusion", ""):
-            target_app.setStyle("Fusion")
 
         theme: Theme = self.get_theme(theme_name) if theme_name else self.current_theme
         palette = build_palette(theme.tokens)
-        stylesheet = self._get_stylesheet(theme.tokens)
+        stylesheet = self._get_stylesheet(theme)
+        style = ThemedProxyStyle(manager=self, theme=theme, base_style="Fusion")
 
+        widget.setStyle(style)
         widget.setAutoFillBackground(True)
         widget.setStyleSheet(stylesheet)
         widget.setPalette(palette)
 
         for child in widget.findChildren(QWidget):
+            child.setStyle(style)
             child.setPalette(palette)
+
             if isinstance(child, QAbstractItemView):
                 child.scheduleDelayedItemsLayout()
                 child.doItemsLayout()
@@ -374,15 +375,15 @@ class ThemeManager(QObject):
         self._custom_qss = stylesheet
         self.apply_theme()
 
-    def _get_stylesheet(self, tokens: ColorTokens) -> str:
+    def _get_stylesheet(self, theme: Theme) -> str:
         """Return the parsed custom qss template if set, else the built-in qss."""
         if self._custom_qss is not None:
             return parse_stylesheet(
                 self._custom_qss,
-                is_dark=self.current_theme.is_dark,
-                tokens=self.current_tokens.to_dict(),
+                is_dark=theme.is_dark,
+                tokens=theme.tokens.to_dict(),
             )
-        return build_stylesheet(tokens)
+        return build_stylesheet(theme.tokens)
 
     # =========================================================================
     # Persistence
@@ -413,7 +414,7 @@ class ThemeManager(QObject):
         theme_name = str(saved) if isinstance(saved, str) else default_theme
         if theme_name not in self._themes:
             theme_name = default_theme
-        self.set_theme(theme_name)
+        self.set_theme(theme_name, force=True)
         return theme_name
 
     # =========================================================================

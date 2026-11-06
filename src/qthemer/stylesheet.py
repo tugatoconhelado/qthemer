@@ -33,7 +33,7 @@ QLabel[heading="true"], QLabel[variant="heading"] {{
 QLabel[variant="muted"] {{
     color: {tokens.text.muted};
 }}
-QLabel[disabled="true"], QLabel[variant="disabled"] {{
+QLabel:disabled {{
     color: {tokens.text.disabled};
 }}
 

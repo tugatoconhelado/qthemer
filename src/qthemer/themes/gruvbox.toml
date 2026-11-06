@@ -20,33 +20,34 @@ aqua = "#8ec07c"
 orange = "#fe8019"
 
 [tokens.surface]
-background = "bg0"
-base = "bg0_h"
-alt = "bg1"
-border = "bg2"
+background = "$bg0"
+base = "$bg0_h"
+alt = "$bg1"
+border = "$bg2"
+border_focus = "$gray"
 
 [tokens.text]
-primary = "fg1"
-muted = "fg3"
-disabled = "gray"
+primary = "$fg1"
+muted = "$fg3"
+disabled = "$gray"
 
 [tokens.accent]
-primary = "orange"
-hover = "yellow"
-text = "bg0_h"
-selection = "bg2"
+primary = "$orange"
+hover = "$yellow"
+text = "$bg0_h"
+selection = "$bg2"
 
 [tokens.status]
-trace = "gray"
-debug = "purple"
-info = "blue"
-success = "green"
-warning = "yellow"
-error = "red"
-critical = "red_dim"
+trace = "$gray"
+debug = "$purple"
+info = "$blue"
+success = "$green"
+warning = "$yellow"
+error = "$red"
+critical = "$red_dim"
 
 [tokens.plot]
-bg = "bg0_h"
-fg = "fg1"
-grid = "bg1"
-trace_colors = ["blue", "green", "yellow", "red", "purple", "aqua"]
+bg = "$bg0_h"
+fg = "$fg1"
+grid = "$bg1"
+trace_colors = ["$blue", "$green", "$yellow", "$red", "$purple", "$aqua"]

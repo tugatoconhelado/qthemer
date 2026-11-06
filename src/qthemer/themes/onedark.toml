@@ -20,33 +20,34 @@ red_deep = "#be5046"
 yellow = "#e5c07b"
 
 [tokens.surface]
-background = "bg"
-base = "bg_deep"
-alt = "bg_alt"
-border = "border"
+background = "$bg"
+base = "$bg_deep"
+alt = "$bg_alt"
+border = "$border"
+border_focus = "$comment"
 
 [tokens.text]
-primary = "fg"
-muted = "fg_muted"
-disabled = "comment"
+primary = "$fg"
+muted = "$fg_muted"
+disabled = "$comment"
 
 [tokens.accent]
-primary = "blue"
-hover = "blue_bright"
-text = "bg_deep"
-selection = "border"
+primary = "$blue"
+hover = "$blue_bright"
+text = "$bg_deep"
+selection = "$border"
 
 [tokens.status]
-trace = "comment"
-debug = "purple"
-info = "cyan"
-success = "green"
-warning = "yellow"
-error = "red"
-critical = "red_deep"
+trace = "$comment"
+debug = "$purple"
+info = "$cyan"
+success = "$green"
+warning = "$yellow"
+error = "$red"
+critical = "$red_deep"
 
 [tokens.plot]
-bg = "bg_deep"
-fg = "fg"
-grid = "bg_alt"
-trace_colors = ["blue", "green", "yellow", "red", "purple", "cyan"]
+bg = "$bg_deep"
+fg = "$fg"
+grid = "$bg_alt"
+trace_colors = ["$blue", "$green", "$yellow", "$red", "$purple", "$cyan"]

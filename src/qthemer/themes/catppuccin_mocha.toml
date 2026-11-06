@@ -31,33 +31,34 @@ mantle = "#181825"
 crust = "#11111b"
 
 [tokens.surface]
-background = "base"
-base = "mantle"
-alt = "surface0"
-border = "surface1"
+background = "$base"
+base = "$mantle"
+alt = "$surface0"
+border = "$surface1"
+border_focus = "$overlay1"
 
 [tokens.text]
-primary = "text"
-muted = "subtext0"
-disabled = "overlay0"
+primary = "$text"
+muted = "$subtext0"
+disabled = "$overlay0"
 
 [tokens.accent]
-primary = "mauve"
-hover = "lavender"
-text = "crust"
-selection = "surface1"
+primary = "$mauve"
+hover = "$lavender"
+text = "$crust"
+selection = "$surface1"
 
 [tokens.status]
-trace = "overlay1"
-debug = "lavender"
-info = "sapphire"
-success = "green"
-warning = "yellow"
-error = "red"
-critical = "maroon"
+trace = "$overlay1"
+debug = "$lavender"
+info = "$sapphire"
+success = "$green"
+warning = "$yellow"
+error = "$red"
+critical = "$maroon"
 
 [tokens.plot]
-bg = "mantle"
-fg = "text"
-grid = "surface0"
-trace_colors = ["blue", "green", "yellow", "red", "mauve", "teal"]
+bg = "$mantle"
+fg = "$text"
+grid = "$surface0"
+trace_colors = ["$blue", "$green", "$yellow", "$red", "$mauve", "$teal"]

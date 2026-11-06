@@ -20,33 +20,34 @@ red = "#ff5555"
 yellow = "#f1fa8c"
 
 [tokens.surface]
-background = "background"
-base = "mantle"
-alt = "surface"
-border = "selection"
+background = "$background"
+base = "$mantle"
+alt = "$surface"
+border = "$selection"
+border_focus = "$comment"
 
 [tokens.text]
-primary = "foreground"
-muted = "muted"
-disabled = "comment"
+primary = "$foreground"
+muted = "$muted"
+disabled = "$comment"
 
 [tokens.accent]
-primary = "purple"
-hover = "purple_light"
-text = "background"
-selection = "selection"
+primary = "$purple"
+hover = "$purple_light"
+text = "$background"
+selection = "$selection"
 
 [tokens.status]
-trace = "comment"
-debug = "purple"
-info = "cyan"
-success = "green"
-warning = "yellow"
-error = "red"
-critical = "pink"
+trace = "$comment"
+debug = "$purple"
+info = "$cyan"
+success = "$green"
+warning = "$yellow"
+error = "$red"
+critical = "$pink"
 
 [tokens.plot]
-bg = "mantle"
-fg = "foreground"
-grid = "surface"
-trace_colors = ["cyan", "green", "orange", "pink", "purple", "yellow"]
+bg = "$mantle"
+fg = "$foreground"
+grid = "$surface"
+trace_colors = ["$cyan", "$green", "$orange", "$pink", "$purple", "$yellow"]

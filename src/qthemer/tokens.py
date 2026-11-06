@@ -26,30 +26,6 @@ DEFAULT_TRACE_COLORS: tuple[str, ...] = (
     "#94e2d5",
 )
 
-_TOKEN_ALIASES: dict[str, tuple[str, str]] = {
-    "background": ("surface", "background"),
-    "surface": ("surface", "base"),
-    "surface_alt": ("surface", "alt"),
-    "border": ("surface", "border"),
-    "text": ("text", "primary"),
-    "text_muted": ("text", "muted"),
-    "text_disabled": ("text", "disabled"),
-    "accent": ("accent", "primary"),
-    "accent_hover": ("accent", "hover"),
-    "accent_text": ("accent", "text"),
-    "selection": ("accent", "selection"),
-    "trace": ("status", "trace"),
-    "debug": ("status", "debug"),
-    "info": ("status", "info"),
-    "success": ("status", "success"),
-    "warning": ("status", "warning"),
-    "error": ("status", "error"),
-    "critical": ("status", "critical"),
-    "plot_bg": ("plot", "bg"),
-    "plot_fg": ("plot", "fg"),
-    "plot_grid": ("plot", "grid"),
-}
-
 
 def _validate_qt_color(value: str) -> str:
     """Validate that a string is a valid non-empty Qt color name/hex.
@@ -81,14 +57,24 @@ def _validate_qt_color(value: str) -> str:
 def _resolve_refs(obj: Any, palette: dict[str, Any]) -> Any:
     """Recursively replace palette key names in ``obj`` with their hex values."""
     if isinstance(obj, str):
-        key = obj[1:] if obj.startswith("$") else obj
-        if key in palette and isinstance(palette[key], str):
+        if obj.startswith("$"):
+            key = obj[1:]
+
+            if key not in palette:
+                raise KeyError(
+                    f"Undefined palette reference: '{obj}'. "
+                    f"Make sure '{key}' is defined under [palette]."
+                )
+
             return palette[key]
         return obj
+
     if isinstance(obj, dict):
         return {k: _resolve_refs(v, palette) for k, v in obj.items()}
+
     if isinstance(obj, (list, tuple)):
         return type(obj)(_resolve_refs(item, palette) for item in obj)
+
     return obj
 
 
@@ -116,6 +102,18 @@ class SurfaceTokens(BaseModel):
     base: ColorStr
     alt: ColorStr
     border: ColorStr
+    border_focus: ColorStr = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_border_focus(cls, data: Any) -> Any:
+        if (
+            isinstance(data, dict)
+            and not data.get("border_focus")
+            and data.get("border")
+        ):
+            data = {**data, "border_focus": data["border"]}
+        return data
 
 
 class TextTokens(BaseModel):
@@ -164,7 +162,7 @@ class AccentTokens(BaseModel):
     @classmethod
     def _default_hover(cls, data: Any) -> Any:
         """Compute ``hover`` from ``primary`` if omitted."""
-        if isinstance(data, dict) and not data.get("hover") and data.get("primary"):
+        if isinstance(data, dict) and "hover" not in data and "primary" in data:
             primary_str = data["primary"]
             if isinstance(primary_str, str) and QColor.isValidColorName(primary_str):
                 data = {**data, "hover": QColor(primary_str).lighter(115).name()}
@@ -316,16 +314,13 @@ class ColorTokens(BaseModel):
         return self.plot.trace_colors
 
     def get(self, token_name: str) -> str:
-        """Return the hex color string for a dotted path or alias name.
-
-        Supports both dotted paths (e.g. ``"surface.base"``, ``"text.primary"``,
-        ``"plot.bg"``) and shorthand aliases (e.g. ``"background"``, ``"surface"``,
-        ``"accent"``, ``"plot_bg"``).
+        """Return the hex color string for a dotted token path.
 
         Parameters
         ----------
         token_name : str
-            Dotted token path or shorthand alias.
+            Dotted token path (e.g. ``"surface.background"``, ``"text.primary"``,
+            ``"accent.primary"``, ``"plot.bg"``).
 
         Returns
         -------
@@ -337,10 +332,7 @@ class ColorTokens(BaseModel):
         KeyError
             If ``token_name`` is unknown or does not resolve to a single color string.
         """
-        if token_name in _TOKEN_ALIASES:
-            group_name, field_name = _TOKEN_ALIASES[token_name]
-
-        elif "." in token_name:
+        if "." in token_name:
             parts = token_name.split(".", maxsplit=1)
             group_name, field_name = parts[0], parts[1]
 
@@ -350,8 +342,14 @@ class ColorTokens(BaseModel):
         if field_name == "trace_colors":
             raise KeyError(f"Unknown single-color token: {token_name!r}")
 
-        group = getattr(self, group_name, None)
-        if group is None or not hasattr(group, field_name):
+        if group_name not in type(self).model_fields:
+            raise KeyError(f"Unknown single-color token: {token_name!r}")
+
+        group = getattr(self, group_name)
+        if (
+            not isinstance(group, BaseModel)
+            or field_name not in type(group).model_fields
+        ):
             raise KeyError(f"Unknown single-color token: {token_name!r}")
 
         value = getattr(group, field_name)
@@ -361,7 +359,7 @@ class ColorTokens(BaseModel):
         return value
 
     def get_qcolor(self, token_name: str) -> QColor:
-        """Return a ``QColor`` instance for a dotted path or alias name."""
+        """Return a ``QColor`` instance for a dotted token path."""
         return QColor(self.get(token_name))
 
     def to_dict(self) -> dict[str, Any]:
@@ -437,7 +435,7 @@ class Theme(BaseModel):
             "name": self.name,
             "display_name": self.display_name,
             "is_dark": self.is_dark,
-            "palette": self.palette,
+            "palette": dict(self.palette),
             "tokens": self.tokens.to_dict(),
         }
 

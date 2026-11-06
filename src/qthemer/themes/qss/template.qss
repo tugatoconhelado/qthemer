@@ -7,9 +7,6 @@
         font-size: ${font_size_m};
     }
 
-    QLabel:disabled {
-        color: ${text_disabled};
-    }
 
     /* Typography variants: label.setProperty("variant", "heading") */
     QLabel[variant="heading"] {
@@ -44,6 +41,10 @@
         color: ${status_error};
         font-weight: 600;
     }
+    QLabel:disabled {
+        color: ${text_disabled};
+    }
+
 
 /* -----QLCDNumber----- */
 
@@ -143,7 +144,6 @@
         background-color: ${accent_primary};
         color: ${accent_text};
         border: 1px solid ${accent_primary};
-        font-weight: 600;
     }
     QPushButton[variant="primary"]:hover {
         background-color: ${accent_primary_hover};
@@ -163,7 +163,6 @@
         background-color: ${surface_alt};
         color: ${text_primary};
         border: 1px solid ${surface_border};
-        font-weight: 600;
     }
     QPushButton[variant="secondary"]:hover {
         background-color: ${surface_alt_hover};
@@ -226,7 +225,6 @@
         background-color: ${status_error};
         color: ${accent_text};
         border: 1px solid ${status_error};
-        font-weight: 600;
     }
     QPushButton[variant="danger"]:hover {
         background-color: ${status_error_hover};
@@ -265,7 +263,6 @@
         background-color: ${status_success};
         color: ${accent_text};
         border: 1px solid ${status_success};
-        font-weight: 600;
     }
     QPushButton[variant="success"]:hover {
         background-color: ${status_success_hover};
@@ -304,7 +301,6 @@
         background-color: ${status_warning};
         color: ${accent_text};
         border: 1px solid ${status_warning};
-        font-weight: 600;
     }
     QPushButton[variant="warning"]:hover {
         background-color: ${status_warning_hover};
@@ -378,6 +374,31 @@
         color: ${text_disabled};
     }
 
+    QPushButton:focus,
+    QPushButton[variant="secondary"]:focus,
+    QPushButton[variant="outline"]:focus,
+    QPushButton:flat:focus,
+    QPushButton[variant="ghost"]:focus,
+    QToolButton:focus {
+        border: 1px solid ${surface_border_focus};
+    }
+
+    QPushButton:default:focus,
+    QPushButton[variant="primary"]:focus,
+    QPushButton[variant="danger"]:focus,
+    QPushButton#dangerButton:focus,
+    QPushButton[variant="success"]:focus,
+    QPushButton[variant="warning"]:focus {
+        border: 1px solid ${surface_border_focus};
+    }
+
+    QPushButton[variant="link"]:focus {
+        text-decoration: underline;
+        color: ${accent_primary_hover};
+        border: none;
+        font-weight: bold;
+    }
+
 /* -----QLineEdit----- */
 
     QLineEdit {
@@ -390,11 +411,8 @@
         selection-background-color: ${accent_selection};
         selection-color: ${text_primary};
     }
-    QLineEdit:hover {
-        border: 1px solid ${text_muted};
-    }
     QLineEdit:focus {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
 
     QLineEdit:read-only {
@@ -420,7 +438,7 @@
         min-height: 18px;
     }
     QKeySequenceEdit:focus {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
     QKeySequenceEdit:disabled {
         background-color: ${surface_background};
@@ -450,14 +468,9 @@
         selection-color: ${text_primary};
     }
 
-    QTextEdit:hover,
-    QPlainTextEdit:hover {
-        border: 1px solid ${text_muted};
-    }
-
     QTextEdit:focus,
     QPlainTextEdit:focus {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
 
     QTextEdit:disabled,
@@ -475,6 +488,7 @@
         color: ${text_primary};
         spacing: 8px;
         font-size: ${font_size_m};
+        outline: none;
     }
     QCheckBox:disabled,
     QRadioButton:disabled {
@@ -491,7 +505,7 @@
         border-radius: ${geometry_border_radius_small};
     }
     QCheckBox::indicator:hover {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_hover};
     }
     QCheckBox::indicator:checked {
         background-color: ${accent_primary};
@@ -506,6 +520,10 @@
         background-color: ${accent_primary};
         border: 1px solid ${accent_primary};
         image: url(${icon:minus:accent_text});
+    }
+    QCheckBox::indicator:indeterminate:hover {
+        background-color: ${accent_primary_hover};
+        border: 1px solid ${accent_primary_hover};
     }
     QCheckBox::indicator:disabled {
         background-color: ${surface_background};
@@ -527,28 +545,34 @@
         border-radius: 9px;
     }
     QRadioButton::indicator:hover {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_hover};
     }
+
     QRadioButton::indicator:checked {
-        width: 12px;
-        height: 12px;
-        background-color: ${accent_text};
-        border: 3px solid ${accent_primary};
-        border-radius: 9px;
+        background-color: ${accent_primary};
+        border: 1px solid ${accent_primary};
+        image: url(${icon:circle:accent_text});
     }
     QRadioButton::indicator:checked:hover {
-        border: 3px solid ${accent_primary_hover};
+        background-color: ${accent_primary_hover};
+        border: 1px solid ${accent_primary_hover};
+        image: url(${icon:circle:accent_text});
     }
+
     QRadioButton::indicator:disabled {
         background-color: ${surface_background};
         border: 1px solid ${surface_border};
     }
     QRadioButton::indicator:checked:disabled {
-        width: 12px;
-        height: 12px;
-        background-color: ${surface_background};
-        border: 3px solid ${text_disabled};
-        border-radius: 9px;
+        background-color: ${text_disabled};
+        border: 1px solid ${text_disabled};
+        image: url(${icon:circle:surface_background});
+    }
+
+    /* Focus styling for unchecked indicators */
+    QCheckBox::indicator:focus,
+    QRadioButton::indicator:focus {
+        border: 1px solid ${surface_border_focus};
     }
 
 /* -----QSpinBox, QDoubleSpinBox, QDateTimeEdit, QDateEdit, QTimeEdit----- */
@@ -568,24 +592,12 @@
         selection-color: ${text_primary};
     }
 
-    QSpinBox,
-    QDoubleSpinBox {
-        qproperty-prefix: "  ";
-    }
-
-    QSpinBox:hover,
-    QDoubleSpinBox:hover,
-    QDateTimeEdit:hover,
-    QDateEdit:hover,
-    QTimeEdit:hover {
-        border: 1px solid ${text_muted};
-    }
     QSpinBox:focus,
     QDoubleSpinBox:focus,
     QDateTimeEdit:focus,
     QDateEdit:focus,
     QTimeEdit:focus {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
 
     QSpinBox:disabled,
@@ -777,11 +789,14 @@
     QCalendarWidget QSpinBox#qt_calendar_yearedit {
         background-color: ${surface_base};
         color: ${text_primary};
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius_small};
         padding: 2px 4px;
         font-weight: 600;
         min-width: 58px;
+    }
+    QCalendarWidget QSpinBox#qt_calendar_yearedit:focus {
+        border: 1px solid ${surface_border_focus};
     }
 
     /* Days of the Week Header (Mon, Tue, Wed...) */
@@ -842,12 +857,11 @@
     }
 
     QComboBox:!editable:hover {
-        border: 1px solid ${text_muted};
         background-color: ${surface_alt_hover};
     }
 
     QComboBox:!editable:on {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
         background-color: ${surface_alt_pressed};
     }
 
@@ -856,13 +870,9 @@
         background-color: ${surface_base};
     }
 
-    QComboBox:editable:hover {
-        border: 1px solid ${text_muted};
-    }
-
     QComboBox:focus,
     QComboBox:on {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
 
     QComboBox:disabled {
@@ -955,7 +965,6 @@
         border: 2px solid ${surface_background};
     }
 
-
     QSlider::groove:vertical{
         background-color: ${surface_base};
         border: 1px solid ${surface_border};
@@ -986,6 +995,11 @@
     QSlider::handle:vertical:disabled {
         background-color: ${text_disabled};
         border: 2px solid ${surface_background};
+    }
+
+    QSlider::handle:horizontal:focus,
+    QSlider::handle:vertical:focus {
+        background-color: ${accent_primary_hover};
     }
 
 /* -----QScrollBar----- */
@@ -1086,10 +1100,36 @@
         font-weight: 600;
         min-height: 16px;
     }
-
     QProgressBar::chunk {
         background-color: ${accent_primary};
         border-radius: 3px;
+    }
+
+    QProgressBar[variant="thin"],
+    QProgressBar[variant="sleek"] {
+        min-height: 6px;
+        max-height: 6px;
+        border-radius: 3px;
+        color: transparent;
+    }
+    QProgressBar[variant="thin"]::chunk,
+    QProgressBar[variant="sleek"]::chunk {
+        border-radius: 3px;
+    }
+
+    QProgressBar:disabled {
+        background-color: ${surface_background};
+        border: 1px solid ${surface_border};
+        color: ${text_disabled};
+    }
+
+    QProgressBar::chunk:disabled {
+        background-color: ${surface_border};
+        border-radius: 3px;
+    }
+    QProgressBar[variant="thin"]:disabled,
+    QProgressBar[variant="sleek"]:disabled {
+        background-color: ${surface_background};
     }
 
 /* -----QGroupBox----- */
@@ -1120,7 +1160,6 @@
 
 /* -----Data Views (QTableView, QTreeView, QListView)----- */
 
-
     QTableView,
     QTreeView,
     QListView {
@@ -1136,14 +1175,10 @@
         outline: none;
     }
 
-    QTableView {
-        qproperty-showGrid: false;
-    }
-
     QTableView:focus,
     QTreeView:focus,
     QListView:focus {
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
 
     QTreeView::branch {
@@ -1209,7 +1244,7 @@
     QAbstractItemView QLineEdit {
         background-color: ${surface_base};
         color: ${text_primary};
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
         border-radius: ${geometry_border_radius};
         padding: 0px 4px;
         min-height: 0px;
@@ -1294,7 +1329,7 @@
 
     QToolButton:pressed {
         background-color: ${surface_alt_pressed};
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
 
     QToolButton:checked {
@@ -1311,12 +1346,16 @@
 
     QToolButton:checked:pressed {
         background-color: ${surface_alt_pressed};
-        border: 1px solid ${accent_primary};
+        border: 1px solid ${surface_border_focus};
     }
     QToolButton:checked:disabled {
         background-color: ${surface_background};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
+    }
+
+    QToolButton:focus {
+        border: 1px solid ${surface_border_focus};
     }
 
     QToolButton:disabled {
@@ -1346,6 +1385,9 @@
     }
     QMenuBar::item:pressed {
         background-color: ${accent_selection};
+    }
+    QMenuBar::item:disabled {
+        color: ${text_disabled};
     }
 
     QMenu {
@@ -1385,7 +1427,13 @@
     QMenu::indicator:checked {
         background-color: transparent;
         border: none;
-        image: url(${icon:check:accent_text});
+        image: url(${icon:check:text_primary});
+    }
+    QMenu::indicator:checked:selected {
+        image: url(${icon:check:text_primary});
+    }
+    QMenu::indicator:checked:disabled {
+        image: url(${icon:check:text_disabled});
     }
 
     QMenu::right-arrow {
@@ -1540,6 +1588,7 @@
         background-color: ${surface_alt};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
+        outline: none;
     }
 
     QTabBar::tab {
@@ -1547,6 +1596,7 @@
         color: ${text_muted};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
+        outline: none;
     }
     QTabBar::tab:hover {
         color: ${text_primary};
@@ -1583,6 +1633,10 @@
     }
     QTabBar::close-button:pressed {
         background-color: ${surface_alt_pressed};
+    }
+
+    QTabBar::tab:selected:focus {
+        border: 1px solid ${surface_border_focus};
     }
 
 /* -----QToolBox----- */

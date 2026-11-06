@@ -22,33 +22,34 @@ nord14 = "#a3be8c"
 nord15 = "#b48ead"
 
 [tokens.surface]
-background = "nord0"
-base = "nord_dark"
-alt = "nord1"
-border = "nord3"
+background = "$nord0"
+base = "$nord_dark"
+alt = "$nord1"
+border = "$nord3"
+border_focus = "$nord3_bright"
 
 [tokens.text]
-primary = "nord6"
-muted = "nord4"
-disabled = "nord3_bright"
+primary = "$nord6"
+muted = "$nord4"
+disabled = "$nord3_bright"
 
 [tokens.accent]
-primary = "nord8"
-hover = "nord7"
-text = "nord0"
-selection = "nord2"
+primary = "$nord8"
+hover = "$nord7"
+text = "$nord0"
+selection = "$nord2"
 
 [tokens.status]
-trace = "nord3_bright"
-debug = "nord15"
-info = "nord8"
-success = "nord14"
-warning = "nord13"
-error = "nord11"
-critical = "nord12"
+trace = "$nord3_bright"
+debug = "$nord15"
+info = "$nord8"
+success = "$nord14"
+warning = "$nord13"
+error = "$nord11"
+critical = "$nord12"
 
 [tokens.plot]
-bg = "nord_dark"
-fg = "nord6"
-grid = "nord1"
-trace_colors = ["nord8", "nord14", "nord13", "nord11", "nord15", "nord12"]
+bg = "$nord_dark"
+fg = "$nord6"
+grid = "$nord1"
+trace_colors = ["$nord8", "$nord14", "$nord13", "$nord11", "$nord15", "$nord12"]

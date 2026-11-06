@@ -32,33 +32,34 @@ crust = "#dce0e8"
 white = "#ffffff"
 
 [tokens.surface]
-background = "base"
-base = "white"
-alt = "mantle"
-border = "surface1"
+background = "$base"
+base = "$white"
+alt = "$mantle"
+border = "$surface1"
+border_focus = "$overlay1"
 
 [tokens.text]
-primary = "text"
-muted = "subtext0"
-disabled = "overlay0"
+primary = "$text"
+muted = "$subtext0"
+disabled = "$overlay0"
 
 [tokens.accent]
-primary = "blue"
-hover = "lavender"
-text = "white"
-selection = "surface0"
+primary = "$blue"
+hover = "$lavender"
+text = "$white"
+selection = "$surface0"
 
 [tokens.status]
-trace = "overlay1"
-debug = "lavender"
-info = "sapphire"
-success = "green"
-warning = "yellow"
-error = "red"
-critical = "maroon"
+trace = "$overlay1"
+debug = "$lavender"
+info = "$sapphire"
+success = "$green"
+warning = "$yellow"
+error = "$red"
+critical = "$maroon"
 
 [tokens.plot]
-bg = "white"
-fg = "text"
-grid = "crust"
-trace_colors = ["blue", "green", "yellow", "red", "mauve", "teal"]
+bg = "$white"
+fg = "$text"
+grid = "$crust"
+trace_colors = ["$blue", "$green", "$yellow", "$red", "$mauve", "$teal"]
