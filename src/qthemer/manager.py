@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+import weakref
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -328,7 +330,7 @@ class ThemeManager(QObject):
 
     def register_widget(
         self, widget: QWidget, callback: Callable[[Theme], Any]
-    ) -> None:
+    ) -> Callable[[], None]:
         """Register a custom widget callback to be invoked whenever the theme changes.
 
         Immediately invokes ``callback(self.current_theme)`` once upon
@@ -341,10 +343,30 @@ class ThemeManager(QObject):
         callback : Callable[[Theme], Any]
             Function taking the active ``Theme`` to refresh custom colors
             (e.g. ``pyqtgraph`` or ``matplotlib`` axes/backgrounds).
+
+        Returns
+        -------
+        Callable[[], None]
+            Idempotent unsubscribe function to manually disconnect the callback.
         """
+        # Apply immediately so a failing callback is never registered
+        callback(self.current_theme)
+
+        weak_widget: weakref.ref[QWidget] = weakref.ref(widget)
+        weak_method: weakref.WeakMethod | None = (
+            weakref.WeakMethod(callback) if inspect.ismethod(callback) else None
+        )
+        strong_cb = None if weak_method is not None else callback
 
         def _slot(_theme_name: str) -> None:
-            callback(self.current_theme)
+            if weak_method is not None:
+                resolved = weak_method()
+                if resolved is None:
+                    _cleanup()
+                    return
+                resolved(self.current_theme)
+            elif strong_cb is not None:
+                strong_cb(self.current_theme)
 
         def _cleanup(_obj: object = None) -> None:
             if _slot in self._widget_callbacks:
@@ -354,12 +376,22 @@ class ThemeManager(QObject):
                 except RuntimeError, TypeError:
                     pass
 
+                target_widget = weak_widget()
+                if target_widget is not None:
+                    try:
+                        target_widget.destroyed.disconnect(_cleanup)
+                    except RuntimeError, TypeError:
+                        pass
+
+        def unsubscribe() -> None:
+            """Manually disconnect the callback and cleanup."""
+            _cleanup()
+
         self._widget_callbacks.append(_slot)
         self.theme_changed.connect(_slot)
         widget.destroyed.connect(_cleanup)
 
-        # Apply immediately for the current theme
-        callback(self.current_theme)
+        return unsubscribe
 
     def apply_stylesheet(self, stylesheet: str) -> None:
         """Apply a custom QSS stylesheet to the current application.

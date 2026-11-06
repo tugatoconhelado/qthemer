@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gc
 import json
+import weakref
 from pathlib import Path
 
 import pytest
@@ -196,3 +197,44 @@ def test_invalid_stylesheet_does_not_corrupt_manager_state(
     # Subsequent theme switches still succeed
     manager.set_theme(DEFAULT_LIGHT_THEME)
     assert manager.current_theme_name == DEFAULT_LIGHT_THEME
+
+
+def test_register_widget_unsubscribe_and_failing_callback(
+    qtbot: QtBot, temp_settings: QSettings
+) -> None:
+    """register_widget should roll back if initial call fails and support manual unsubscribe."""
+    manager = ThemeManager(settings=temp_settings)
+    widget = QWidget()
+    qtbot.addWidget(widget)
+
+    # 1. Failing initial callback must not leave a registered slot behind
+    def bad_callback(_theme) -> None:
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        manager.register_widget(widget, bad_callback)
+
+    assert len(manager._widget_callbacks) == 0
+
+    # 2. Manual unsubscribe stops future notifications and is idempotent
+    seen: list[str] = []
+    unsubscribe = manager.register_widget(widget, lambda t: seen.append(t.name))
+    assert seen == [DEFAULT_DARK_THEME]
+
+    unsubscribe()
+    unsubscribe()  # Second call should be a safe no-op
+    assert len(manager._widget_callbacks) == 0
+
+    manager.set_theme(DEFAULT_LIGHT_THEME)
+    assert seen == [DEFAULT_DARK_THEME]
+
+    class CustomPlot(QWidget):
+        def refresh(self, _theme) -> None:
+            pass
+
+    plot = CustomPlot()
+    plot_ref = weakref.ref(plot)
+    manager.register_widget(plot, plot.refresh)
+    del plot
+    gc.collect()
+    assert plot_ref() is None
