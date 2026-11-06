@@ -119,8 +119,8 @@ class ThemeSelectorDialog(QDialog):
         super().__init__(parent)
         self._manager = manager or ThemeManager()
 
-        self.init_ui()
-        self.init_preview()
+        self._init_ui()
+        self._init_preview()
 
         self.refresh_themes()
 
@@ -146,7 +146,7 @@ class ThemeSelectorDialog(QDialog):
     # Ui definition
     # =========================================================================
 
-    def init_ui(self):
+    def _init_ui(self):
         """Initialize GUI components."""
         self.setObjectName("ThemeSelectorDialog")
         self.resize(497, 594)
@@ -212,7 +212,7 @@ class ThemeSelectorDialog(QDialog):
         self.buttonBox.accepted.connect(self._on_accepted)
         self.buttonBox.rejected.connect(self.reject)
 
-    def init_preview(self):
+    def _init_preview(self):
         """Initialize the preview area with a default theme."""
         self.preview = ThemeDemo(self)
         self.preview_layout.addWidget(self.preview)

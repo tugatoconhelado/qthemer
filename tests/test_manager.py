@@ -350,3 +350,19 @@ def test_init_with_custom_themes_and_restore_validation(
     manager.save_state()
     with pytest.raises(KeyError, match="Default theme"):
         manager.restore_state(default_theme="nonexistent_fallback")
+
+
+def test_set_theme_force_is_keyword_only_and_icon_cache_normalizes_hex(
+    qapp: QApplication, temp_settings: QSettings
+) -> None:
+    """set_theme(force=...) must be keyword-only and _get_colored_icon_path must normalize colors."""
+    from qthemer.utils import _get_colored_icon_path
+
+    manager = ThemeManager(settings=temp_settings)
+    with pytest.raises(TypeError):
+        manager.set_theme(DEFAULT_DARK_THEME, True)  # type: ignore
+
+    path_upper = _get_colored_icon_path("check", "#CBA6F7")
+    path_lower = _get_colored_icon_path("check", "#cba6f7")
+    assert path_upper == path_lower
+    assert path_lower.endswith("check_cba6f7.svg")

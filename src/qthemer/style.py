@@ -86,3 +86,16 @@ class ThemedProxyStyle(QProxyStyle):
             target.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         if isinstance(target, QAbstractSpinBox):
             target.lineEdit().setTextMargins(6, 0, 0, 0)
+
+    def unpolish(
+        self,
+        target: QApplication | QWidget,
+    ) -> None:
+        if (
+            isinstance(target, QAbstractButton)
+            and target.focusPolicy() == Qt.FocusPolicy.TabFocus
+        ):
+            target.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        if isinstance(target, QAbstractSpinBox):
+            target.lineEdit().setTextMargins(0, 0, 0, 0)
+        super().unpolish(target)

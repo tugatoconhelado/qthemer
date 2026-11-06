@@ -272,7 +272,7 @@ class ThemeManager(QObject):
     # Theme switching and application
     # =========================================================================
 
-    def set_theme(self, name: str, force: bool = False) -> None:
+    def set_theme(self, name: str, *, force: bool = False) -> None:
         """Switch the active theme and apply it across the application.
 
         Parameters

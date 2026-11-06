@@ -19,7 +19,8 @@ _TOKEN_RE = re.compile(
 def _get_colored_icon_path(icon_name: str, hex_color: str) -> str:
     """Return a cached POSIX file path for ``icon_name`` colored with ``hex_color``."""
     _ICONS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    clean_hex = hex_color.lstrip("#")
+    normalized_hex = QColor(hex_color).name()  # ALways lowercase
+    clean_hex = normalized_hex.lstrip("#")
     target_path = _ICONS_CACHE_DIR / f"{icon_name}_{clean_hex}.svg"
 
     if not target_path.exists():
@@ -30,7 +31,7 @@ def _get_colored_icon_path(icon_name: str, hex_color: str) -> str:
 
         svg_text = src_path.read_text(encoding="utf-8")
         target_path.write_text(
-            svg_text.replace("currentColor", hex_color), encoding="utf-8"
+            svg_text.replace("currentColor", normalized_hex), encoding="utf-8"
         )
 
     return target_path.as_posix()
