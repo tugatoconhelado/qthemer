@@ -405,19 +405,23 @@ class ThemeManager(QObject):
 
         return unsubscribe
 
-    def apply_stylesheet(self, stylesheet: str) -> None:
-        """Apply a custom QSS stylesheet to the current application.
-
+    def apply_stylesheet(self, stylesheet: str | None = None) -> None:
+        """Set or reset a custom QSS template for the application.
         Parameters
         ----------
-        stylesheet : str
-            QSS string to apply to ``QApplication``.
+        stylesheet : str | None, optional
+            QSS template string (supporting ``$token`` placeholders) to override
+            the built-in stylesheet across theme changes, or ``None`` to restore
+            the built-in stylesheet.
         """
-        compiled = parse_stylesheet(
-            stylesheet,
-            is_dark=self.current_theme.is_dark,
-            tokens=self.current_theme.tokens.to_dict(),
-        )
+        if stylesheet is None:
+            compiled = build_stylesheet(self.current_tokens)
+        else:
+            compiled = parse_stylesheet(
+                stylesheet,
+                is_dark=self.current_theme.is_dark,
+                tokens=self.current_theme.tokens.to_dict(),
+            )
         palette = build_palette(self.current_tokens)
         self._custom_qss = stylesheet
         self._apply_prepared_theme(palette, compiled)

@@ -273,3 +273,22 @@ def test_register_theme_reserves_system_and_reapplies_if_active(
         qapp.palette().color(QPalette.ColorRole.Window).name()
         == LIGHT_TOKENS.surface.background
     )
+
+
+def test_apply_stylesheet_and_reset_to_builtin(
+    qapp: QApplication, temp_settings: QSettings
+) -> None:
+    """apply_stylesheet(None) should clear the custom QSS template and restore the built-in QSS."""
+    manager = ThemeManager(settings=temp_settings)
+    builtin_qss = qapp.styleSheet()
+
+    manager.apply_stylesheet("QPushButton { color: $accent_primary; }")
+    assert manager._custom_qss is not None
+    assert (
+        qapp.styleSheet() == f"QPushButton {{ color: {DARK_TOKENS.accent.primary}; }}"
+    )
+
+    # Reset back to built-in stylesheet
+    manager.apply_stylesheet(None)
+    assert manager._custom_qss is None
+    assert qapp.styleSheet() == builtin_qss
