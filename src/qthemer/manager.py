@@ -240,11 +240,15 @@ class ThemeManager(QObject):
         if not force and name == self._current_theme_name:
             return
 
-        if name == "system":
-            self._themes["system"] = get_system_theme()
+        candidate_theme = get_system_theme() if name == "system" else self._themes[name]
+        palette = build_palette(candidate_theme.tokens)
+        stylesheet = self._get_stylesheet(candidate_theme)
 
-        self._current_theme_name: str = name
-        self.apply_theme()
+        if name == "system":
+            self._themes["system"] = candidate_theme
+        self._current_theme_name = name
+
+        self._apply_prepared_theme(palette, stylesheet)
 
         if self._auto_save:
             self.save_state()
@@ -276,25 +280,9 @@ class ThemeManager(QObject):
         app : QApplication | None, optional
             Target ``QApplication``. If ``None``, looks up ``QApplication.instance()``.
         """
-        target_app = app or QApplication.instance()
-        if not isinstance(target_app, QApplication):
-            return
-
-        current_style = target_app.style()
-        if not isinstance(current_style, ThemedProxyStyle):
-            target_app.setStyle(ThemedProxyStyle(self, base_style="Fusion"))
-
-        tokens: ColorTokens = self.current_tokens
-        palette: QPalette = build_palette(tokens)
+        palette: QPalette = build_palette(self.current_tokens)
         stylesheet: str = self._get_stylesheet(self.current_theme)
-
-        target_app.setPalette(palette)
-        target_app.setStyleSheet(stylesheet)
-
-        for widget in target_app.allWidgets():
-            if isinstance(widget, QAbstractItemView):
-                widget.scheduleDelayedItemsLayout()
-                widget.doItemsLayout()
+        self._apply_prepared_theme(palette, stylesheet, app=app)
 
     def apply_theme_to_widget(
         self, widget: QWidget, theme_name: str | None = None
@@ -381,8 +369,14 @@ class ThemeManager(QObject):
         stylesheet : str
             QSS string to apply to ``QApplication``.
         """
+        compiled = parse_stylesheet(
+            stylesheet,
+            is_dark=self.current_theme.is_dark,
+            tokens=self.current_theme.tokens.to_dict(),
+        )
+        palette = build_palette(self.current_tokens)
         self._custom_qss = stylesheet
-        self.apply_theme()
+        self._apply_prepared_theme(palette, compiled)
 
     def _get_stylesheet(self, theme: Theme) -> str:
         """Return the parsed custom qss template if set, else the built-in qss."""
@@ -393,6 +387,25 @@ class ThemeManager(QObject):
                 tokens=theme.tokens.to_dict(),
             )
         return build_stylesheet(theme.tokens)
+
+    def _apply_prepared_theme(
+        self, palette: QPalette, stylesheet: str, app: QApplication | None = None
+    ) -> None:
+        target_app = app or QApplication.instance()
+        if not isinstance(target_app, QApplication):
+            return
+
+        current_style = target_app.style()
+        if not isinstance(current_style, ThemedProxyStyle):
+            target_app.setStyle(ThemedProxyStyle(self, base_style="Fusion"))
+
+        target_app.setPalette(palette)
+        target_app.setStyleSheet(stylesheet)
+
+        for widget in target_app.allWidgets():
+            if isinstance(widget, QAbstractItemView):
+                widget.scheduleDelayedItemsLayout()
+                widget.doItemsLayout()
 
     # =========================================================================
     # Persistence

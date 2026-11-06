@@ -177,3 +177,22 @@ def test_apply_theme_to_widget_reuses_owned_proxy_style(
     assert widget.findChild(ThemedProxyStyle) is first_style
     assert len(widget.findChildren(ThemedProxyStyle)) == 1
     assert first_style._theme == manager.get_theme(DEFAULT_DARK_THEME)
+
+
+def test_invalid_stylesheet_does_not_corrupt_manager_state(
+    qapp: QApplication, temp_settings: QSettings
+) -> None:
+    """A failing custom QSS template should not overwrite _custom_qss or break subsequent set_theme calls."""
+    manager = ThemeManager(settings=temp_settings)
+    previous_qss = qapp.styleSheet()
+
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        manager.apply_stylesheet("QWidget { color: $nonexistent_token_xyz; }")
+
+    # State and visible stylesheet remain valid and uncorrupted
+    assert manager._custom_qss is None
+    assert qapp.styleSheet() == previous_qss
+
+    # Subsequent theme switches still succeed
+    manager.set_theme(DEFAULT_LIGHT_THEME)
+    assert manager.current_theme_name == DEFAULT_LIGHT_THEME
