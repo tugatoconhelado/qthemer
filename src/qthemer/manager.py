@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from qthemer import detect_system_dark_mode
 from qthemer.builtins import (
     DEFAULT_DARK_THEME,
     DEFAULT_LIGHT_THEME,
@@ -41,6 +42,8 @@ class ThemeManager(QObject):
         self,
         initial_theme: str = DEFAULT_DARK_THEME,
         *,
+        light_theme: str = DEFAULT_LIGHT_THEME,
+        dark_theme: str = DEFAULT_DARK_THEME,
         settings: QSettings | None = None,
         organization: str = "qthemer",
         application: str = "workbench",
@@ -56,6 +59,15 @@ class ThemeManager(QObject):
         self._settings_key = settings_key
         self._auto_save = auto_save
         self._widget_callbacks: list[Callable[[str], None]] = []
+
+        if dark_theme not in self._themes or dark_theme == "system":
+            raise KeyError(f"Dark theme '{dark_theme}' is not available.")
+        if light_theme not in self._themes or light_theme == "system":
+            raise KeyError(f"Light theme '{light_theme}' is not available.")
+
+        self._dark_theme_name: str = dark_theme
+        self._light_theme_name: str = light_theme
+        self._themes["system"] = self._build_system_theme()
 
         if initial_theme not in self._themes:
             raise KeyError(f"Initial theme '{initial_theme}' is not available.")
@@ -254,7 +266,10 @@ class ThemeManager(QObject):
         if not force and name == self._current_theme_name:
             return
 
-        candidate_theme = get_system_theme() if name == "system" else self._themes[name]
+        candidate_theme = (
+            self._build_system_theme() if name == "system" else self._themes[name]
+        )
+
         palette = build_palette(candidate_theme.tokens)
         stylesheet = self._get_stylesheet(candidate_theme)
 
@@ -281,7 +296,9 @@ class ThemeManager(QObject):
             Name of the newly activated theme.
         """
         target = (
-            DEFAULT_LIGHT_THEME if self.current_theme.is_dark else DEFAULT_DARK_THEME
+            self._light_theme_name
+            if self.current_theme.is_dark
+            else self._dark_theme_name
         )
         self.set_theme(target)
         return target
@@ -455,6 +472,39 @@ class ThemeManager(QObject):
                 widget.scheduleDelayedItemsLayout()
                 widget.doItemsLayout()
 
+    def set_dark_light_themes(
+        self, *, dark: str | None = None, light: str | None = None
+    ) -> None:
+        """Configure the registered theme names used by ``toggle_dark_light()`` and ``"system"``."""
+        if dark is not None:
+            if dark not in self._themes or dark == "system":
+                raise KeyError(f"Dark theme {dark!r} is not available.")
+
+            self._dark_theme_name = dark
+
+        if light is not None:
+            if light not in self._themes or light == "system":
+                raise KeyError(f"Light theme {light!r} is not available.")
+
+            self._light_theme_name = light
+
+        self._themes["system"] = self._build_system_theme()
+        if self._current_theme_name == "system":
+            self.set_theme("system", force=True)
+
+    def _build_system_theme(self) -> Theme:
+        """Build the ``"system"`` theme from the configured dark/light pair."""
+        is_dark = detect_system_dark_mode(default=True)
+        base_name = self._dark_theme_name if is_dark else self._light_theme_name
+        base_theme = self._themes[base_name]
+        return Theme(
+            name="system",
+            display_name="System Default",
+            is_dark=base_theme.is_dark,
+            palette=dict(base_theme.palette),
+            tokens=base_theme.tokens,
+        )
+
     # =========================================================================
     # Persistence
     # =========================================================================
@@ -495,7 +545,7 @@ class ThemeManager(QObject):
     def _on_system_color_scheme_changed(self, _scheme: object = None):
         """Re-apply ``"system"`` theme if the host OS switches dark/light mode."""
         if self._current_theme_name == "system":
-            self._themes["system"] = get_system_theme()
+            self._themes["system"] = self._build_system_theme()
             self.apply_theme()
             self.theme_changed.emit("system")
 

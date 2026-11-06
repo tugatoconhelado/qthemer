@@ -292,3 +292,38 @@ def test_apply_stylesheet_and_reset_to_builtin(
     manager.apply_stylesheet(None)
     assert manager._custom_qss is None
     assert qapp.styleSheet() == builtin_qss
+
+
+def test_custom_dark_light_pair_for_toggle_and_system(
+    qapp: QApplication,
+    temp_settings: QSettings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Configuring custom dark/light themes should control both toggle_dark_light and 'system'."""
+    manager = ThemeManager(
+        initial_theme="dracula",
+        dark_theme="dracula",
+        light_theme="solarized_light",
+        settings=temp_settings,
+    )
+
+    # 1. Toggling uses configured dark/light pair
+    assert manager.toggle_dark_light() == "solarized_light"
+    assert manager.toggle_dark_light() == "dracula"
+
+    # 2. Updating pair to a newly registered custom theme works for 'system'
+    custom_dark = {
+        "name": "brand_dark",
+        "display_name": "Brand Dark",
+        "is_dark": True,
+        "tokens": DARK_TOKENS.to_dict(),
+    }
+    custom_dark["tokens"]["accent"]["primary"] = "#123456"
+    manager.register_theme(custom_dark)
+    manager.set_dark_light_themes(dark="brand_dark")
+
+    monkeypatch.setattr(
+        "qthemer.manager.detect_system_dark_mode", lambda default=True: True
+    )
+    manager.set_theme("system")
+    assert manager.get_color("accent.primary") == "#123456"
