@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import Annotated, Any
 
 from pydantic import (
@@ -61,7 +63,7 @@ def _resolve_refs(obj: Any, palette: dict[str, Any]) -> Any:
             key = obj[1:]
 
             if key not in palette:
-                raise KeyError(
+                raise ValueError(
                     f"Undefined palette reference: '{obj}'. "
                     f"Make sure '{key}' is defined under [palette]."
                 )
@@ -107,11 +109,7 @@ class SurfaceTokens(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _default_border_focus(cls, data: Any) -> Any:
-        if (
-            isinstance(data, dict)
-            and not data.get("border_focus")
-            and data.get("border")
-        ):
+        if isinstance(data, dict) and "border_focus" not in data and "border" in data:
             data = {**data, "border_focus": data["border"]}
         return data
 
@@ -249,7 +247,7 @@ class ColorTokens(BaseModel):
         text_raw = data.get("text")
         accent_raw = data.get("accent")
         status_raw = data.get("status")
-        plot_raw = data.get("plot") or {}
+        plot_raw = data.get("plot", {})
 
         surf_base = (
             surface_raw.base
@@ -395,8 +393,14 @@ class Theme(BaseModel):
     name: str
     display_name: str
     is_dark: bool
-    palette: dict[str, ColorStr] = Field(default_factory=dict)
+    palette: Mapping[str, ColorStr] = Field(default_factory=dict)
     tokens: ColorTokens
+
+    @field_validator("palette", mode="after")
+    @classmethod
+    def _freeze_palette(cls, value: Mapping[str, str]) -> Mapping[str, str]:
+        """Wrap the palette mapping in an immutable proxy so it cannot be mutated in place."""
+        return MappingProxyType(dict(value))
 
     @model_validator(mode="before")
     @classmethod
@@ -404,14 +408,10 @@ class Theme(BaseModel):
         """Resolve any ``[palette]`` color names referenced inside ``[tokens]``."""
         if not isinstance(data, dict):
             return data
-        palette_raw = data.get("palette")
+        palette_raw = data.get("palette", {})
         tokens_raw = data.get("tokens")
 
-        if (
-            isinstance(palette_raw, dict)
-            and palette_raw
-            and isinstance(tokens_raw, dict)
-        ):
+        if isinstance(palette_raw, dict) and isinstance(tokens_raw, dict):
             return {**data, "tokens": _resolve_refs(tokens_raw, palette_raw)}
         return data
 

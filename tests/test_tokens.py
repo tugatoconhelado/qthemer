@@ -192,3 +192,37 @@ def test_theme_to_dict_palette_is_defensive_copy() -> None:
     payload = DARK_THEME.to_dict()
     payload["palette"]["injected_key"] = "#ffffff"
     assert "injected_key" not in DARK_THEME.palette
+
+
+def test_undefined_palette_ref_raises_validation_error() -> None:
+    """Undefined $palette references should raise ValidationError whether palette is empty or not."""
+    base = DARK_THEME.to_dict()
+    base["tokens"]["surface"]["background"] = "$missing_color"
+
+    # Non-empty palette
+    with pytest.raises(ValidationError, match="Undefined palette reference"):
+        Theme.from_dict(base)
+
+    # Empty / omitted palette
+    base["palette"] = {}
+    with pytest.raises(ValidationError, match="Undefined palette reference"):
+        Theme.from_dict(base)
+
+
+def test_explicit_invalid_optional_fields_not_masked_by_defaults() -> None:
+    """Explicitly passing empty/invalid border_focus or plot=None should fail validation."""
+    raw = DARK_TOKENS.to_dict()
+    raw["surface"]["border_focus"] = ""
+    with pytest.raises(ValidationError):
+        ColorTokens.from_dict(raw)
+
+    raw2 = DARK_TOKENS.to_dict()
+    raw2["plot"] = None
+    with pytest.raises(ValidationError):
+        ColorTokens.from_dict(raw2)
+
+
+def test_theme_palette_is_immutable() -> None:
+    """Mutating Theme.palette directly should raise TypeError."""
+    with pytest.raises(TypeError):
+        DARK_THEME.palette["mauve"] = "#000000"  # type: ignore[index]
