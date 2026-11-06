@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from pydantic.color import Color
-from PySide6.QtCore import QEvent, QObject, QSettings, Signal, Slot
+from PySide6.QtCore import QEvent, QObject, QSettings, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -312,7 +312,16 @@ class ThemeManager(QObject):
         theme: Theme = self.get_theme(theme_name) if theme_name else self.current_theme
         palette = build_palette(theme.tokens)
         stylesheet = self._get_stylesheet(theme)
-        style = ThemedProxyStyle(manager=self, theme=theme, base_style="Fusion")
+
+        style = widget.findChild(
+            ThemedProxyStyle, options=Qt.FindChildOption.FindDirectChildrenOnly
+        )
+        if style is not None:
+            style.set_theme(theme)
+
+        else:
+            style = ThemedProxyStyle(manager=self, theme=theme, base_style="Fusion")
+            style.setParent(widget)  # Ensure style is not garbage-collected
 
         widget.setStyle(style)
         widget.setAutoFillBackground(True)

@@ -111,6 +111,11 @@ class ThemeSelectorDialog(QDialog):
     """
 
     def __init__(self, parent=None, manager: ThemeManager | None = None):
+        if manager is None:
+            raise ValueError(
+                "ThemeSelectorDialog requires an active ThemeManager instance."
+            )
+
         super().__init__(parent)
         self._manager = manager or ThemeManager()
 
@@ -237,7 +242,6 @@ class ThemeSelectorDialog(QDialog):
             for name, theme in self._manager.available_themes().items():
                 self._theme_combo.addItem(theme.display_name, userData=name)
             self._sync_from_manager(self._manager.current_theme_name)
-        self.preview_selected_theme()
 
     # =========================================================================
     # Internal
@@ -247,11 +251,12 @@ class ThemeSelectorDialog(QDialog):
     def _on_import_qss(self):
         """Handle the import of a QSS file and add it as a new theme."""
         file_path, _ = self._open_file_dialog()
-        print(file_path)
-        with open(str(file_path), "r") as f:
-            qss_content = f.read()
+        if file_path is None:
+            return
 
+        qss_content = file_path.read_text(encoding="utf-8")
         self._manager.apply_stylesheet(qss_content)
+        self.preview_selected_theme()
 
     def _open_file_dialog(self, extension: str = "") -> tuple[Path | None, str]:
         """Open a file dialog to select a file."""

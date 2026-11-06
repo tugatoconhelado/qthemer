@@ -158,3 +158,35 @@ def test_demo_context_menu_cleans_up_qmenu(qtbot: QtBot) -> None:
         lambda: len([c for c in demo.children() if isinstance(c, QMenu)]) == 0,
         timeout=1000,
     )
+
+
+def test_dialog_requires_manager(qapp) -> None:
+    """Constructing ThemeSelectorDialog without a manager should raise ValueError."""
+    with pytest.raises(ValueError, match="requires an active ThemeManager"):
+        ThemeSelectorDialog(manager=None)
+
+
+def test_dialog_import_qss_cancel_and_apply(
+    qtbot: QtBot,
+    manager: ThemeManager,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Cancelling QSS import should be a no-op; selecting a file should apply and preview."""
+    dialog = ThemeSelectorDialog(manager=manager)
+    qtbot.addWidget(dialog)
+
+    # 1. Cancel file dialog -> returns (None, ""), should not raise FileNotFoundError
+    monkeypatch.setattr(dialog, "_open_file_dialog", lambda ext="": (None, ""))
+    dialog._on_import_qss()
+    assert manager._custom_qss is None
+
+    # 2. Valid QSS file -> applies to manager and refreshes preview
+    qss_file = tmp_path / "custom.qss"
+    qss_file.write_text("QWidget { color: $text_primary; }", encoding="utf-8")
+    monkeypatch.setattr(
+        dialog, "_open_file_dialog", lambda ext="": (qss_file, "QSS Files (*.qss)")
+    )
+    dialog._on_import_qss()
+    assert manager._custom_qss == "QWidget { color: $text_primary; }"
+    assert DARK_TOKENS.text.primary in dialog.preview.styleSheet()

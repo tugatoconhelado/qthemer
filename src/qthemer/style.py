@@ -36,6 +36,10 @@ class ThemedProxyStyle(QProxyStyle):
         self._manager = manager
         self._theme = theme
 
+    def set_theme(self, theme: Theme | None) -> None:
+        """Update the local Theme used to resolve standard icons."""
+        self._theme = theme
+
     def standardIcon(
         self,
         standardIcon: QStyle.StandardPixmap,

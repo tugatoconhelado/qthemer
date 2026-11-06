@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from qthemer.builtins import (
     LIGHT_TOKENS,
 )
 from qthemer.manager import ThemeManager
+from qthemer.style import ThemedProxyStyle
 
 
 @pytest.fixture
@@ -150,3 +152,28 @@ def test_apply_theme_to_widget_and_register_widget(
 
     manager.set_theme(DEFAULT_LIGHT_THEME)
     assert seen_themes == [DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME]
+
+
+def test_apply_theme_to_widget_reuses_owned_proxy_style(
+    qtbot: QtBot, temp_settings: QSettings
+) -> None:
+    """Repeated apply_theme_to_widget calls should reuse a single widget-owned ThemedProxyStyle."""
+
+    manager = ThemeManager(settings=temp_settings)
+    widget = QWidget()
+    child = QWidget(widget)
+    qtbot.addWidget(widget)
+
+    manager.apply_theme_to_widget(widget, DEFAULT_LIGHT_THEME)
+    gc.collect()  # Ensure local style is not garbage-collected when out of scope
+
+    first_style = widget.findChild(ThemedProxyStyle)
+    assert isinstance(first_style, ThemedProxyStyle)
+    assert first_style.parent() is widget
+    assert first_style._theme == manager.get_theme(DEFAULT_LIGHT_THEME)
+
+    # Switching preview theme should update and reuse the same style instance
+    manager.apply_theme_to_widget(widget, DEFAULT_DARK_THEME)
+    assert widget.findChild(ThemedProxyStyle) is first_style
+    assert len(widget.findChildren(ThemedProxyStyle)) == 1
+    assert first_style._theme == manager.get_theme(DEFAULT_DARK_THEME)
