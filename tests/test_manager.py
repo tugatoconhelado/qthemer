@@ -238,3 +238,38 @@ def test_register_widget_unsubscribe_and_failing_callback(
     del plot
     gc.collect()
     assert plot_ref() is None
+
+
+def test_register_theme_reserves_system_and_reapplies_if_active(
+    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
+) -> None:
+    """register_theme should reject 'system' and auto-reapply when overwriting the active theme."""
+    manager = ThemeManager(settings=temp_settings)
+
+    # 1. 'system' is reserved
+    with pytest.raises(ValueError, match="reserved"):
+        manager.register_theme(
+            {
+                "name": "system",
+                "display_name": "Custom System",
+                "is_dark": True,
+                "tokens": DARK_TOKENS.to_dict(),
+            }
+        )
+
+    # 2. Replacing the currently active theme updates QApplication and emits theme_changed
+    updated_active = {
+        "name": DEFAULT_DARK_THEME,
+        "display_name": "Updated Mocha",
+        "is_dark": False,
+        "tokens": LIGHT_TOKENS.to_dict(),
+    }
+    with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
+        manager.register_theme(updated_active, overwrite=True)
+
+    assert blocker.args == [DEFAULT_DARK_THEME]
+    assert manager.current_theme.display_name == "Updated Mocha"
+    assert (
+        qapp.palette().color(QPalette.ColorRole.Window).name()
+        == LIGHT_TOKENS.surface.background
+    )

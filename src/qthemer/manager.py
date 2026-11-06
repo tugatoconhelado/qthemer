@@ -191,10 +191,22 @@ class ThemeManager(QObject):
         """
         parsed: Theme = theme if isinstance(theme, Theme) else Theme.from_dict(theme)
 
+        if parsed.name == "system":
+            raise ValueError("Theme name 'system' is reserved.")
+
         if not overwrite and parsed.name in self._themes:
             raise ValueError(f"Theme {parsed.name!r} is already registered.")
 
-        self._themes[parsed.name] = parsed
+        if parsed.name == self._current_theme_name:
+            # Updated version of current theme -> Reapply
+            palette = build_palette(parsed.tokens)
+            stylesheet = self._get_stylesheet(parsed)
+            self._themes[parsed.name] = parsed
+            self._apply_prepared_theme(palette, stylesheet)
+            self.theme_changed.emit(parsed.name)
+        else:
+            self._themes[parsed.name] = parsed
+
         return parsed
 
     def load_theme_file(self, path: str | Path, *, overwrite: bool = True) -> Theme:
