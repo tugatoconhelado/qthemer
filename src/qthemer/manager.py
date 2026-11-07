@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import inspect
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, QSettings, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
@@ -17,16 +17,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from qthemer import detect_system_dark_mode
 from qthemer.builtins import (
     DEFAULT_DARK_THEME,
     DEFAULT_LIGHT_THEME,
+    detect_system_dark_mode,
     get_builtin_themes,
 )
 from qthemer.palette import build_palette
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import build_stylesheet
-from qthemer.tokens import ColorTokens, Theme
+from qthemer.theme import Theme
+from qthemer.tokens import ColorTokens
 from qthemer.utils import parse_stylesheet
 
 
@@ -482,8 +483,7 @@ class ThemeManager(QObject):
         else:
             compiled = parse_stylesheet(
                 stylesheet,
-                is_dark=self.current_theme.is_dark,
-                tokens=self.current_theme.tokens.to_dict(),
+                theme=self.current_theme,
             )
         palette = build_palette(self.current_tokens)
         self._custom_qss = stylesheet
@@ -494,8 +494,7 @@ class ThemeManager(QObject):
         if self._custom_qss is not None:
             return parse_stylesheet(
                 self._custom_qss,
-                is_dark=theme.is_dark,
-                tokens=theme.tokens.to_dict(),
+                theme=theme,
             )
         return build_stylesheet(theme.tokens)
 

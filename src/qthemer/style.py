@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from qthemer._icon_map import STANDARD_ICON_MAP
-from qthemer.tokens import Theme
+from qthemer.theme import Theme
 from qthemer.utils import _get_colored_icon_path
 
 if TYPE_CHECKING:

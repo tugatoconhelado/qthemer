@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from qthemer.manager import ThemeManager
-from qthemer.tokens import ColorTokens, Theme
+from qthemer.theme import Theme
+from qthemer.tokens import ColorTokens
 from qthemer.widgets import (
     create_dialog_action,
     create_toggle_action,

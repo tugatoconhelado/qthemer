@@ -5,6 +5,8 @@ from typing import Any
 
 from PySide6.QtGui import QColor
 
+from qthemer.theme import Theme
+
 _ICONS_SRC_DIR = Path(__file__).parent / "resources" / "icons"
 _ICONS_CACHE_DIR = Path(tempfile.gettempdir()) / "qthemer_icons"
 
@@ -75,13 +77,15 @@ def _resolve_color(name: str, tokens: dict[str, Any], is_dark: bool) -> str:
     raise KeyError(f"Unknown QSS token: {name!r}")
 
 
-def parse_stylesheet(stylesheet: str, is_dark: bool, tokens) -> str:
+def parse_stylesheet(stylesheet: str, theme: Theme) -> str:
     """Replace ``$group_field`` tokens in a QSS template with theme colors.
 
     Parameters
     ----------
     stylesheet : str
         QSS string containing token placeholders (e.g. ``"{background}"``).
+    theme: Theme
+        Theme containing color tokens to replace in the QSS.
 
     Returns
     -------
@@ -105,6 +109,9 @@ def parse_stylesheet(stylesheet: str, is_dark: bool, tokens) -> str:
         "font_size_xxl": "24px",  # Big live sensor readouts (e.g. "532.04 nm", "12.4 mW")
         "icons_dir": (Path(__file__).parent / "resources" / "icons").as_posix(),
     }
+
+    is_dark = theme.is_dark
+    tokens = theme.tokens.model_dump()
 
     flat_tokens: dict = _flatten_dict(tokens, separator="_")
     flat_tokens.update(geometry_tokens)
