@@ -75,24 +75,6 @@ def _resolve_color(name: str, tokens: dict[str, Any], is_dark: bool) -> str:
     raise KeyError(f"Unknown QSS token: {name!r}")
 
 
-def _apply_modifier(hex_color: str, modifier: str | None, *, is_dark: bool) -> str:
-    """Apply an optional hover/pressed/lighter/darker modifier to a hex color."""
-    if modifier is None or not QColor.isValidColorName(hex_color):
-        return hex_color
-    color = QColor(hex_color)
-    if modifier == "hover":
-        return color.lighter(118).name() if is_dark else color.darker(108).name()
-    if modifier == "pressed":
-        return color.darker(120).name() if is_dark else color.darker(118).name()
-    if modifier.startswith("lighter_"):
-        pct = int(modifier.split("_")[1])
-        return color.lighter(100 + pct).name()
-    if modifier.startswith("darker_"):
-        pct = int(modifier.split("_")[1])
-        return color.darker(100 + pct).name()
-    return hex_color
-
-
 def parse_stylesheet(stylesheet: str, is_dark: bool, tokens) -> str:
     """Replace ``$group_field`` tokens in a QSS template with theme colors.
 

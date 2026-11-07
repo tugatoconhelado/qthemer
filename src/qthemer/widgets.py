@@ -182,10 +182,6 @@ class ThemeSelectorDialog(QDialog):
         self.import_theme_button.setText("Import Theme")
         self.import_theme_layout.addWidget(self.import_theme_button, 1)
 
-        self.preview_theme_button = QPushButton()
-        self.preview_theme_button.setText("Preview")
-        self.import_theme_layout.addWidget(self.preview_theme_button, 1)
-
         self.import_qss_button = QPushButton()
         self.import_qss_button.setText("Import QSS")
         self.import_theme_layout.addWidget(self.import_qss_button, 1)

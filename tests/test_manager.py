@@ -439,7 +439,7 @@ def test_unsubscribe_releases_closure_captures_while_handle_retained(
     assert payload_ref() is None  # Released even though 'unsub' is still in scope
 
 
-def test_icon_cache_preserves_alpha_and_polish_restores_original_state(
+def test_icon_cache_preserves_alpha(
     qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
 ) -> None:
     """Icon cache must distinguish alpha values, and unpolish must restore preconfigured widget state."""
