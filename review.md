@@ -1,697 +1,264 @@
-I’ll review the API from an application developer’s perspective: setup, custom themes, persistence, previews, widget integration, and cleanup. I’ll check the current code rather than assume the report covers everything, and separate confirmed issues from design suggestions and memory/performance risks that need measurement.
+# Verification of API & Lifecycle Remediation
 
-The current code has a few API mismatches worth addressing before you stabilize it: startup and restoration take several steps, custom QSS is a persistent override with no reset method, replacing an active theme can leave the manager’s state out of sync with the UI, and widget-local styling has no clear “follow” or “clear” contract. The report also says `theme_changed` emits a `Theme`, but the current implementation and test still use a string identifier.
+Date: 2026-11-06
 
-# API review
+## Verdict
 
-**My main recommendation is to stabilize the package’s lifecycle and state contracts before adding more convenience methods.** The individual operations are understandable, but application developers currently need to know several implementation details to combine them safely.
+**The earlier review was substantially taken into consideration, but “All Review Findings Remediated” is not yet supported by the implementation.** Several important fixes are correctly implemented and tested. Others address only part of the original finding, and a few fixes introduce or expose edge-case regressions.
 
-The biggest questions are:
+This is not a recommendation to redesign the package again. Finish the invariants around immutable themes, system-theme updates, and host-widget state restoration; explicitly defer the broader API decisions instead of describing them as completed.
 
-- When does configuration become applied state?
-- Who owns the manager, styles, and subscriptions?
-- Is a locally applied theme a snapshot or a live binding?
-- Is `Theme` an editable definition or a resolved runtime value?
-- Which operations change the registry, current selection, appearance, and persistence?
+Only this review file was changed. The README was not read. Existing changes to `report.md` and `roadmap.md` were left untouched.
 
-Those boundaries matter more than whether a particular method is named `load_theme()` or `load_theme_file()`.
+## Validation performed
 
-I reviewed the current implementation and tests, not just the report. This is a static review: I couldn’t execute tests or measure memory. I also couldn’t populate `review.md` because the available file tools are read-only, so the review is here.
+- Read the updated `report.md`, current implementation, relevant tests, and roadmap.
+- Ran the suite with bytecode writing and pytest's project cache disabled:
 
-## Executive summary
+  ```sh
+  PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORM=offscreen python3 -m pytest -q -p no:cacheprovider
+  ```
 
-| Priority | Finding | Classification |
+  **Result: 38 passed in 1.66s.** The report's 37-test count is slightly out of date; its claim that the suite passes is supported.
+- Ran focused, non-persistent Python probes for omitted palettes, native Pydantic serialization/deep copying, polish/unpolish restoration, color normalization, failed pair updates, system-theme replacement, and unsubscribe retention.
+- Used in-memory settings and fault injection for manager probes. No implementation or test files were created or edited. Runtime-generated test data used temporary locations.
+- No rendered accessibility review, large-dataset benchmark, or native-memory profiling was performed. Passing the suite is not proof of all lifecycle or performance properties.
+
+Line references below refer to the implementation as inspected for this verification.
+
+## Original findings: status matrix
+
+| Original finding | Status | Verification |
 |---|---|---|
-| High | Replacing the active registered theme can leave state and appearance inconsistent | Confirmed |
-| High | Failed theme/template application can leave partially committed manager state | Confirmed failure paths |
-| High | Widget-local styles lack an explicit ownership/replacement policy | Confirmed ownership gap; leak unproven |
-| High | Callback registration can retain widgets and has no unsubscribe mechanism | Confirmed retention |
-| Medium | Startup, custom-theme registration, and restoration require a fragile sequence | API design |
-| Medium | QSS override is persistent, destructive, and has no reset operation | Confirmed/API design |
-| Medium | Widget-local styling has no clear snapshot, follow, or clear contract | API design |
-| Medium | A dialog can silently create another globally active manager | Confirmed/API design |
-| Medium | System mode and dark/light toggling are tied to bundled Catppuccin themes | API limitation |
-| Medium | Theme-authoring errors and serialization semantics need clarification | Confirmed/API design |
+| 1. Active replacement and reserved `system` | Mostly resolved | Direct replacement reapplies and notifies; user registration of `system` is rejected. Replacing the backing theme of active system mode is still stale. `overwrite=True` and lack of registry notifications remain design decisions. |
+| 2. Validate before committing state | Partially resolved | `set_theme`, direct active replacement, and template updates prepare before committing. OS-change and pair-update paths do not consistently follow that rule. |
+| 3. Startup and constructor themes | Resolved for normal QWidget applications | Custom definitions/paths can be supplied at construction; missing application raises. The guard should require `QApplication`, not merely a non-None application instance. |
+| 4. Host-owned persistence | Mostly resolved | Host identifiers are preferred, and restore fallback is validated upfront. Shared fallback identifiers remain when host identity is absent; save/restore asymmetry and sync-error policy are unchanged. |
+| 5. Persistent template reset and styling contract | Partially resolved | `apply_stylesheet(None)` resets correctly. Host-QSS layering is absent; explicit styling modes are deferred in the roadmap. The setter's persistent nature is now documented. |
+| 6. Public events and signatures | Partially resolved | `force` is keyword-only; the report correctly states the string payload. Template changes still have no appearance notification. |
+| 7 / A. Local styling and style ownership | Ownership fix resolved; API semantics still open | One parent-owned local proxy is reused, and redundant refresh was removed. Snapshot/follow/clear semantics and dynamically added descendants remain unspecified. |
+| 8. Shared manager for selector | Behavior resolved | Missing manager is rejected. Constructor signature, docstring, and dead fallback expression still describe/retain the old optional behavior. |
+| 9. Configurable dark/light pair | Implemented, with correctness gaps | Custom pairs drive toggling and system selection. Partial failed updates and backing-theme replacement need fixes. |
+| 10. Theme immutability and resolved-snapshot contract | Partially resolved, with regressions | Explicit palettes are immutable. Omitted palettes are not. Native Pydantic serialization/deep copying breaks with mapping proxies. Authoring-versus-runtime export semantics are still not explicit in the model docs. |
+| 11. Reference errors and falsy-input defaults | Original cases resolved | Undefined references use `ValidationError` for dictionary input with omitted/empty/populated palettes; explicit invalid optional values are no longer silently replaced. |
+| 12. Lookup and public-surface ambiguity | Partially resolved | Internal dialog setup methods are private. Token/palette lookup conflation, Python-versus-QSS token spelling, and duplicate system-theme entry points remain. |
+| B. Subscription retention and unsubscribe | Substantially resolved | Python bound methods are weakly held; initial failure leaves no subscription; unsubscribe is idempotent. Strong closures remain intentionally retained, and retaining an unsubscribed handle still retains captured data. |
+| C. Cache normalization and bounded storage | Partially resolved | RGB spelling is canonicalized, but alpha is lost. No cache versioning, pruning, or bounded-storage policy was added. |
+| D. Styling should preserve host behavior | Not fully resolved | `unpolish` exists, but restores hardcoded defaults rather than original settings. Interaction changes remain in `polish`. |
+| E. Lifetime and performance validation | Improved, incomplete | Regression tests pass. No scale benchmark or native lifetime/memory measurement establishes the broader performance claims. |
 
-The report describes meaningful improvements, but it overstates a few current contracts. For example, **`theme_changed` still emits a string**, not a `Theme`, and some truthiness-based defaults remain.
+## Confirmed remaining defects and regressions
 
----
+### 1. High: omitted palettes are still mutable
 
-## 1. Registration and active-theme replacement need a stronger contract
+**Source:** `src/qthemer/tokens.py:391–403`
+**Evidence:** runtime reproduction.
 
-**`qthemer/src/qthemer/manager.py:168–196, 221–252`**
-
-Currently:
-
-1. `register_theme()` defaults to `overwrite=True`.
-2. Replacing the active theme changes what `current_theme` returns immediately.
-3. Nothing reapplies the theme or emits a signal.
-4. Calling `set_theme()` with that same name does nothing unless `force=True`.
-
-This creates an especially surprising interaction:
+The palette field uses a normal dictionary default factory. Pydantic does not validate defaults here, so the `after` field validator that installs `MappingProxyType` is skipped when `palette` is omitted.
 
 ```python
-manager.register_theme(updated_theme)
-manager.set_theme(updated_theme.name)
-```
-
-If that name was already active, the second line is a no-op. The manager can return new colors while the application still displays old colors.
-
-### Recommendation
-
-Choose and enforce one policy:
-
-- **Recommended:** replacing an active theme applies the replacement and notifies consumers.
-- Alternatively, reject active replacement unless explicitly requested.
-- Or track the applied theme/version separately so same-name replacement is detected.
-
-I would also default to **`overwrite=False`**. Accidental collisions should not silently replace bundled themes.
-
-Reserve `"system"` explicitly: users can currently register that name, but selecting it can replace their registration with `get_system_theme()`.
-
-A `themes_changed` registry signal would let selectors update automatically. This is registry synchronization, not the deferred dialog file-loading feature.
-
----
-
-## 2. Theme transitions should validate before committing state
-
-**`qthemer/src/qthemer/manager.py:243–252, 283–292, 367–385`**
-
-`set_theme()` changes `_current_theme_name` before stylesheet compilation and application succeed.
-
-Similarly, `apply_stylesheet()` stores `_custom_qss` before attempting to compile/apply it.
-
-For example, a template containing an unknown placeholder can raise during parsing, leaving:
-
-- A newly selected theme name.
-- An old visible palette/stylesheet.
-- A stored invalid template that breaks subsequent applications.
-- No completed-transition signal.
-
-### Recommendation
-
-Use a prepare/commit boundary:
-
-1. Resolve the candidate theme.
-2. Build its palette and compile its stylesheet.
-3. Apply the prepared result.
-4. Commit manager state.
-5. Persist and notify.
-
-Qt application itself is not perfectly transactional, but validation failures should not corrupt the manager’s selected configuration.
-
-For persistence failures, I would **not** roll back a successfully displayed theme. Treat “theme applied” and “preference saved” as distinct outcomes.
-
----
-
-## 3. Make startup order an intentional part of the API
-
-**`qthemer/src/qthemer/manager.py:38–71, 279–281, 397–418`**
-
-The constructor currently:
-
-- Loads bundled themes.
-- Creates settings.
-- Connects OS notifications if an application exists.
-- Installs a global event filter.
-- Usually applies a theme immediately.
-- Does **not** restore the saved selection.
-
-It also only accepts an initial theme already present in the bundled registry. A user cannot naturally construct it with their custom theme selected.
-
-### A reasonable current usage sequence
-
-For an application with a custom theme, the safe pattern is approximately:
-
-```python
-app = QApplication(sys.argv)
-
-manager = ThemeManager(
-    settings=app_settings,
-    apply_on_init=False,
-    parent=app,
+theme = Theme(
+    name="custom",
+    display_name="Custom",
+    is_dark=True,
+    tokens=DARK_TOKENS,
 )
-
-theme = manager.load_theme_file(theme_path)
-manager.restore_state(default_theme=theme.name)
-
-window = MainWindow(manager)
-window.show()
+theme.palette["invalid"] = "not-a-color"  # Currently succeeds.
 ```
 
-This sequence should be your canonical integration example.
+The new immutability test only checks `DARK_THEME`, whose palette is explicitly supplied. Therefore the report's unconditional immutability claim is incorrect.
 
-### Important edge case
+**Recommendation:** validate the default or supply an immutable default through a supported field representation. Cover omitted, explicitly empty, and populated palettes. Ensure all construction paths produce the same public representation.
 
-Creating the manager before `QApplication` silently skips application and OS-signal hookup. Later calling `set_theme()` with the already-selected name also does nothing.
+### 2. Medium: the mapping-proxy fix breaks inherited Pydantic operations
 
-**Recommendation:** either require `QApplication` to exist and fail clearly, or explicitly support deferred attachment. Avoid an accidental half-initialized state.
+**Source:** `src/qthemer/tokens.py:399–403, 426–440`
+**Evidence:** runtime reproduction on the installed environment.
 
-You don’t need a large builder framework. A documented two-phase setup is fine; alternatively, constructor-supplied themes could make the common path simpler.
+For a theme with an explicit palette:
 
----
+| Operation | Current result |
+|---|---|
+| `theme.to_dict()` | Works via the custom conversion |
+| `theme.model_dump_json()` | `PydanticSerializationError` |
+| `theme.model_dump(mode="json")` | `PydanticSerializationError` |
+| `theme.model_copy(deep=True)` | `TypeError: cannot pickle 'mappingproxy' object` |
+| Plain `model_dump()` | Can warn and retain a non-plain mapping proxy |
 
-## 4. Persistence defaults should belong to the host application
+The custom JSON round-trip test only exercises `to_dict()`, so it misses these failures.
 
-**`qthemer/src/qthemer/manager.py:42–55, 392–418`**
+**Recommendation:** use an immutable representation with serialization/copy support, or implement the corresponding support explicitly. A field serializer can address export but does not by itself solve deep copying. If only custom export is supported, document that limitation rather than leaving the normal BaseModel API unexpectedly broken.
 
-The default namespace is still:
+### 3. High: replacing a system backing theme does not refresh active system mode
 
-```python
-QSettings("qthemer", "workbench")
-```
+**Source:** `src/qthemer/manager.py:240–248, 523–534`
+**Evidence:** runtime reproduction with OS dark-mode detection fixed to a deterministic value.
 
-Unrelated applications using defaults therefore share a theme preference namespace.
+When `current_theme_name == "system"`, replacing the configured dark theme enters the ordinary non-active registration branch. The concrete theme changes, but the generated system snapshot and visible application remain unchanged.
 
-Other surprises:
-
-- Saving is automatic, but restoring is manual.
-- Restoration forces application and emits even if already active.
-- A restored custom theme must already have been registered.
-- Only the theme identifier is persisted—not its definition or source.
-- `sync()` is called for every save, without checking its status.
-
-### Recommendation
-
-Prefer:
-
-- An explicitly supplied host `QSettings`; or
-- The host application’s configured organization/application identity.
-
-Make persistence optional and document that it stores **selection only**.
-
-Also validate the restoration fallback explicitly. An unavailable default currently reaches a later `KeyError`; an immediate, descriptive error is better.
-
-I would avoid adding automatic custom-file discovery to this layer unless that becomes a deliberate package responsibility.
-
----
-
-## 5. `apply_stylesheet()` is really a persistent template setter
-
-**`qthemer/src/qthemer/manager.py:367–386`**
-
-The name suggests a one-time operation. In reality it changes how all future themes are rendered.
-
-It also:
-
-- Replaces the default stylesheet rather than augmenting it.
-- Has no supported reset operation.
-- Replaces the application’s stylesheet.
-- Accepts a template language, not merely ordinary QSS.
-- Does not emit an appearance notification after reapplication.
-
-Passing `""` is not equivalent to returning to the built-in stylesheet.
-
-### Recommendation
-
-Make its semantics explicit, for example:
-
-```python
-manager.set_stylesheet_template(template)
-manager.set_stylesheet_template(None)  # restore default
-```
-
-These are proposed names, not current methods.
-
-Separate two use cases:
-
-1. **Replace the theme renderer/template.**
-2. **Add application-specific rules after generated theme rules.**
-
-Those are materially different operations.
-
-Your planned styling modes are a good direction, but distinguish them from the Qt base style:
-
-- Styling mode: palette/minimal/styled.
-- Base style: Fusion or an explicitly supported alternative.
-- Application overrides: host-owned QSS.
-
-If Fusion is required, document that plainly rather than implying preservation of native appearance.
-
----
-
-## 6. Clarify the public event contract
-
-**`qthemer/src/qthemer/manager.py:36, 252, 332–365, 425–430`**
-
-Current behavior:
-
-| Operation | Applies appearance | Emits `theme_changed` |
-|---|---:|---:|
-| Change to another theme | Yes | Yes, string |
-| Select same theme | No | No |
-| Force selection | Yes | Yes |
-| `apply_theme()` | Yes | No |
-| Change stylesheet template | Yes | No |
-| OS change while following system | Yes | Yes, `"system"` |
-
-Meanwhile, `register_widget()` translates the string signal into a callback receiving `Theme`.
-
-Neither a string signal nor a `Theme` signal is inherently wrong. The issue is defining what it means:
-
-- Selection changed?
-- Resolved colors changed?
-- Any appearance changed?
-- A reapplication finished?
-
-### Recommendation
-
-Choose one canonical subscription contract and document its timing.
-
-A `Theme` payload is useful for custom widgets because it provides a resolved snapshot. If you keep strings, the callback adapter is reasonable—but it should not be described elsewhere as a `Theme` signal.
-
-If stylesheet-only changes need notifications, either use a separate appearance event or explicitly include them in the existing contract.
-
-Also make `force` keyword-only; `set_theme(name, True)` hides meaningful behavior.
-
----
-
-## 7. Widget-local styling needs “snapshot / follow / clear” semantics
-
-**`qthemer/src/qthemer/manager.py:299–330`**
-
-The current method is a one-time subtree operation. It explicitly changes:
-
-- The root’s style, palette, stylesheet, and auto-fill setting.
-- Existing descendants’ styles and palettes.
-
-It does not establish a live binding to future global changes. It also provides no way to clear the local override or restore prior application-owned configuration.
-
-Later-created children do not automatically receive the explicit proxy-style assignment performed by the descendant loop.
-
-### Recommendation
-
-Decide whether this is:
-
-- A preview implementation detail; or
-- A supported general-purpose local-theming API.
-
-If it is primarily for previews, keep the public promise narrow.
-
-If public local theming is a feature, define:
-
-- Is the result frozen to the chosen theme?
-- Can it follow the manager?
-- How is it removed?
-- What happens to newly added/reparented children?
-- Which application-defined widget overrides are preserved?
-
-Avoid a method that appears lightweight but leaves permanent, difficult-to-remove overrides throughout a subtree.
-
----
-
-## 8. Require the dialog to share the application manager
-
-**`qthemer/src/qthemer/widgets.py:113–115`**
-
-`ThemeSelectorDialog(manager=None)` silently creates a `ThemeManager()` that applies globally.
-
-Opening a dialog can therefore reset application appearance before the user presses Apply or OK. It can also introduce another manager, registry, settings instance, and OS event subscription.
-
-### Recommendation
-
-Require a manager for the application-integrated dialog.
-
-If a standalone convenience is useful, expose it explicitly as a separate convenience entry point. Constructing a settings dialog should not implicitly create another global theme controller.
-
-Similarly, document **one manager per application** as the normal architecture. Multiple managers currently compete over the same application palette and stylesheet.
-
-The action-created dialog’s `deleteLater()` cleanup is a good improvement; I do not see a basis to repeat the previous claim that this path necessarily retains all old dialogs.
-
----
-
-## 9. Dark/light and system selection should support custom themes
-
-**`qthemer/src/qthemer/manager.py:254–269`**
-**`qthemer/src/qthemer/builtins.py:46–68`**
-
-Both toggling and system mode select the bundled Catppuccin pair.
-
-For a package centered on custom colorschemes, this is a significant limitation: an application using custom branded themes loses that branding when the user chooses system mode or toggles.
-
-### Recommendation
-
-Allow the host to configure its preferred dark/light pair. Reuse that pair for both toggle and system resolution.
-
-Conceptually:
+Observed:
 
 ```text
-user preference: system
-resolved theme: brand_dark or brand_light
+registered dark accent: #123456
+resolved system accent: #cba6f7
 ```
 
-Keep those concepts distinguishable. The current `"system"` object is a generated snapshot placed in the same registry as concrete themes.
+The direct-active replacement test does not cover this dependency.
 
-You can retain `"system"` as the user-facing choice without forcing it to masquerade as an independently authored colorscheme internally.
+**Recommendation:** account for the selected system snapshot's dependency on its configured backing theme. Prepare the replacement and resulting system snapshot before publishing either, then apply/notify once if the effective theme changed. Do not needlessly apply when only the currently unused side of the pair changes.
 
----
+Also consider freshness of the system entry used for previews: OS-change handling currently refreshes it only while system mode is active.
 
-## 10. Define `Theme` as a resolved snapshot—or preserve authoring definitions separately
+### 4. High: system and pair updates bypass the new state-safety boundary
 
-**`qthemer/src/qthemer/tokens.py:57–78, 393–440`**
+**Source:** `src/qthemer/manager.py:503–521, 575–580`
+**Evidence:** runtime reproduction, including an injected stylesheet-compilation failure.
 
-Loading resolves palette references into literal colors. Serialization then exports those resolved literals.
+There are two distinct cases:
 
-Consequently, changing the exported palette and reloading does not recolor tokens that originally referenced it: the references have disappeared.
+1. `set_dark_light_themes(dark="dracula", light="missing")` raises for the light theme **after changing the dark selection**. A failed multi-field operation leaves partial configuration behind.
+2. The OS-change handler assigns the new `self._themes["system"]` before calling `apply_theme()`. If preparation fails, `current_theme` exposes new colors while the application retains its previous appearance. The pair setter also publishes a new system snapshot before its forced transition is prepared.
 
-This is perfectly reasonable for a **runtime snapshot**, but not for an editable source representation.
-
-### Recommendation
-
-For now, the simpler contract is:
-
-> `Theme` is a validated, resolved runtime snapshot. Exporting it does not preserve the original TOML’s reference structure.
-
-Only introduce a separate authored-definition model if editing/exporting source themes becomes a genuine requirement.
-
-Also, immutability remains incomplete: `Theme.palette` is still a mutable dictionary. The defensive `to_dict()` copy fixes serialization leakage, not direct mutation.
-
-Make the palette genuinely immutable or stop describing the whole object as immutable.
-
----
-
-## 11. Make authoring errors predictable and actionable
-
-**`qthemer/src/qthemer/tokens.py:57–69, 107–116, 252, 403–416`**
-
-Two remaining issues:
-
-- Undefined references can raise raw `KeyError` with a nonempty palette, but become `ValidationError` with an empty/omitted palette.
-- `surface.border_focus` and `plot` still use truthiness-based defaulting that can conceal invalid supplied values.
-
-### Recommendation
-
-Provide a consistent contract:
-
-- Missing file: `FileNotFoundError`.
-- Invalid theme definition: structured validation failure.
-- Unknown registered theme: lookup error.
-- Malformed QSS template: a clearly identified template error.
-
-There is no need to wrap every exception into one generic package exception. Preserve useful structure and add file/token-path context.
-
-For user-authored TOML, “which file, which field, what was wrong?” is part of the API experience.
-
-Be cautious about advertising `model_json_schema()` as the authoring schema: required fields and pre-validation defaults currently do not fully align.
-
----
-
-## 12. Reduce ambiguity—not every convenience method
-
-There are several overlapping routes, but I would not remove them indiscriminately.
-
-### Overlap worth keeping
-
-- `Theme.from_file()` versus `manager.load_theme_file()`: parsing a value versus parsing **and registering** it.
-- Typed access versus string lookup: editor-friendly code versus dynamic integrations.
-- Returning string colors versus `QColor`: useful for different consumers.
-
-### Overlap worth clarifying
-
-**`qthemer/src/qthemer/manager.py:129–162`**
-
-`manager.get_color()` accepts semantic token paths **and** arbitrary palette names, while `ColorTokens.get()` accepts only token paths.
-
-That makes “color lookup” mean different things depending on the object.
-
-Prefer an explicit distinction between semantic tokens and palette entries. Applications should generally depend on `status.warning`, not a bundled scheme’s `"yellow"` or `"mauve"`.
-
-There are also three naming forms to learn:
-
-- Python: `surface.background`
-- QSS: `${surface_background}`
-- TOML palette references: `$brand`
-
-The TOML reference syntax has a different purpose, so it is fine. Python/QSS semantic paths would benefit from a shared canonical spelling or very clear documentation.
-
-Finally, mark which public-looking methods are actual extension hooks. `init_ui()` and `init_preview()` currently look subclassable; if they are implementation details, underscore them before users build against them.
-
----
-
-# Memory and performance
-
-## A. Highest concern: widget-local style ownership
-
-**`qthemer/src/qthemer/manager.py:312–324`**
-
-Each preview application creates a new `ThemedProxyStyle`, assigns it to multiple widgets, and gives it neither an explicit QObject parent nor a retained owner attribute.
-
-**`QWidget.setStyle()` does not transfer ownership.** This differs from `QApplication.setStyle()`.
-
-This is a confirmed ownership gap—not proof of a measured leak. Depending on binding retention, it can create either retention or premature-destruction problems.
-
-### Recommendation
-
-Maintain one explicitly owned style per preview root and update/reuse it.
-
-If replacing it, detach all consumers before disposing of the old owned style. Simply parenting every new style without retiring previous ones would itself retain historical styles.
-
-`refresh_themes()` also previews twice, causing unnecessary style creation and subtree work (`widgets.py:233–240, 272–278`).
-
-## B. Callback registration can retain widgets
-
-**`qthemer/src/qthemer/manager.py:332–365`**
-
-The retention chain is:
+Observed after an injected compilation failure:
 
 ```text
-manager → registered slot → callback → bound widget
+manager background: #123456
+visible background: #1e1e2e
 ```
 
-For `widget.refresh_theme`, the bound callback retains the widget. Cleanup waits for `widget.destroyed`, but dropping Python references may not destroy a parentless widget because the callback itself keeps it alive.
+The report accurately describes improved preparation for the three named methods, but the overall claim of transactional transitions is broader than the implementation supports. Compilation safety also does not imply full rollback for arbitrary Qt application errors.
 
-Explicit native destruction can clean this up; not every registration leaks.
+**Recommendation:** validate both candidate pair members first, build/compile the candidate system snapshot without mutating live configuration, then commit/apply through the same transition path. The OS handler should reuse that path rather than manually publishing state first.
 
-### Recommendation
+### 5. Medium: `unpolish()` changes legitimate host settings instead of restoring them
 
-- Return an unsubscribe handle.
-- Make disconnection idempotent.
-- Consider weak bound-method support.
-- Document that arbitrary closures may retain captured objects.
-- Define duplicate-registration behavior.
-- Roll back registration if the immediate callback raises.
+**Source:** `src/qthemer/style.py:77–101`
+**Evidence:** runtime reproduction.
 
-Removing the callback list alone would not solve signal-held callable retention.
+The report calls this restoration, but the implementation guesses the original values:
 
-## C. I did not find a suspiciously large in-memory data structure
+- A button originally configured with `TabFocus` becomes `StrongFocus` after polish/unpolish.
+- Spinbox margins originally `(1, 2, 3, 4)` become `(0, 0, 0, 0)`.
 
-The core retained data is theme models, dictionaries, strings, and callbacks—not large preloaded image arrays.
+Adding an inverse-looking function is not sufficient: only buttons that qthemer actually changed should be restored, and original values must be preserved. Repeated polish calls must not overwrite the saved original with an already-modified value.
 
-The more plausible problems are **lifetime and repeated GUI work**, not the size of individual variables.
+**Recommendation:** preferably avoid changing focus behavior for a colorscheme. If these modifications are retained, preserve original per-widget state, restore only changes owned by the style, and consider application changes made while the style is installed. Add tests with preconfigured TabFocus and nonzero margins.
 
-The icon cache is a different concern:
+### 6. Medium: RGB normalization loses transparency and creates incorrect cache aliases
 
-- Generated SVG files accumulate on **disk** by icon/color combination.
-- There is no size bound or versioning.
-- Reusing the same combinations reuses files.
-- New `QIcon` construction is allocation churn, not evidence of an accumulating Python collection.
+**Source:** `src/qthemer/utils.py:19–35`
+**Evidence:** runtime color-normalization probe plus inspection of filename/SVG generation.
 
-Canonicalize color keys and define cache cleanup/versioning before adding more caching.
+Default `QColor.name()` drops alpha:
 
-## D. Avoid behavior changes hidden inside styling
+```text
+#80ff0000 -> #ff0000
+#ffff0000 -> #ff0000
+transparent -> #000000
+opaque black -> #000000
+```
 
-**`qthemer/src/qthemer/style.py:73–84`**
+Both the cache key and generated SVG replacement use this alpha-free value. Transparent icons can become opaque; distinct requested colors share a file.
 
-`polish()` changes button focus policy and spinbox text margins. These are application integration side effects, not just colors.
+**Recommendation:** preserve alpha in cache identity and render it using SVG-compatible color/opacity encoding. Qt's ARGB hex spelling should not simply be assumed to have the same meaning in SVG. Alternatively, explicitly reject alpha-bearing icon colors if unsupported.
 
-There is no corresponding restoration in `unpolish()`.
+Cache normalization fixes duplicate RGB spellings; it does not fix stale assets across package versions or unbounded growth by distinct colors.
 
-Even if visually intentional, the API should not silently change application-owned interaction behavior. In particular, replacing `StrongFocus` with `TabFocus` changes click-focus behavior.
+### 7. Lower priority: retained unsubscribe handles retain captured data after disconnecting
 
-## E. Measure native lifetime, not just Python memory
+**Source:** `src/qthemer/manager.py:412–451`
+**Evidence:** weak-reference and garbage-collection probe.
 
-For validation, I would prioritize:
+The bound-method fix works for the common Python widget-method case and is a genuine improvement. Ordinary callbacks/closures are still strongly held, which is reasonable while subscribed.
 
-1. Repeated preview switching: bounded live proxy count.
-2. Repeated dialog opening/closing: bounded dialog and preview count.
-3. Bound-method subscriptions: destruction, unsubscribe, and callback failure.
-4. Active-theme replacement: manager colors match applied colors.
-5. Invalid template application: previous valid state remains usable.
-6. Large item views: switching latency and unnecessary layout work.
+However, the unsubscribe closure retains `_cleanup`, which retains `_slot`, which retains `strong_cb`. Calling unsubscribe disconnects the callback but does not clear those references. A caller storing disposed handles can retain large callback captures until the handles themselves are dropped.
 
-`tracemalloc` alone will not account for all Qt native allocations. Conversely, RSS staying above its initial value is not sufficient evidence of a leak.
+Observed: a captured payload remained alive after `unsubscribe()`, then was released after deleting the unsubscribe handle.
 
----
+**Recommendation:** clear the subscription's strong callback reference during disposal. Document that arbitrary closures can retain widgets while subscribed. This is bounded retention associated with retained handles, not evidence that all subscriptions leak indefinitely.
 
-## Recommended direction
+## API decisions still open, rather than implementation defects
 
-I would keep the existing architecture and make these contracts explicit:
+These were part of the previous review and were not all addressed by the remediation. Some are sensible deferrals.
 
-1. **One application-lifetime manager.**
-2. **One documented setup sequence**, registering custom themes before restoration.
-3. **Resolved, immutable `Theme` values.**
-4. **Safe registration/replacement semantics.**
-5. **Validated state transitions before commitment.**
-6. **Explicit template replacement/reset and host-QSS layering.**
-7. **Clearly owned previews and explicitly disposable subscriptions.**
-8. **Customizable system/toggle theme pairs.**
+### Styling modes and application-QSS composition
 
-**The package does not need a dramatically bigger API. It needs fewer implicit behaviors.** A developer should be able to integrate it without understanding Qt style ownership, hidden persistent template state, registry replacement edge cases, or which operations happen to emit notifications.
+`apply_stylesheet(None)` is a useful, correctly implemented reset. Its docstring now explains persistent template replacement, so renaming it is not mandatory. However:
 
+- No separate host-QSS append/override layer exists.
+- A normal manager still differs from the full-template demo setup.
+- Explicit modes are correctly listed as future work in `roadmap.md`.
 
----
+Mark this as partial/deferred, not fully remediated.
 
-Analyzed review.md:L1-529
-Ran list project files
-Analyzed manager.py:L1-436
-Analyzed tokens.py:L1-527
-Analyzed widgets.py:L1-289
-Analyzed builtins.py:L1-81
-Analyzed style.py:L1-84
-Analyzed stylesheet.py:L1-213
-Analyzed utils.py:L1-135
-Analyzed __init__.py:L1-42
-Analyzed report.md:L1-142
-Analyzed roadmap.md:L1-6
-Analyzed test_manager.py:L1-152
-Analyzed test_tokens.py:L1-194
-Analyzed test_widgets.py:L1-160
-Analyzed main.py:L1-210
+### Registry and appearance notifications
 
-I read through [review.md](file:///Users/nicky/code/personal/qthemer/review.md), [report.md](file:///Users/nicky/code/personal/qthemer/report.md), and the entire codebase under `src/qthemer/` and `tests/`.
+`theme_changed(str)` and keyword-only `force` now match the report. Nevertheless:
 
-**Bottom line:** This is an unusually high-quality, accurate engineering review. Every factual claim it makes about the code and the discrepancies with [report.md](file:///Users/nicky/code/personal/qthemer/report.md) checks out against the source lines. However, **you should not implement the fixes in the exact 1 → 12 numbering order**—some high-numbered items and memory/widget bugs (especially in [widgets.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py) and section A/B) are much higher priority in practice than a few of the early theoretical state-edge cases.
+- No registry-change event updates open selectors after theme additions.
+- Template replacement/reset applies appearance without a notification.
+- The import handler manually refreshes its own preview, but programmatic callers and other previews do not receive an appearance event.
 
-Below is the point-by-point verification against your code, where I agree or have a contrasting take, followed by a recommended implementation priority order.
+Choose a deliberate signal contract. Not every operation must emit `theme_changed`, but integrations need to know which event to subscribe to.
 
----
+### Local styling semantics
 
-## Part 1: Code Verification & Engineering Assessment
+The main ownership issue is fixed: an owned proxy is reused, and the new test verifies identity, parentage, and bounded proxy count across two applications.
 
-### Discrepancies with `report.md` (Verified)
-The reviewer caught two places where [report.md](file:///Users/nicky/code/personal/qthemer/report.md) claims something that doesn't match the code:
-1. **`theme_changed` payload:** [report.md](file:///Users/nicky/code/personal/qthemer/report.md#L24) says *"Theme changes now trigger exactly one `theme_changed(Theme)` signal"*, but [`ThemeManager.theme_changed`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L36) is still `Signal(str)` and emits `name` at [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L252).
-2. **Truthiness checks:** [report.md](file:///Users/nicky/code/personal/qthemer/report.md#L105-L111) claims truthiness checks were replaced with explicit key presence checks, which was done for [`AccentTokens._default_hover`](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L165), but **not** for [`SurfaceTokens._default_border_focus`](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L112) (`not data.get("border_focus")`) or [`ColorTokens._populate_plot_defaults`](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L252) (`data.get("plot") or {}`).
+The original API questions remain:
 
----
+- Is this explicitly a one-shot snapshot?
+- How does a caller clear the local overrides?
+- What happens to new or reparented children?
+- How are pre-existing local palettes/stylesheets preserved?
 
-### Point-by-Point Review (1–12 & A–E)
+A narrow documented preview helper is acceptable; implementing a general live-subtree system is not required just to close the ownership issue.
 
-#### 1. Registration and active-theme replacement ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L168-L252))
-- **Code check:** Confirmed. [`register_theme()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L168-L196) defaults to `overwrite=True` and mutates `self._themes[parsed.name] = parsed` silently. Because [`set_theme()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L240-L241) checks `if not force and name == self._current_theme_name: return`, registering an updated version of the currently active theme and calling `set_theme(name)` is a no-op on the UI while [`current_theme`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L83-L85) returns the new object. Also, `"system"` is overwritten in `self._themes["system"]` whenever [`set_theme("system")`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L243-L244) is called.
-- **Verdict:** **Agree.** If `register_theme()` overwrites the currently active theme, it should automatically re-apply and emit (or `set_theme` should compare theme object identity/equality, not just the string name). Reserving `"system"` so users cannot register a custom theme named `"system"` is also a clean guard.
-- **Contrast:** The reviewer suggests changing `overwrite=True` to `overwrite=False` by default. Be careful: if users are iterating on a theme file or reloading via the UI, `overwrite=False` forces extra boilerplate. Keeping `overwrite=True` (or only protecting built-ins unless `overwrite=True`) is fine as long as overwriting the *active* theme triggers a refresh.
+### Persistence and startup
 
-#### 2. Validate before committing state in transitions ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L243-L252), [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L367-L386))
-- **Code check:** Confirmed. In [`set_theme()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L246-L247), `self._current_theme_name = name` happens *before* `self.apply_theme()`. Even worse, in [`apply_stylesheet()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L375-L376), `self._custom_qss = stylesheet` is set *before* `self.apply_theme()` calls [`parse_stylesheet()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/utils.py#L85). If the custom QSS has a typo like `$invalid_token`, `parse_stylesheet()` raises `KeyError`, leaving `self._custom_qss` permanently poisoned so every subsequent `set_theme()` call will also crash.
-- **Verdict:** **Strongly Agree.** Building the palette and compiling the stylesheet *before* mutating `self._current_theme_name` or `self._custom_qss` is a 5-line change that completely eliminates poisoned state.
+Using host organization/application names is a substantial improvement. The fallback can still share the old library namespace when host identity is absent. That should be intentional and documented, or persistence should require identity/explicit settings.
 
-#### 3. Startup order & `QApplication` lifecycle ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L38-L72))
-- **Code check:** Confirmed. [`ThemeManager.__init__`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L58-L60) requires `initial_theme` to be in `get_builtin_themes()`. To use a custom theme at startup without flashing the default dark theme first, the caller has to pass `apply_on_init=False`, register the custom theme, and then call `restore_state()` or `set_theme(..., force=True)`. Also, if `ThemeManager()` is instantiated before `QApplication`, [`QGuiApplication.instance()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L63-L68) is `None`, so the OS color-scheme listener and event filter are silently never connected.
-- **Verdict:** **Agree.** Accepting an optional `themes: Iterable[Theme | Path | dict]` in `__init__` (or allowing `initial_theme: str | Theme`) makes startup much cleaner.
+Startup correctly rejects a missing app, but the check is only `app is None` (`manager.py:60–65`). A `QGuiApplication` without Widgets is accepted while `_apply_prepared_theme` silently returns unless it finds `QApplication` (`manager.py:487–489`). For a PySide6 Widgets package, requiring the actual supported application class is clearer.
 
-#### 4. Persistence defaults belong to the host application ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L42-L55), [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L392-L418))
-- **Code check:** Confirmed. [`ThemeManager.__init__`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L43-L53) defaults to `organization="qthemer"`, `application="workbench"`. Any two PySide6 apps on the same machine using `ThemeManager()` without arguments will overwrite each other's saved theme in the OS registry/plist/INI. Also, in [`restore_state()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L413-L414), if no key is saved in `QSettings`, `self._settings.value(self._settings_key, default_theme)` returns `default_theme`, and if `default_theme` isn't registered, line 417 raises an raw `KeyError` inside `set_theme()`.
-- **Verdict:** **Strongly Agree.** If `QCoreApplication.organizationName()` and `applicationName()` are set on the Qt app, `QSettings()` (no args) uses them automatically; otherwise persistence should either be opt-in or use the host app's identity.
+Automatic saving versus explicit restoration, and synchronous settings-flush/error policy, remain unchanged. They are not necessarily bugs, but need a documented canonical lifecycle.
 
-#### 5. `apply_stylesheet()` is a persistent template setter + `main.py` vs default QSS mismatch ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L367-L386))
-- **Code check:** Confirmed. [`apply_stylesheet(stylesheet: str)`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L367) does not even accept `None` in its type signature to reset back to [`build_stylesheet()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/stylesheet.py#L8). Furthermore, notice how [main.py](file:///Users/nicky/code/personal/qthemer/main.py#L197-L204) manually reads `src/qthemer/themes/qss/template.qss` and calls `manager.apply_stylesheet(...)`, whereas a user who just creates `ThemeManager()` gets the much smaller `build_stylesheet()` from [stylesheet.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/stylesheet.py#L8)!
-  - **Extra bug I found while checking [`ThemeSelectorDialog`](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L247-L255):** Look at [`_on_import_qss()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L247-L255) in `widgets.py`:
-    1. If the user cancels the `QFileDialog`, `file_path` is `None`, and `open(str(file_path), "r")` tries to open a file literally named `"None"` and crashes with `FileNotFoundError`!
-    2. It leaves a stray `print(file_path)` on line 250.
-    3. Clicking "Import QSS" immediately mutates the global `self._manager.apply_stylesheet(qss_content)` even before the user clicks Apply/OK in the dialog, and there are two dead buttons (`import_theme_button` and `preview_theme_button` on lines 176–182) that aren't connected to anything!
-- **Verdict:** **Strongly Agree**, and the dialog's QSS/theme import buttons need immediate attention alongside this.
+### Public-surface cleanup
 
-#### 6. Public event contract ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L36), [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L252), [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L332-L365))
-- **Code check:** Confirmed. `theme_changed` emits `str`, while [`register_widget`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L332-L365) passes `Theme` to its callback. Calling [`apply_stylesheet()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L367) changes the appearance of the app without emitting any signal or refreshing preview widgets.
-- **Verdict:** **Agree.** Keeping `theme_changed = Signal(str)` (or `Signal(Theme)`) is fine as long as the docs/report match reality, and making `force` keyword-only (`def set_theme(self, name: str, *, force: bool = False)`) is good Python API hygiene.
+- Dialog setup helpers were correctly made private.
+- The dialog now rejects `manager=None`, but its signature/docstring still advertise optional creation, and `self._manager = manager or ThemeManager()` remains (`widgets.py:105–120`). Use a required manager parameter and direct assignment when cleaning this up.
+- `get_color()` still mixes semantic token lookup and arbitrary scheme palette keys (`manager.py:171–190`). This can remain a convenience if explicit, but semantic lookup should be the recommended portable path.
+- Exported `get_system_theme()` still generates the fixed bundled pair, while the manager resolves a configurable pair (`builtins.py:46–68` versus `manager.py:523–534`). Document the distinction or consolidate the public story.
+- Theme exports still flatten references; the model docs do not clearly distinguish resolved snapshots from editable authoring definitions.
+- Keeping `overwrite=True` is a defensible design choice, especially for reload workflows. It is not a defect solely because the previous review preferred the safer default; document collision behavior instead of claiming this recommendation was implemented.
 
-#### 7 & A. Widget-local styling semantics and `ThemedProxyStyle` ownership ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L299-L330))
-- **Code check:** Confirmed, and this is a classic Qt pitfall. In [`apply_theme_to_widget()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L315-L324):
-  ```python
-  style = ThemedProxyStyle(manager=self, theme=theme, base_style="Fusion")
-  widget.setStyle(style)
-  ...
-  for child in widget.findChildren(QWidget):
-      child.setStyle(style)
-  ```
-  Unlike `QApplication.setStyle()`, `QWidget.setStyle()` **does not** take ownership of the `QStyle` C++ object, and `style` has no `QObject` parent and no Python attribute reference on `widget` after `apply_theme_to_widget` returns! In PySide6/Shiboken, once the local variable `style` goes out of scope at line 331 (or when garbage collection runs), either the C++ `QProxyStyle` can be destroyed while widgets still point to it (dangling C++ pointer crash), or if parented naively on every preview change, old `ThemedProxyStyle` objects accumulate on the preview widget.
-  Also confirmed: [`ThemeSelectorDialog.refresh_themes()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L233-L240) calls `self._sync_from_manager()` (which calls `self.preview_selected_theme()` at line 278) and then immediately calls `self.preview_selected_theme()` *again* at line 240.
-- **Verdict:** **Strongly Agree (Critical).** Keep a single owned `ThemedProxyStyle` on the preview widget (or parent the new style to `widget`, assign it to `widget._qthemer_style`, and `deleteLater()` the old one *after* reassigning all child widget styles).
+## Memory/performance assessment
 
-#### 8. `ThemeSelectorDialog(manager=None)` creates a competing global manager ([widgets.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L113-L115))
-- **Code check:** Confirmed. `self._manager = manager or ThemeManager()` at [widgets.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L115) runs `ThemeManager(apply_on_init=True)` with default `"catppuccin_mocha"`, immediately overwriting the entire `QApplication`'s palette, stylesheet, and event filter if someone instantiates `ThemeSelectorDialog(parent)` and forgets `manager=...`.
-- **Verdict:** **Strongly Agree.** Make `manager: ThemeManager` a required parameter of [`ThemeSelectorDialog.__init__`](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L113).
+There is still no evidence of a giant hidden in-memory structure or a demonstrated unbounded native-memory leak. The local proxy reuse and weak bound-method subscription changes address the main earlier risks.
 
-#### 9. Dark/light toggle and `"system"` hardcode Catppuccin ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L254-L269), [builtins.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/builtins.py#L46-L68))
-- **Code check:** Confirmed. [`toggle_dark_light()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L265-L267) always switches between `DEFAULT_LIGHT_THEME` (`"catppuccin_latte"`) and `DEFAULT_DARK_THEME` (`"catppuccin_mocha"`), and [`get_system_theme()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/builtins.py#L61) always clones `DARK_THEME` or `LIGHT_THEME`.
-- **Verdict:** **Agree.** Allowing `dark_theme: str = DEFAULT_DARK_THEME` and `light_theme: str = DEFAULT_LIGHT_THEME` on `ThemeManager.__init__` is very easy and makes both `toggle_dark_light()` and `"system"` work with custom themes.
+Remaining known costs are unchanged:
 
-#### 10. `Theme` as a resolved runtime snapshot & `palette` mutability ([tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L393-L440))
-- **Code check:** Confirmed. Even though `Theme` has `model_config = ConfigDict(frozen=True)`, Pydantic's `frozen=True` only prevents rebinding `theme.palette = ...`; it does not prevent `theme.palette["mauve"] = "#000000"`, which mutates `DARK_THEME.palette` in-place! And yes, `_resolve_palette_references` resolves `$key` before construction, so `to_dict()` outputs hex literals rather than `$key`.
-- **Verdict:** **Agree.** Documenting `Theme` as a resolved runtime snapshot (until you build Roadmap item #1 "Programmatically editing themes") and wrapping `palette` in `types.MappingProxyType` (or leaving it as a documented caveat) makes total sense.
+- Application-wide widget traversal and synchronous item-view layouts on each global application (`manager.py:498–501`).
+- A Python application-wide event filter for tree Show events (`manager.py:105–110, 582–586`).
+- Application-proxy detection based on `app.style()` identity/type despite possible Qt stylesheet wrapping (`manager.py:491–493`). This can cause replacement churn; Qt-owned replacement is not by itself evidence of accumulating leaked styles.
+- Synchronous icon filesystem checks and an unversioned/unbounded disk cache.
+- Strong retention by arbitrary subscribed closures and by retained disposed handles, as explained above.
 
-#### 11. Authoring errors and validation consistency ([tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L57-L69), [tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L107-L116), [tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L252), [tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L403-L416))
-- **Code check:** Confirmed! Look at [`Theme._resolve_palette_references`](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L410-L415):
-  ```python
-  if isinstance(palette_raw, dict) and palette_raw and isinstance(tokens_raw, dict):
-      return {**data, "tokens": _resolve_refs(tokens_raw, palette_raw)}
-  ```
-  - If `palette` has at least one entry and a token uses `"$missing"`, [`_resolve_refs`](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L64) raises a raw `KeyError` (not a Pydantic `ValidationError`, because `KeyError` inside a `mode="before"` validator is not caught by Pydantic—only `ValueError`, `TypeError`, or `AssertionError` are converted into `ValidationError`!).
-  - If `palette` is empty `{}` or omitted, `and palette_raw` is `False`, so `_resolve_refs` is skipped entirely and `"$missing"` fails later in `_validate_qt_color` with `ValidationError("Invalid color value: '$missing'")` instead of telling the user it's an undefined palette reference!
-  - And in [`SurfaceTokens._default_border_focus`](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L112), passing `border_focus=""` (an invalid empty color) is silently overwritten by `data["border"]` because `not data.get("border_focus")` is `True` for `""`.
-- **Verdict:** **Strongly Agree.** Changing `raise KeyError(...)` to `raise ValueError(...)` in `_resolve_refs`, removing `and palette_raw` so `$refs` are always checked even when `palette` is empty, and checking `"border_focus" not in data` fixes all of these cleanly.
+These should remain profiling targets. A quick passing suite is not a theme-switch scalability benchmark.
 
-#### 12. Reduce ambiguity (`get_color` vs `ColorTokens.get`, private UI methods)
-- **Code check:** Confirmed. [`ThemeManager.get_color()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L143-L148) falls back to `self.current_theme.palette[token_name]`, which works for Catppuccin (`"mauve"`), but fails when the user switches to a theme whose `[palette]` uses different key names (or no palette at all).
-- **Verdict:** **Mostly Agree.** Encouraging semantic tokens (`surface.background`) over raw palette keys is right, though keeping a separate `get_palette_color()` or keeping the fallback for convenience isn't harmful if documented.
+## Recommended next pass
 
-#### B. Callback registration widget retention ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L332-L365))
-- **Code check:** Confirmed. In [`register_widget(widget, callback)`](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L349-L365), `_slot` closes over `callback` and is appended to `self._widget_callbacks`.
-  1. If `callback` is a bound method of `widget` (e.g. `manager.register_widget(plot_widget, plot_widget.update_theme)`), `self._widget_callbacks` holds a strong reference to `_slot` → `callback` → `plot_widget`, preventing Python's refcount from ever collecting `plot_widget` unless its C++ side is explicitly destroyed via parent teardown or `deleteLater()`.
-  2. If `callback(self.current_theme)` on line 365 raises an exception during `register_widget()`, `_slot` is already registered in `self._widget_callbacks` and connected to `self.theme_changed`!
-  3. There is no `unregister_widget` or returned unsubscribe callable.
-- **Verdict:** **Strongly Agree.**
+1. **Close integrity defects:** freeze omitted palettes and make system dependency/pair/OS transitions consistent with the preparation boundary.
+2. **Fix remediation regressions:** original-state restoration, alpha-aware icon generation, and native serialization/copy behavior.
+3. **Tighten lifecycle documentation:** required manager, actual QApplication requirement, resolved Theme semantics, strong-closure behavior, and local snapshot scope.
+4. **List deliberate deferrals explicitly:** styling modes, host-QSS layering, registry/appearance events, and cache/scale profiling.
+5. **Add tests for the actual gaps**, not just the happy paths:
+   - Omitted, empty, and populated palette immutability.
+   - Native JSON serialization and deep copy.
+   - Replacing a configured backing theme while system is active.
+   - Invalid second member in a pair update; assert neither member changed.
+   - OS/pair compilation failure; assert published theme and visible colors remain consistent.
+   - Preconfigured focus policies and margins across repeated polish/unpolish.
+   - Transparent versus opaque cache identity and generated SVG opacity.
+   - Disposal of callback captures while the unsubscribe handle remains stored.
 
-#### C & D. Icon disk cache ([utils.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/utils.py#L19-L36)) and `polish()` side effects ([style.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/style.py#L73-L84))
-- **Code check:** Confirmed.
-  - [`_get_colored_icon_path()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/utils.py#L19-L36) writes SVGs to `/tmp/qthemer_icons/{icon_name}_{clean_hex}.svg`. Notice that if a template SVG changes in a new version of `qthemer`, `/tmp/qthemer_icons/` still serves the stale cached file if it exists (`if not target_path.exists():`). Also, `clean_hex` isn't lowercased/normalized (`#AABBCC` vs `#aabbcc`).
-  - [`ThemedProxyStyle.polish()`](file:///Users/nicky/code/personal/qthemer/src/qthemer/style.py#L78-L84) mutates every `QAbstractButton` with `StrongFocus` into `TabFocus` and modifies `QAbstractSpinBox.lineEdit().setTextMargins(6, 0, 0, 0)` with no `unpolish()`.
-- **Verdict:** **Agree.**
-
----
-
-## Part 2: How Should You Prioritize These? (Recommended Order)
-
-The numbering in [review.md](file:///Users/nicky/code/personal/qthemer/review.md) (`1` through `12`, then `A` through `E`) is grouped **by topic** (State → Lifecycle → Styling → Dialogs → Tokens → Memory/Performance), **not by implementation urgency or dependency order**.
-
-If I were tackling this as the lead engineer on `qthemer`, I would re-order the work into **4 logical phases** from highest-risk/lowest-effort bugs to broader API design changes:
-
-### Phase 1: Crash Risks, Memory/Object Ownership & Broken UI Controls (Do First)
-These are actual runtime bugs, Qt C++ lifetime hazards, or broken dialog interactions:
-1. **Fix `ThemeSelectorDialog` broken buttons & QSS import crash** ([widgets.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L113-L115), [widgets.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L176-L186), [widgets.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/widgets.py#L233-L255)) — *(Review #8 & #5/A)*
-   - Require `manager` in `ThemeSelectorDialog` (or don't let `None` silently overwrite global app state).
-   - Fix `_on_import_qss()` when the user cancels the file dialog (`if file_path is None: return`), remove `print(file_path)`, and wire up or remove the dead `import_theme_button` / `preview_theme_button`.
-   - Remove the duplicate `self.preview_selected_theme()` call in `refresh_themes()`.
-2. **Fix `ThemedProxyStyle` lifetime in `apply_theme_to_widget()`** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L299-L330)) — *(Review #A)*
-   - Keep an explicit reference/parent for the widget-local `ThemedProxyStyle` on the root preview widget and reuse/replace it safely so C++ `QStyle` pointers are neither garbage-collected prematurely nor leaked on every combo-box change.
-3. **Validate before committing state in `set_theme()` and `apply_stylesheet()`** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L221-L252), [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L367-L386)) — *(Review #2)*
-   - Compile the stylesheet and build the palette *before* mutating `self._current_theme_name` or `self._custom_qss`.
-4. **Fix `register_widget()` callback retention & failure order** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L332-L365)) — *(Review #B)*
-   - Call `callback(self.current_theme)` before appending/connecting (or roll back on exception), return an unsubscribe function, and avoid strong-reference cycles on bound widget methods (e.g., using `weakref.WeakMethod` when `callback` is a bound method).
-
-### Phase 2: Data Model & Registry Correctness (Quick, Contained Fixes)
-These have clear unit test boundaries and prevent subtle bugs when loading/switching themes:
-5. **Fix token validation edge cases** ([tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L57-L69), [tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L107-L116), [tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L252), [tokens.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/tokens.py#L403-L416)) — *(Review #11 & #10)*
-   - In `_resolve_refs()`, raise `ValueError` instead of `KeyError` so Pydantic consistently wraps it in `ValidationError`, and run `_resolve_refs()` even when `palette` is empty.
-   - Replace `not data.get("border_focus")` with `"border_focus" not in data`, and fix `data.get("plot") or {}` when an invalid non-empty/empty dict is passed.
-   - Make `Theme.palette` immutable (or enforce read-only access).
-6. **Active-theme replacement & `"system"` reservation** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L168-L252)) — *(Review #1)*
-   - Disallow registering a custom theme named `"system"`.
-   - If `register_theme()` overwrites `self._current_theme_name`, automatically re-apply the theme and emit `theme_changed`.
-
-### Phase 3: Core API Ergonomics & Host App Integration
-Once the bugs and state invariants are solid, refine the developer-facing API:
-7. **Stylesheet template reset & styling mode contract** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L367-L386)) — *(Review #5)*
-   - Allow resetting `_custom_qss` (`apply_stylesheet(None)` or `set_stylesheet_template(None)`), and unify the story between `build_stylesheet()` and `template.qss` (which aligns directly with Roadmap item #2).
-8. **Configurable dark/light pair for `toggle_dark_light()` and `"system"`** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L254-L269), [builtins.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/builtins.py#L46-L68)) — *(Review #9)*
-   - Let `ThemeManager` configure `dark_theme` and `light_theme` names instead of hardcoding Catppuccin Mocha/Latte.
-9. **Startup order & `QSettings` defaults** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L38-L72), [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L392-L418)) — *(Review #3 & #4)*
-   - Allow passing custom themes into `ThemeManager.__init__` and use host `QApplication` organization/app names (or opt-in persistence) instead of hardcoding `("qthemer", "workbench")`.
-   - Validate `default_theme` explicitly in `restore_state()`.
-
-### Phase 4: Polish, Documentation & Lower-Priority Refinements
-10. **Signal & lookup contract cleanup** ([manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L36), [manager.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/manager.py#L129-L149)) — *(Review #6 & #12)*
-    - Make `force` keyword-only on `set_theme()`, underscore internal dialog setup helpers (`_init_ui`, `_init_preview`), and align `report.md` / docstrings on `theme_changed(str)`.
-11. **Style `polish()` side effects & SVG icon cache key normalization** ([style.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/style.py#L73-L84), [utils.py](file:///Users/nicky/code/personal/qthemer/src/qthemer/utils.py#L19-L36)) — *(Review #C, #D, #7)*
-    - Normalize hex strings in `_get_colored_icon_path()`, review whether `polish()` should alter button `focusPolicy`, and document `apply_theme_to_widget()` as a one-shot preview/snapshot helper unless you specifically want to build full subtree theme tracking.
+**Bottom line:** meaningful progress and a passing suite, but the right status is “major fixes implemented; verification found remaining edge cases and deferred API contracts,” not “all findings remediated.”

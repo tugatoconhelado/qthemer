@@ -106,8 +106,8 @@ class ThemeSelectorDialog(QDialog):
     ----------
     parent : QWidget | None, optional
         Parent widget, by default ``None``.
-    manager : ThemeManager | None, optional
-        ``ThemeManager`` instance to control. If ``None``, creates a new one.
+    manager : ThemeManager
+        ``ThemeManager`` instance to control.
     """
 
     def __init__(self, parent=None, manager: ThemeManager | None = None):
@@ -117,7 +117,7 @@ class ThemeSelectorDialog(QDialog):
             )
 
         super().__init__(parent)
-        self._manager = manager or ThemeManager()
+        self._manager = manager
 
         self._init_ui()
         self._init_preview()

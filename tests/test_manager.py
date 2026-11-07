@@ -366,3 +366,96 @@ def test_set_theme_force_is_keyword_only_and_icon_cache_normalizes_hex(
     path_lower = _get_colored_icon_path("check", "#cba6f7")
     assert path_upper == path_lower
     assert path_lower.endswith("check_cba6f7.svg")
+
+
+def test_system_backing_theme_replacement_and_atomic_pair_update(
+    qapp: QApplication,
+    qtbot: QtBot,
+    temp_settings: QSettings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Replacing active system backing theme should refresh UI; failed pair updates must be atomic."""
+    monkeypatch.setattr(
+        "qthemer.manager.detect_system_dark_mode", lambda default=True: True
+    )
+    manager = ThemeManager(
+        initial_theme="system",
+        dark_theme="dracula",
+        light_theme="solarized_light",
+        settings=temp_settings,
+    )
+
+    # 1. Partial invalid pair update must not mutate dark_theme
+    with pytest.raises(KeyError, match="Light theme"):
+        manager.set_dark_light_themes(dark="nord", light="nonexistent_light")
+    assert manager._dark_theme_name == "dracula"
+
+    # 2. Replacing the active backing theme ('dracula') while 'system' is active refreshes 'system'
+    updated_dracula = manager.get_theme("dracula").to_dict()
+    updated_dracula["tokens"]["accent"]["primary"] = "#abcdef"
+    with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
+        manager.register_theme(updated_dracula, overwrite=True)
+
+    assert blocker.args == ["system"]
+    assert manager.get_color("accent.primary") == "#abcdef"
+
+    # 3. Compilation failure during OS change must not corrupt published 'system' theme
+    manager._custom_qss = "QWidget { color: $invalid_token_xyz; }"
+    monkeypatch.setattr(
+        "qthemer.manager.detect_system_dark_mode", lambda default=True: False
+    )
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        manager._on_system_color_scheme_changed()
+    assert (
+        manager.current_theme.is_dark is True
+    )  # Still the previous valid dark system snapshot
+
+
+def test_unsubscribe_releases_closure_captures_while_handle_retained(
+    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
+) -> None:
+    """Calling unsubscribe() should release captured closure objects even if unsubscribe handle is kept."""
+    manager = ThemeManager(settings=temp_settings)
+    widget = QWidget()
+    qtbot.addWidget(widget)
+
+    class Payload:
+        pass
+
+    payload = Payload()
+    payload_ref = weakref.ref(payload)
+
+    def callback(_theme, _p: object = payload) -> None:
+        pass
+
+    unsub = manager.register_widget(widget, callback)
+    del callback
+    del payload
+    gc.collect()
+    assert payload_ref() is not None  # Alive while subscribed
+
+    unsub()
+    gc.collect()
+    assert payload_ref() is None  # Released even though 'unsub' is still in scope
+
+
+def test_icon_cache_preserves_alpha_and_polish_restores_original_state(
+    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
+) -> None:
+    """Icon cache must distinguish alpha values, and unpolish must restore preconfigured widget state."""
+    from pathlib import Path
+
+    from PySide6.QtCore import QMargins, Qt
+    from PySide6.QtWidgets import QPushButton, QSpinBox
+
+    from qthemer.utils import _get_colored_icon_path
+
+    # 1. Alpha vs opaque colors produce distinct cache files and SVG opacity
+    opaque_path = _get_colored_icon_path("check", "#ffff0000")
+    translucent_path = _get_colored_icon_path("check", "#80ff0000")
+    transparent_path = _get_colored_icon_path("check", "transparent")
+
+    assert opaque_path != translucent_path
+    assert opaque_path != transparent_path
+    assert 'opacity="' in Path(translucent_path).read_text(encoding="utf-8")
+    assert 'opacity="0"' in Path(transparent_path).read_text(encoding="utf-8")

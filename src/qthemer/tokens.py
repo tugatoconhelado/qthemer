@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import json
 import tomllib
-from collections.abc import Mapping
 from pathlib import Path
-from types import MappingProxyType
 from typing import Annotated, Any
 
 from pydantic import (
@@ -393,14 +391,8 @@ class Theme(BaseModel):
     name: str
     display_name: str
     is_dark: bool
-    palette: Mapping[str, ColorStr] = Field(default_factory=dict)
+    palette: dict[str, ColorStr] = Field(default_factory=dict)
     tokens: ColorTokens
-
-    @field_validator("palette", mode="after")
-    @classmethod
-    def _freeze_palette(cls, value: Mapping[str, str]) -> Mapping[str, str]:
-        """Wrap the palette mapping in an immutable proxy so it cannot be mutated in place."""
-        return MappingProxyType(dict(value))
 
     @model_validator(mode="before")
     @classmethod

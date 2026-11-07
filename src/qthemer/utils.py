@@ -19,9 +19,15 @@ _TOKEN_RE = re.compile(
 def _get_colored_icon_path(icon_name: str, hex_color: str) -> str:
     """Return a cached POSIX file path for ``icon_name`` colored with ``hex_color``."""
     _ICONS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    normalized_hex = QColor(hex_color).name()  # ALways lowercase
-    clean_hex = normalized_hex.lstrip("#")
-    target_path = _ICONS_CACHE_DIR / f"{icon_name}_{clean_hex}.svg"
+    qcolor = QColor(hex_color)
+    rgb_hex = qcolor.name(QColor.NameFormat.HexRgb)  # Always lowercase '#rrggbb'
+
+    if qcolor.alpha() < 255:
+        clean_key = qcolor.name(QColor.NameFormat.HexArgb).lstrip("#")
+    else:
+        clean_key = rgb_hex.lstrip("#")
+
+    target_path = _ICONS_CACHE_DIR / f"{icon_name}_{clean_key}.svg"
 
     if not target_path.exists():
         src_path = _ICONS_SRC_DIR / f"{icon_name}.svg"
@@ -29,10 +35,14 @@ def _get_colored_icon_path(icon_name: str, hex_color: str) -> str:
         if not src_path.is_file():
             raise FileNotFoundError(f"SVG icon template not found: {src_path}")
 
-        svg_text = src_path.read_text(encoding="utf-8")
-        target_path.write_text(
-            svg_text.replace("currentColor", normalized_hex), encoding="utf-8"
-        )
+        svg_text = src_path.read_text(encoding="utf-8").replace("currentColor", rgb_hex)
+
+        if qcolor.alpha() < 255:
+            svg_text = svg_text.replace(
+                "<svg ", f'<svg opacity="{qcolor.alphaF():.4g}" ', 1
+            )
+
+        target_path.write_text(svg_text, encoding="utf-8")
 
     return target_path.as_posix()
 
