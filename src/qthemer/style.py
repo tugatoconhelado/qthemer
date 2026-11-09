@@ -15,10 +15,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from qthemer._icon_map import STANDARD_ICON_MAP
+from qthemer.icons import STANDARD_ICON_MAP, get_colored_icon_path
 from qthemer.stylesheet import StyleMode
 from qthemer.theme import Theme
-from qthemer.utils import _get_colored_icon_path
 
 if TYPE_CHECKING:
     from qthemer.manager import ThemeManager
@@ -68,7 +67,7 @@ class ThemedProxyStyle(QProxyStyle):
                 except KeyError:
                     hex_color = tokens.text.primary
 
-                svg_path = _get_colored_icon_path(name, hex_color)
+                svg_path = get_colored_icon_path(name, hex_color)
                 return QIcon(svg_path)
             except FileNotFoundError:
                 pass  # Fall back to Fusion's native icon if SVG template is missing

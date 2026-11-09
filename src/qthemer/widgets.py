@@ -132,10 +132,10 @@ class ThemeSelectorDialog(QDialog):
 
         apply_btn = self.buttonBox.button(QDialogButtonBox.StandardButton.Apply)
         if apply_btn is not None:
-            apply_btn.clicked.connect(self.apply_selected_theme)
+            apply_btn.clicked.connect(self._apply_selected_theme)
         self._manager.theme_changed.connect(self._sync_from_manager)
 
-        self.import_button.clicked.connect(self._on_import_clicked)
+        self._import_btn.clicked.connect(self._on_import_clicked)
 
     @property
     def selected_theme_name(self) -> str | None:
@@ -172,9 +172,9 @@ class ThemeSelectorDialog(QDialog):
 
         self.top_layout.addLayout(self.select_theme_layout, 1)
 
-        self.import_button = QPushButton()
-        self.import_button.setText("Import")
-        self.select_theme_layout.addWidget(self.import_button, 1)
+        self._import_btn = QPushButton()
+        self._import_btn.setText("Import")
+        self.select_theme_layout.addWidget(self._import_btn, 1)
 
         self.main_layout.addLayout(self.top_layout, 2)
 
@@ -206,7 +206,7 @@ class ThemeSelectorDialog(QDialog):
     # Theme implementation
     # =========================================================================
 
-    def preview_selected_theme(self) -> None:
+    def _preview_selected_theme(self) -> None:
         """Apply the currently selected combo box theme to ``self.preview`` only."""
         theme_name = self.selected_theme_name
         if theme_name is not None:
@@ -214,7 +214,7 @@ class ThemeSelectorDialog(QDialog):
             theme = self._manager.get_theme(theme_name)
             self.preview.update_status_colors(theme)
 
-    def apply_selected_theme(self) -> None:
+    def _apply_selected_theme(self) -> None:
         """Commit the currently selected theme globally to ``ThemeManager``."""
         theme_name = self.selected_theme_name
         if theme_name is not None:
@@ -285,15 +285,15 @@ class ThemeSelectorDialog(QDialog):
             with QSignalBlocker(self._theme_combo):
                 self._theme_combo.setCurrentIndex(index)
 
-        self.preview_selected_theme()
+        self._preview_selected_theme()
 
     def _on_theme_combo_index_changed(self, index: int) -> None:
         """Activate the selected theme when the user changes the combo box."""
         if index < 0:
             return
-        self.preview_selected_theme()
+        self._preview_selected_theme()
 
     def _on_accepted(self) -> None:
         """Apply the selected theme globally and accept the dialog."""
-        self.apply_selected_theme()
+        self._apply_selected_theme()
         self.accept()

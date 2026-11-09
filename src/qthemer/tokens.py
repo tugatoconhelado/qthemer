@@ -275,7 +275,7 @@ class ColorTokens(BaseModel):
         KeyError
             If ``token_name`` is unknown or does not resolve to a single color string.
         """
-        group_name, sep, field_name = token_name.partition(".")
+        group_name, _sep, field_name = token_name.partition(".")
         group = (
             getattr(self, group_name, None)
             if group_name in type(self).model_fields
@@ -289,7 +289,3 @@ class ColorTokens(BaseModel):
         if not isinstance(value, str):
             raise KeyError(f"Unknown QSS token: {token_name!r}")
         return value
-
-    def get_qcolor(self, token_name: str) -> QColor:
-        """Return a ``QColor`` instance for a dotted token path."""
-        return QColor(self.get(token_name))

@@ -15,16 +15,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from qthemer.builtins import (
-    DEFAULT_DARK_THEME,
-    DEFAULT_LIGHT_THEME,
-    detect_system_dark_mode,
-    get_builtin_themes,
-)
 from qthemer.palette import build_palette
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import StyleMode, StyleSheetBuilder
-from qthemer.theme import Theme
+from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
 
 
 class ThemeManager(QObject):
@@ -47,7 +41,7 @@ class ThemeManager(QObject):
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
-        self._themes: dict[str, Theme] = get_builtin_themes()
+        self._themes: dict[str, Theme] = Theme.get_builtin_themes()
 
         app = QApplication.instance()
         if not isinstance(app, QApplication):
@@ -62,6 +56,10 @@ class ThemeManager(QObject):
         self._settings_key = settings_key
         self._auto_save = auto_save
         self._proxy_style: ThemedProxyStyle | None = None
+        if style_mode == StyleMode.FULL:
+            self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
+            app.setStyle(self._proxy_style)
+
         self._applied_stylesheet: str = ""
 
         if themes is not None:
@@ -217,7 +215,7 @@ class ThemeManager(QObject):
 
         active_sys_backing = (
             self._dark_theme_name
-            if detect_system_dark_mode(default=True)
+            if self.detect_system_dark_mode(default=True)
             else self._light_theme_name
         )
         if parsed.name == self.theme.name or (
@@ -407,7 +405,7 @@ class ThemeManager(QObject):
 
     def _build_system_theme(self) -> Theme:
         """Build the ``"system"`` theme from the configured dark/light pair."""
-        is_dark = detect_system_dark_mode(default=True)
+        is_dark = self.detect_system_dark_mode(default=True)
         base_name = self._dark_theme_name if is_dark else self._light_theme_name
         base_theme = self._themes[base_name]
         return Theme(
@@ -487,3 +485,28 @@ class ThemeManager(QObject):
         if event.type() == QEvent.Type.Show and isinstance(watched, QTreeView):
             watched.doItemsLayout()
         return super().eventFilter(watched, event)
+
+    @staticmethod
+    def detect_system_dark_mode(default: bool = True) -> bool:
+        """Detect whether the host OS prefers a dark color scheme.
+
+        Parameters
+        ----------
+        default : bool, optional
+            Fallback value when no ``QGuiApplication`` is running or the OS
+            reports an unknown color scheme, by default ``True``.
+
+        Returns
+        -------
+        bool
+            ``True`` if the OS color scheme is dark, ``False`` if light.
+        """
+        app = QGuiApplication.instance()
+        if not isinstance(app, QGuiApplication):
+            return default
+        scheme = app.styleHints().colorScheme()
+        if scheme == Qt.ColorScheme.Dark:
+            return True
+        if scheme == Qt.ColorScheme.Light:
+            return False
+        return default

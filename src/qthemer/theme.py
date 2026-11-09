@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import tomllib
 from pathlib import Path
@@ -12,6 +14,10 @@ from pydantic import (
 from PySide6.QtGui import QColor
 
 from qthemer.tokens import ColorStr, ColorTokens
+
+_THEMES_DIR = Path(__file__).resolve().parent / "resources" / "themes"
+DEFAULT_DARK_THEME = "catppuccin_mocha"
+DEFAULT_LIGHT_THEME = "catppuccin_latte"
 
 
 def _resolve_refs(obj: Any, palette: dict[str, Any]) -> Any:
@@ -155,3 +161,15 @@ class Theme(BaseModel):
             Constructed ``QColor`` object.
         """
         return QColor(self.get_color(token_name))
+
+    @classmethod
+    def get_builtin_themes(cls) -> dict[str, Theme]:
+        """Return a fresh mapping of all bundled ``.toml`` themes."""
+        themes: dict[str, Theme] = {}
+
+        if _THEMES_DIR.is_dir():
+            for toml_path in sorted(_THEMES_DIR.glob("*.toml")):
+                theme = cls.from_file(toml_path)
+                themes[theme.name] = theme
+
+        return themes
