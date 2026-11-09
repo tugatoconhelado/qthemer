@@ -276,9 +276,15 @@ class ColorTokens(BaseModel):
             If ``token_name`` is unknown or does not resolve to a single color string.
         """
         group_name, sep, field_name = token_name.partition(".")
-        group = getattr(self, group_name, None) if sep else None
+        group = (
+            getattr(self, group_name, None)
+            if group_name in type(self).model_fields
+            else None
+        )
         value = (
-            getattr(group, field_name, None) if isinstance(group, BaseModel) else None
+            getattr(group, field_name, None)
+            if isinstance(group, BaseModel) and field_name in type(group).model_fields
+            else None
         )
         if not isinstance(value, str):
             raise KeyError(f"Unknown QSS token: {token_name!r}")

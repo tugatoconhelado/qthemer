@@ -22,38 +22,37 @@ class StyleSheetBuilder:
         self._qss_path: Path = (
             Path(__file__).parent / "resources" / "qss" / "template.qss"
         )
-        self._qss: str = self._qss_path.read_text(encoding="utf-8")
+        self._qss: str | None = None
 
     @property
     def qss(self) -> str:
-        """Return the current QSS string to be injected into the generated stylesheet."""
+        """Return the current QSS template string, loading the built-in file lazily."""
+        if self._qss is None:
+            self._qss = self._qss_path.read_text(encoding="utf-8")
         return self._qss
 
     @qss.setter
     def qss(self, value: str | None) -> None:
         """Set a custom QSS string to be injected into the generated stylesheet."""
-        if value is None:
-            self._qss: str = self._qss_path.read_text(encoding="utf-8")
-        else:
-            self._qss = value
+        self._qss = value
 
-    def build(self, theme: Theme, style_mode: StyleMode | str | None = None) -> str:
-        style = StyleMode(style_mode) if style_mode is not None else self.style_mode
-        if style == StyleMode.FULL:
+    def build(self, theme: Theme) -> str:
+
+        if self.style_mode == StyleMode.FULL:
             return parse_stylesheet(
-                self._qss,
+                self.qss,
                 theme=theme,
             )
 
-        elif style == StyleMode.MINIMAL:
+        elif self.style_mode == StyleMode.MINIMAL:
             return build_stylesheet(theme.tokens)
 
-        elif style == StyleMode.PALETTE:
+        elif self.style_mode == StyleMode.PALETTE:
             return ""
 
         else:
             raise ValueError(
-                f"Invalid style mode: {style!r}. "
+                f"Invalid style mode: {self.style_mode!r}. "
                 "Expected one of 'full', 'minimal', or 'palette'."
             )
 

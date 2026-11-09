@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from qthemer._icon_map import STANDARD_ICON_MAP
+from qthemer.stylesheet import StyleMode
 from qthemer.theme import Theme
 from qthemer.utils import _get_colored_icon_path
 
@@ -79,23 +80,29 @@ class ThemedProxyStyle(QProxyStyle):
         target: QApplication | QWidget | QPalette | QColor | Qt.GlobalColor,
     ) -> None:
         super().polish(target)
-        if (
-            isinstance(target, QAbstractButton)
-            and target.focusPolicy() == Qt.FocusPolicy.StrongFocus
-        ):
-            target.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        if isinstance(target, QAbstractSpinBox):
-            target.lineEdit().setTextMargins(6, 0, 0, 0)
+        if self._manager.style_mode == StyleMode.FULL:
+            if (
+                isinstance(target, QAbstractButton)
+                and target.focusPolicy() == Qt.FocusPolicy.StrongFocus
+            ):
+                target.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+                target.setProperty("_qthemer_tab_focus", True)
+            if isinstance(target, QAbstractSpinBox):
+                target.lineEdit().setTextMargins(6, 0, 0, 0)
+                target.setProperty("_qthemer_spin_margins", True)
 
     def unpolish(
         self,
         target: QApplication | QWidget,
     ) -> None:
-        if (
-            isinstance(target, QAbstractButton)
-            and target.focusPolicy() == Qt.FocusPolicy.TabFocus
+        if isinstance(target, QAbstractButton) and target.property(
+            "_qthemer_tab_focus"
         ):
             target.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        if isinstance(target, QAbstractSpinBox):
+            target.setProperty("_qthemer_tab_focus", None)
+        if isinstance(target, QAbstractSpinBox) and target.property(
+            "_qthemer_spin_margins"
+        ):
             target.lineEdit().setTextMargins(0, 0, 0, 0)
+            target.setProperty("_qthemer_spin_margins", None)
         super().unpolish(target)

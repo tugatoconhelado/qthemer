@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QToolBar,
 )
 
+from qthemer import StyleMode
 from qthemer.manager import ThemeManager
 from qthemer.resources.ui.main_window import Ui_MainWindow
 from qthemer.widgets import create_dialog_action, create_toggle_action
@@ -188,7 +189,7 @@ class WorkbenchDemoWindow(QMainWindow, Ui_MainWindow):
 def main() -> None:
     app = QApplication(sys.argv)
 
-    manager = ThemeManager(style_mode="palette")
+    manager = ThemeManager(style_mode=StyleMode.FULL)
 
     window = WorkbenchDemoWindow(manager)
     window.show()

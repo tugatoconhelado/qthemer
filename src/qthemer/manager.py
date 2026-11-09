@@ -43,6 +43,7 @@ class ThemeManager(QObject):
         auto_save: bool = True,
         apply_on_init: bool = True,
         style_mode: StyleMode | str = StyleMode.FULL,
+        settings: QSettings | None = None,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -57,13 +58,15 @@ class ThemeManager(QObject):
 
         self._stylesheet_builder = StyleSheetBuilder(style_mode=style_mode)
 
-        self._settings = QSettings()
+        self._settings = QSettings() if settings is None else settings
         self._settings_key = settings_key
         self._auto_save = auto_save
+        self._proxy_style: ThemedProxyStyle | None = None
+        self._applied_stylesheet: str = ""
 
         if themes is not None:
             for item in themes:
-                self.register_theme(item, reapply=False)
+                self.register_theme(item)
 
         if dark_theme not in self._themes or dark_theme == "system":
             raise KeyError(f"Dark theme '{dark_theme}' is not available.")
@@ -112,7 +115,7 @@ class ThemeManager(QObject):
     @property
     def stylesheet(self) -> str:
         """Return the currently applied QSS template string."""
-        return self._stylesheet_builder.build(self.theme)
+        return self._applied_stylesheet
 
     @property
     def style_mode(self) -> StyleMode:
@@ -125,16 +128,13 @@ class ThemeManager(QObject):
         """
         return self._stylesheet_builder.style_mode
 
-    def set_style_mode(self, mode: StyleMode | str, apply: bool = True) -> bool:
+    def set_style_mode(self, mode: StyleMode | str) -> bool:
         """Set the QSS template mode for the application.
 
         Parameters
         ----------
         mode : StyleMode | str
             QSS template mode. One of ``"full"``, ``"minimal"``, or ``"palette"``.
-        apply : bool, optional
-            If ``True``, immediately applies the new stylesheet to the application,
-            by default ``True``.
 
         Returns
         -------
@@ -145,11 +145,16 @@ class ThemeManager(QObject):
         resolved = StyleMode(mode) if isinstance(mode, str) else mode
         if resolved == self._stylesheet_builder.style_mode:
             return False
+
+        previous_mode = self._stylesheet_builder.style_mode
         self._stylesheet_builder.style_mode = resolved
-
-        if apply:
+        try:
             self._apply_theme()
+        except Exception:
+            self._stylesheet_builder.style_mode = previous_mode
+            raise
 
+        self.theme_changed.emit(self.theme.name)
         return True
 
     # =========================================================================
@@ -161,20 +166,18 @@ class ThemeManager(QObject):
         theme: Theme | dict[str, Any] | str | Path,
         *,
         overwrite: bool = True,
-        reapply: bool = True,
     ) -> Theme:
         """Register a custom theme from a ``Theme`` instance or dictionary.
 
         Parameters
         ----------
-        theme : Theme | dict[str, Any]
-            ``Theme`` dataclass or dictionary compatible with ``Theme.from_dict()``.
+        theme : Theme | dict[str, Any] | str | Path
+            ``Theme`` dataclass or dictionary compatible with
+            ``Theme.from_dict()`` or a path to a ``.toml`` or ``.json`` theme file.
+
         overwrite : bool, optional
             If ``False``, raises ``ValueError`` when a theme with the same name
             is already registered, by default ``True``.
-        reapply : bool, optional
-            If ``True``, immediately applies the newly registered theme if it
-            matches the currently active theme, by default ``True``.
 
         Returns
         -------
@@ -204,7 +207,7 @@ class ThemeManager(QObject):
 
         self._themes[parsed.name] = parsed
 
-        if not reapply:
+        if not hasattr(self, "_theme"):
             return parsed
 
         if parsed.name in (self._dark_theme_name, self._light_theme_name):
@@ -302,13 +305,15 @@ class ThemeManager(QObject):
             return
 
         palette: QPalette = build_palette(self.theme.tokens)
+        stylesheet: str = self._stylesheet_builder.build(self.theme)
 
-        current_style = target_app.style()
-        if not isinstance(current_style, ThemedProxyStyle):
-            target_app.setStyle(ThemedProxyStyle(self, base_style="Fusion"))
+        if self._proxy_style is None:
+            self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
+            target_app.setStyle(self._proxy_style)
 
         target_app.setPalette(palette)
-        target_app.setStyleSheet(self.stylesheet)
+        target_app.setStyleSheet(stylesheet)
+        self._applied_stylesheet = stylesheet
 
         for widget in target_app.allWidgets():
             if isinstance(widget, QAbstractItemView):
@@ -319,7 +324,6 @@ class ThemeManager(QObject):
         self,
         widget: QWidget,
         theme_name: str | None = None,
-        style_mode: StyleMode | str | None = None,
     ) -> None:
         """Apply a theme's ``QPalette`` and QSS directly to a specific ``QWidget``.
 
@@ -329,13 +333,10 @@ class ThemeManager(QObject):
             Target widget or window to style.
         theme_name : str | None, optional
             Theme name to apply. If ``None``, applies the currently active theme.
-        style_mode : StyleMode | str | None, optional
-            QSS template mode to use when generating the stylesheet. If ``None``,
-            uses the current mode from ``self.style_mode``.
         """
         theme: Theme = self.get_theme(theme_name) if theme_name else self.theme
         palette = build_palette(theme.tokens)
-        stylesheet = self._stylesheet_builder.build(theme, style_mode=style_mode)
+        stylesheet = self._stylesheet_builder.build(theme)
 
         style = widget.findChild(
             ThemedProxyStyle, options=Qt.FindChildOption.FindDirectChildrenOnly
@@ -364,7 +365,7 @@ class ThemeManager(QObject):
 
         widget.update()
 
-    def set_stylesheet(self, stylesheet: str | None = None, apply: bool = True) -> None:
+    def set_stylesheet(self, stylesheet: str | None = None) -> None:
         """Set or reset a custom QSS template for the application.
 
         Parameters
@@ -372,13 +373,20 @@ class ThemeManager(QObject):
         stylesheet : str | None, optional
             QSS template string (supporting ``$token`` placeholders) to override
             the built-in stylesheet across theme changes, or ``None`` to restore
-            the built-in stylesheet.
-        apply : bool, optional
-            If ``True``, immediately applies the new stylesheet to the application,
+            the built-in stylesheet. Only used if ``style_mode`` is ``"full"``.
+            By default, ``None``.
         """
+        previous_qss = self._stylesheet_builder._qss
         self._stylesheet_builder.qss = stylesheet
-        if apply:
+
+        try:
             self._apply_theme()
+
+        except Exception:
+            self._stylesheet_builder.qss = previous_qss
+            raise
+
+        self.theme_changed.emit(self.theme.name)
 
     def _build_system_theme(self) -> Theme:
         """Build the ``"system"`` theme from the configured dark/light pair."""

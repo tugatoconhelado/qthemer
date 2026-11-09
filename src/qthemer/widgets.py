@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
 
 from qthemer.demo import ThemeDemo
 from qthemer.manager import ThemeManager
-from qthemer.stylesheet import StyleMode
 
 
 def create_toggle_action(
@@ -137,9 +136,6 @@ class ThemeSelectorDialog(QDialog):
         self._manager.theme_changed.connect(self._sync_from_manager)
 
         self.import_button.clicked.connect(self._on_import_clicked)
-        self._style_combo.currentIndexChanged.connect(
-            self._on_style_combo_index_changed
-        )
 
     @property
     def selected_theme_name(self) -> str | None:
@@ -176,21 +172,9 @@ class ThemeSelectorDialog(QDialog):
 
         self.top_layout.addLayout(self.select_theme_layout, 1)
 
-        self.select_style_layout = QHBoxLayout()
-        self.select_style_label = QLabel(self)
-        self.select_style_label.setText("Select style:")
-        self.select_style_layout.addWidget(self.select_style_label, 1)
-
-        self._style_combo = QComboBox(self)
-        self._style_combo.addItems([mode.value for mode in StyleMode])
-        self._style_combo.setCurrentText(self._manager.style_mode.value)
-        self.select_style_layout.addWidget(self._style_combo, 2)
-
         self.import_button = QPushButton()
         self.import_button.setText("Import")
-        self.select_style_layout.addWidget(self.import_button, 1)
-
-        self.top_layout.addLayout(self.select_style_layout, 1)
+        self.select_theme_layout.addWidget(self.import_button, 1)
 
         self.main_layout.addLayout(self.top_layout, 2)
 
@@ -224,26 +208,18 @@ class ThemeSelectorDialog(QDialog):
 
     def preview_selected_theme(self) -> None:
         """Apply the currently selected combo box theme to ``self.preview`` only."""
-        selected_mode = self._style_combo.currentText()
         theme_name = self.selected_theme_name
         if theme_name is not None:
-            self._manager.apply_theme_to_widget(
-                self.preview, theme_name, style_mode=selected_mode
-            )
+            self._manager.apply_theme_to_widget(self.preview, theme_name)
             theme = self._manager.get_theme(theme_name)
-            self.preview.update_status_colors(theme.tokens)
+            self.preview.update_status_colors(theme)
 
     def apply_selected_theme(self) -> None:
         """Commit the currently selected theme globally to ``ThemeManager``."""
         theme_name = self.selected_theme_name
-        selected_mode = self._style_combo.currentText()
-
-        # Apply state without triggering apply_theme in the manager
-        style_changed = self._manager.set_style_mode(selected_mode, apply=False)
-
         if theme_name is not None:
             # Force apply if style_changed is True
-            self._manager.set_theme(theme_name, force=style_changed)
+            self._manager.set_theme(theme_name)
 
     def refresh_themes(self) -> None:
         """Rebuild the combo box items from the manager's registered themes."""
@@ -315,10 +291,6 @@ class ThemeSelectorDialog(QDialog):
             with QSignalBlocker(self._theme_combo):
                 self._theme_combo.setCurrentIndex(index)
 
-        style_index = self._style_combo.findText(self._manager.style_mode.value)
-        if style_index >= 0 and style_index != self._style_combo.currentIndex():
-            with QSignalBlocker(self._style_combo):
-                self._style_combo.setCurrentIndex(style_index)
         self.preview_selected_theme()
 
     def _on_theme_combo_index_changed(self, index: int) -> None:
@@ -331,9 +303,3 @@ class ThemeSelectorDialog(QDialog):
         """Apply the selected theme globally and accept the dialog."""
         self.apply_selected_theme()
         self.accept()
-
-    def _on_style_combo_index_changed(self, index: int) -> None:
-        """Update the preview when the user changes the style combo box."""
-        if index < 0:
-            return
-        self.preview_selected_theme()

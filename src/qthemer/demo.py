@@ -38,7 +38,7 @@ from PySide6.QtWidgets import (
 )
 
 import qthemer
-from qthemer.tokens import ColorTokens
+from qthemer.theme import Theme
 
 
 class _TabMixin:
@@ -662,10 +662,10 @@ class ThemeDemo(QWidget, _TabMixin):
     # Helpers
     # ================================================================
 
-    def update_status_colors(self, tokens: ColorTokens) -> None:
+    def update_status_colors(self, theme: Theme) -> None:
         """Update foreground colors of all status items from ``tokens.status``."""
         for item, token_key in self._status_items:
-            color = tokens.get_qcolor(token_key)
+            color = theme.get_qcolor(token_key)
             item.setForeground(QBrush(color))
 
     def _show_context_menu(self, widget: QWidget, pos) -> None:

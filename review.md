@@ -1,222 +1,225 @@
-# Assessment of the Latest Remediation Report
+# Assessment of the Current Remediation Report
 
-## Overall verdict
+## Verdict
 
-**This is a materially better implementation and a more credible report.** The state-integrity, subscription-cleanup, and icon-transparency problems from the last pass have been addressed in the inspected code and in focused runtime checks.
+**The API decisions are sound and most changes work as reported.** Keeping style mode as an application policy, removing deferred setters, exposing a cached applied stylesheet, and using ordinary appearance notifications simplify the integration model substantially.
 
-I would not ask for another broad architectural rewrite. Most remaining API limitations are legitimate scope decisions that can be documented or deferred.
+There are two material implementation gaps:
 
-There is **one substantive disagreement**: changing host widgets' focus policies and margins, then resetting them to guessed defaults, remains an integration problem. Calling this intentional does not make the operation reversible or safe for application-defined settings.
+1. Rendering preparation protects the visible application, but failed theme selection, active replacement, and OS changes can still publish new manager state.
+2. Full-mode spinbox cleanup tracks whether a widget was modified, but does not preserve its original margins.
 
-The palette decision is different: restoring a standard dictionary is a reasonable simplicity/compatibility trade-off, **provided the API is described as shallowly frozen, not immutable**. The native Pydantic regression is fixed; deep immutability has deliberately been relinquished rather than implemented.
+There is also a smaller behavioral-boundary issue: QSS import still changes the application immediately even if the selector is subsequently cancelled.
 
-Only `review.md` was changed. No implementation or test files were modified, and the README was not read.
+I would keep this architecture and address those focused issues, rather than reopen the entire API design.
 
-## Validation
+## Scope and verification
 
-Ran the current test suite without bytecode or pytest project-cache writes:
+As requested, I did not inspect or run the deferred test suite, and did not assess docstring completeness. The README was not read. Only this review file was changed; existing report/source changes were left untouched.
 
-```sh
-PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORM=offscreen python3 -m pytest -q -p no:cacheprovider
-```
+Verification used source inspection and bytecode-disabled, offscreen runtime probes. Manager probes used in-memory settings; the QSS-import probe used a temporary file outside the project. No implementation files or test files were created or edited.
 
-**Result: 40 tests passed in 2.01s.** The report's 39-test count is stale, but its passing-suite claim is supported.
+These were focused behavioral checks, not a native-memory benchmark or comprehensive visual review.
 
-Additional focused runtime checks verified:
+## Report claims: disposition
 
-- Native Pydantic JSON export/import and deep copying.
-- Invalid dark/light-pair updates leave the pair unchanged.
-- Replacing the active system backing theme updates resolved colors.
-- Injected preparation failures in OS-change and pair-update paths do not publish the candidate state.
-- Unsubscribe releases captured payloads even while the handle remains referenced.
-- Generated SVGs actually render opaque, translucent, and fully transparent pixels using Qt's SVG renderer.
-- Host-owned focus and margin settings are still overwritten by polish/unpolish.
-
-Manager probes used in-memory settings. SVG rendering used an isolated temporary cache. No project files were created by the probes.
-
-These checks do not establish full rollback after arbitrary Qt application failures, native-memory bounds, large-model switching performance, or visual accessibility across platforms.
-
-## Previous follow-up findings: disposition
-
-| Previous issue | Current assessment |
+| Report item | Assessment |
 |---|---|
-| Omitted palettes remain mutable | **Accepted limitation, not an immutability fix.** All palettes are ordinary dictionaries again; this restores consistent representation and Pydantic compatibility. |
-| MappingProxyType breaks native serialization/deep copy | **Resolved.** Native JSON round-trip and deep-copy checks pass. |
-| Replacing a system backing theme leaves active system stale | **Resolved for the reviewed path.** Replacement now prepares the candidate system theme and applies/notifies appropriately. |
-| Failed pair/OS updates publish partial state | **Resolved for input/preparation failures tested.** Candidate pair validation and stylesheet preparation precede the relevant commits. |
-| Unpolish restores guessed defaults | **Still present; explicitly accepted by the worker. I disagree with accepting this as a general library default.** |
-| Cache normalization discards alpha | **Resolved for bundled SVG templates tested.** Keys distinguish alpha and Qt rendering preserves opacity. |
-| Retained unsubscribe handle retains payload | **Resolved.** Disposal clears the strong callback reference. |
+| Style mode is an application-level policy rather than a dialog preference | Implemented; a good simplification. |
+| Preview uses the application's mode | Verified for a light theme under full, minimal, and palette application modes. |
+| Palette and stylesheet are built before Qt application mutations | Implemented in `_apply_theme()`. |
+| Invalid template replacement rolls back | Verified; subsequent theme selection succeeds. |
+| Failed full-mode activation restores the previous mode | Verified. |
+| Immediate public setters, no deferred flags | Implemented. |
+| `stylesheet` returns the applied snapshot without rebuilding | Verified by making the builder fail if called during property access. |
+| Custom template scope is full mode | Consistent with the builder's runtime behavior. |
+| Mode/template setters notify consumers | Verified for mode changes; template notification is present in the successful path. |
+| Injected settings are used directly | Verified. |
+| Non-token attributes are rejected | Verified for `surface.__module__`; declared-field checks are present. |
+| Palette/minimal avoid full-mode interaction adjustments | Verified in direct polish/unpolish probes. |
+| Tagged cleanup preserves original widget configuration | Partially true: button tracking improves ownership; spinbox margins are not preserved. |
+| Full template is lazy-loaded | Verified that a minimal-mode manager leaves the template unloaded. |
+| Application proxy is reused | Verified across mode changes; the tracked proxy identity remains unchanged. |
 
-## What is now good
+## 1. Remaining state-integrity gap: preparation is still too late for manager state
 
-### 1. State transitions are much more consistent
+**Priority: high.**
 
 Relevant code:
 
-- `src/qthemer/manager.py:237–264`: registration and active system backing replacement.
-- `src/qthemer/manager.py:313–329`: selecting a theme.
-- `src/qthemer/manager.py:480–490`: template replacement/reset.
-- `src/qthemer/manager.py:525–553`: updating the dark/light pair.
-- `src/qthemer/manager.py:619–629`: OS color-scheme changes.
+- `src/qthemer/manager.py:208–226`: registration/replacement.
+- `src/qthemer/manager.py:282–287`: theme selection.
+- `src/qthemer/manager.py:307–316`: preparing and applying appearance.
+- `src/qthemer/manager.py:460–464`: OS-driven system updates.
 
-The previously reproducible partial pair update and premature OS snapshot publication are fixed. The new backing-theme replacement path correctly treats the generated system theme as dependent state rather than an unrelated registry entry.
+The new ordering in `_apply_theme()` is a real improvement: stylesheet compilation happens before `setStyle`, `setPalette`, and `setStyleSheet`. A compilation failure therefore leaves the prior Qt appearance intact.
 
-It is also useful that an OS change refreshes the registry's system snapshot even when system mode is not active. That improves the freshness of later previews.
-
-Use the phrase **“preparation failures do not commit candidate state”**, rather than implying fully transactional Qt rendering. The implementation still commits before applying prepared Qt objects; arbitrary failures during application are not rolled back. That narrower guarantee is sufficient for the defects reviewed here.
-
-### 2. Subscription cleanup now addresses the actual retention chain
-
-`src/qthemer/manager.py:428–467` preserves weak Python bound methods and clears `strong_cb` during disposal.
-
-The focused payload probe passed with the unsubscribe handle still alive. This is the behavior the previous review requested, and the new test covers it directly.
-
-Ordinary closures remain strongly retained while subscribed. That is normal for this API as long as documented; it should not be described as a new leak.
-
-### 3. Native Pydantic behavior works again
-
-`src/qthemer/tokens.py:389–431` uses a standard dictionary palette and a defensive custom export.
-
-Verified successfully:
+However, several callers publish candidate state **before entering `_apply_theme()`**:
 
 ```python
-Theme.from_dict(theme.model_dump(mode="json")) == theme
-Theme.model_validate_json(theme.model_dump_json()) == theme
-theme.model_copy(deep=True) == theme
+self._theme = theme
+self._apply_theme()
 ```
 
-Returning to a supported, simple representation was preferable to accumulating fragile custom serialization machinery just to preserve an implementation detail.
+Registration also replaces the registry entry first; system updates publish the new system snapshot first.
 
-### 4. The alpha fix works at rendering time, not just in filenames
+If building then fails, the visible application is protected but the manager's public state is not.
 
-`src/qthemer/utils.py:19–45` uses RGB for SVG color and opacity separately, while alpha-bearing colors get distinct cache keys.
+### Runtime evidence
 
-An isolated Qt SVG rendering probe produced maximum pixel alpha values:
-
-| Requested color | Rendered maximum alpha |
-|---|---:|
-| Opaque red | 255 |
-| Approximately 50% red | 127 |
-| Transparent | 0 |
-
-That is stronger evidence than checking only for an `opacity` substring.
-
-### 5. Startup and dialog ownership are clearer
-
-- The manager now requires an actual `QApplication` (`manager.py:57–62`).
-- The dialog directly uses its supplied manager (`widgets.py:113–120`).
-- Local proxy reuse and parent ownership remain in place (`manager.py:379–387`).
-
-The startup error text still says “No QGuiApplication instance found” even though the requirement is now `QApplication`; correcting the wording would be a small clarity improvement, not a blocker.
-
-## Remaining substantive concern: host interaction settings
-
-**Source:** `src/qthemer/style.py:77–101`.
-
-The implementation is unchanged in the relevant respect:
-
-- `polish()` changes StrongFocus buttons to TabFocus.
-- `unpolish()` changes any TabFocus button to StrongFocus, even if qthemer never changed that button.
-- Spinbox line-edit margins are forced to `(6, 0, 0, 0)`, then reset to zero instead of the original margins.
-
-Runtime reproduction still gives:
+With a deliberately injected `OSError` from stylesheet building, representing an unavailable icon cache/resource:
 
 ```text
-original button policy: TabFocus
-policy after polish/unpolish: StrongFocus
+failed set_theme:
+    manager theme changed: yes
+    previous application stylesheet retained: yes
 
-original spinbox margins: (1, 2, 3, 4)
-margins after polish/unpolish: (0, 0, 0, 0)
+failed active register_theme replacement:
+    registry entry changed: yes
+    active theme changed: yes
+
+failed OS dark-to-light update:
+    resolved system theme changed: yes
+    candidate rendering did not succeed
 ```
 
-### Why the report's justification is insufficient
+The fault was injected, rather than evidence of a filesystem problem on this machine. The resulting state divergence is directly observable in the current implementation.
 
-Avoiding per-widget dynamic properties is a reasonable implementation preference. It does not require changing focus behavior or performing destructive resets.
+There is a recovery trap too: after failed `set_theme(target)`, selecting `target` again can hit the same-name no-op, even though its appearance was never applied.
 
-Focus policy affects mouse and keyboard interaction. A theme package applying globally should not silently rewrite an application's deliberate interaction policy. Resetting to a common default is not equivalent to restoring state.
+### Recommended change
 
-Also, avoiding a dynamic property is not an established performance optimization here; no measurement shows that saving a few small values is problematic.
+Use the candidate theme as an explicit input to preparation:
 
-### Recommended resolution
+1. Resolve the candidate Theme and any affected system snapshot.
+2. Build the palette and stylesheet from that candidate without changing live state.
+3. Commit the selected/registered objects.
+4. Apply the already prepared result.
+5. Persist and notify after successful application.
 
-In order of preference:
+A small private preparation helper is sufficient. Do not reintroduce deferred setters or a transaction framework.
 
-1. **Do not change focus policy as part of theming.** Solve focus appearance in painting/styling while preserving interaction behavior. Use visual padding for spacing where possible.
-2. If these changes are genuinely needed, make the opinionated behavior opt-in and preserve the original settings for affected widgets.
-3. If a restricted application explicitly accepts forced settings, document that restricted contract. Do not present `unpolish()` as general restoration.
+The existing rollback around `set_style_mode()` and `set_stylesheet()` already solves their compilation-failure cases. Extend the same invariant to theme selection, active registry replacement, and OS updates. This is not a request for rollback of every possible Qt failure: input/resource/compilation failure is the relevant boundary.
 
-This is a focused integration fix, not a request for a new configuration framework.
+## 2. Full-mode spinbox restoration does not preserve original margins
 
-### A test currently overstates coverage
+**Priority: medium.**
 
-`tests/test_manager.py:442–461` is named:
+**Source:** `src/qthemer/style.py:83–107`.
+
+The new mode gate and ownership tags are useful improvements:
+
+- Palette and minimal modes do not perform these full-mode modifications.
+- A button originally using TabFocus is no longer blindly changed to StrongFocus during cleanup.
+
+For spinboxes, however, `_qthemer_spin_margins` stores only `True`:
+
+```python
+target.lineEdit().setTextMargins(6, 0, 0, 0)
+target.setProperty("_qthemer_spin_margins", True)
+```
+
+Cleanup resets margins to `(0, 0, 0, 0)`, not their previous values.
+
+### Runtime evidence
+
+Starting with a TabFocus button and spinbox margins `(1, 2, 3, 4)`:
+
+| Mode | Button after polish/unpolish | Spinbox margins after polish/unpolish |
+|---|---|---|
+| full | TabFocus | `(0, 0, 0, 0)` |
+| minimal | TabFocus | `(1, 2, 3, 4)` |
+| palette | TabFocus | `(1, 2, 3, 4)` |
+
+Therefore the report is correct about limiting changes to full mode, but overstates preservation of pre-existing host configuration.
+
+### Recommended change
+
+Save the original `QMargins` or a four-value tuple, once before the first modification, and restore that value on unpolish. Repeated polish calls must not overwrite the original with qthemer's already-adjusted margins. Clear the saved value after restoring.
+
+Alternatively, remove the text-margin mutation if QSS spacing provides the desired result. The remaining focus-policy adjustment is an intentional full-mode interaction choice; it should not be confused with merely changing colors.
+
+## 3. The selector is theme-only in selection, but not in import side effects
+
+**Priority: medium; behavior policy to resolve.**
+
+**Source:** `src/qthemer/widgets.py:249–256`.
+
+Removing the style-mode combo fixes the specific cross-mode preview problem. The dialog still accepts QSS import and immediately calls:
+
+```python
+self._manager.set_stylesheet(qss_content)
+```
+
+That applies a global template before Apply/OK. Rejecting the dialog does not undo it.
+
+### Runtime evidence
+
+Importing a valid temporary QSS file and then rejecting the dialog left:
 
 ```text
-test_icon_cache_preserves_alpha_and_polish_restores_original_state
+global stylesheet changed: yes
+active theme identifier unchanged: yes
 ```
 
-Its docstring promises restoration testing, and it imports button/spinbox/margin types. **The body only checks icon cache paths and SVG opacity; it never tests polish/unpolish restoration.**
+Likewise, importing a replacement of the currently active theme can immediately reapply through `register_theme()`.
 
-Split or rename the test to match the chosen contract. If restoration is supported, add the missing assertions with a preconfigured TabFocus button and nonzero margins. A green test with that name is currently not evidence that restoration works.
+This is not a missing file-loader feature. It is the lifecycle semantics of the existing import action.
 
-## The mutable-palette decision: acceptable, with explicit consequences
+### Recommended decision
 
-**Source:** `src/qthemer/tokens.py:389–395, 426–431`.
+Choose one explicit policy:
 
-I accept a standard dictionary as a pragmatic compatibility choice for this stage. However, the distinction must remain clear:
+- Stage imported appearance changes until Apply/OK; or
+- Treat Import as an independent immediate command and make that distinction clear in the interaction; or
+- Keep application-template import outside the theme-selection dialog, consistent with style mode being application policy.
 
-- Frozen model: fields cannot normally be reassigned.
-- Immutable value: nested state cannot be changed either.
-- Current `Theme`: the first, not the second.
+Registry installation itself need not be rolled back merely because selection is cancelled. Distinguish adding an available theme from applying new appearance. Do not promise that Cancel leaves appearance untouched while import has already committed it.
 
-Direct palette mutation bypasses validation, emits no notification, and does not recalculate already-resolved tokens. For example, editing a palette entry will not recolor `accent.primary` just because that token originally referenced the entry.
+## What I would keep
 
-This is particularly relevant to exported built-in theme constants and `current_theme`/`available_themes()`, which expose shared Theme objects rather than independent editable definitions.
+### Application-owned style mode
 
-Recommended public contract:
+This is a sensible reduction in scope. The dialog need not let users reconfigure the whole rendering strategy. Theme-only persistence now matches the theme choice exposed by the selector; there is no need to persist style mode just to satisfy the previous design.
 
-> Theme contains resolved runtime colors. Do not mutate its palette in place to edit or apply a theme. Construct and register a new validated Theme instead. Frozen configuration prevents field reassignment but does not make the palette dictionary immutable.
+In focused probes, a light preview input had the expected `#ffffff` base in all three corresponding application modes. That verifies the previously failing simple preview case. It is not a guarantee for every external stylesheet or custom-painted widget.
 
-Put that guidance in the public model/API documentation, not only a remediation report. Fully immutable authoring/runtime models can remain future work. I would not reintroduce the broken mapping-proxy approach solely to satisfy the earlier terminology.
+### Immediate setters and cached applied output
 
-## Deferrals I consider reasonable
+Removing public deferred flags avoids a substantial class of pending-state ambiguity. Returning `_applied_stylesheet` also makes reading the property predictable and side-effect free.
 
-The following need not block this remediation pass:
+Retain the distinction between the applied snapshot and a template being stored but unused in non-full modes. Activating full mode is where a dormant custom template must compile; rollback of that activation now works.
 
-- Explicit palette/minimal/styled modes.
-- A separate host-QSS append layer.
-- Preserving unresolved palette references for authoring/export.
-- Making local previews into live subtree controllers.
-- Splitting semantic token and palette lookup into separate methods.
-- Changing `overwrite=True`, now that active replacement has defined behavior.
+### A single appearance notification
 
-The report is much improved in treating these as decisions rather than claiming every suggestion was implemented.
+Using `theme_changed(str)` for theme, template, and mode application is workable even when the identifier is unchanged. Consumers can read `manager.theme` and `manager.style_mode` after the event.
 
-A few details should be stated more precisely:
+There is no need to add several signals merely because the name is broad. Registry additions without application still do not trigger an automatic selector refresh, but that can remain a consciously manual operation for this pass.
 
-- `roadmap.md` item 2 names styling modes, but does **not explicitly mention host-QSS layering**. The report describes the roadmap a little more broadly than the file does.
-- The one-shot preview scope is documented in the report, but `apply_theme_to_widget()`'s public docstring still does not describe its lack of follow/clear/child-tracking behavior.
-- Choosing a selection/resolved-theme signal contract is reasonable; template replacement still has no general appearance notification. Consumers should be told explicitly rather than discover it by trial and error.
-- A required manager is enforced at runtime, but the dialog signature still accepts `None`. Making it a required keyword argument would improve discoverability when a signature change is appropriate; it is not necessary to fix the already-addressed hidden-manager behavior.
+### Settings injection, lazy loading, and public exports
 
-These are documentation/API-polish items, not another list of urgent defects.
+These are useful improvements without appreciable API complexity:
 
-## Performance and memory
+- Explicit settings injection supports host-specific backends without bringing back separate organization/application parameters.
+- Palette/minimal construction no longer depends on reading the unused full template.
+- Exporting `StyleMode` and `ThemeSelectorDialog` supports the intended public integration surface.
 
-The current changes do not introduce an obvious large retained data structure. Subscription payload disposal and proxy reuse address the concrete retention issues previously identified.
+### Proxy reuse
 
-The existing performance work remains separate:
+Tracking the actual application proxy addresses replacement churn caused by Qt stylesheet wrappers. Ordinary switching reused the same proxy in the probe.
 
-- Global item-view relayouts and widget traversal.
-- The global Python event filter.
-- Qt stylesheet-wrapper-aware application-proxy tracking.
-- Disk-cache versioning/pruning and icon filesystem costs.
+The manager should be treated as the application style owner during that lifetime. Replacing `QApplication`'s style externally is a separate ownership scenario; no such replacement/lifetime stress check was performed here.
 
-No native-memory or large-data benchmark was run, so these remain profiling candidates, not demonstrated leaks or latency regressions. The alpha probe used a fresh cache and therefore does not validate stale-cache migration across package versions.
+## Performance and memory scope
 
-## Suggested next action
+Nothing in these changes demonstrates a new large retained object or native-memory leak. The cached applied stylesheet is one bounded string, and lazy template loading/proxy reuse remove unnecessary work.
 
-**Close the host-state styling issue and correct the misleading test, then move forward.** Publish the shallow-freezing and one-shot-preview contracts in API-facing documentation, keep broader styling/authoring work on the roadmap, and use future profiling or real integration failures to justify further complexity.
+Global item-view relayouts, the Python event filter, icon filesystem costs, and disk-cache maintenance remain profiling topics. I did not benchmark them in this pass and would not expand this report into another architecture review without measurements.
 
-There is no need to keep cycling through broad remediation passes for preferences that have now been deliberately scoped. The remaining material disagreement is concrete host-widget behavior, not an architectural objection.
+## Recommended next step
+
+1. Prepare candidate themes before publishing them in selection/replacement/OS paths.
+2. Save actual original spinbox margins instead of a boolean marker.
+3. Choose the import-versus-Cancel behavior explicitly.
+
+**Bottom line:** most of the report is supported by the implementation. Keep the simplified design. The remaining work is a small set of state and interaction boundaries—not another broad API redesign.
