@@ -246,7 +246,7 @@ class ThemeSelectorDialog(QDialog):
         if file_path is None:
             return
 
-        elif file_path.suffix.lower() == ".toml" or file_path.suffix.lower() == ".json":
+        if file_path.suffix.lower() == ".toml" or file_path.suffix.lower() == ".json":
             theme = self._manager.register_theme(file_path)
             self.refresh_themes()
             self._sync_from_manager(theme.name)
@@ -259,8 +259,6 @@ class ThemeSelectorDialog(QDialog):
             )
             return
 
-        self.preview_selected_theme()
-
     def _open_file_dialog(
         self, extension: str = "", dir: Path | None = None
     ) -> tuple[Path | None, str]:
@@ -271,7 +269,7 @@ class ThemeSelectorDialog(QDialog):
 
         file_str, selected_filter = QFileDialog.getOpenFileName(
             parent=self,
-            caption="Import QSS Theme",
+            caption="Import Theme",
             dir=str(dir),
             filter="TOML Files(*.toml);;JSON Files (*.json);;All Files (*)",
             options=QFileDialog.Option.ReadOnly,

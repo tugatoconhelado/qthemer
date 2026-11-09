@@ -87,7 +87,10 @@ class ThemedProxyStyle(QProxyStyle):
             ):
                 target.setFocusPolicy(Qt.FocusPolicy.TabFocus)
                 target.setProperty("_qthemer_tab_focus", True)
-            if isinstance(target, QAbstractSpinBox):
+            if (
+                isinstance(target, QAbstractSpinBox)
+                and target.lineEdit().textMargins().isNull()
+            ):
                 target.lineEdit().setTextMargins(6, 0, 0, 0)
                 target.setProperty("_qthemer_spin_margins", True)
 
