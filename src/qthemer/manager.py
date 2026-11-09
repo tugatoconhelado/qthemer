@@ -205,6 +205,8 @@ class ThemeManager(QObject):
         if not overwrite and parsed.name in self._themes:
             raise ValueError(f"Theme {parsed.name!r} is already registered.")
 
+        previous_entry = self._themes.get(parsed.name)
+        previous_system = self._themes.get("system")
         self._themes[parsed.name] = parsed
 
         if not hasattr(self, "_theme"):
@@ -221,8 +223,18 @@ class ThemeManager(QObject):
         if parsed.name == self.theme.name or (
             self.theme.name == "system" and parsed.name == active_sys_backing
         ):
-            self._theme = self._themes[self.theme.name]
-            self._apply_theme()
+            try:
+                self._apply_theme(theme=self._themes[self._theme.name])
+
+            except Exception:
+                if previous_entry is None:
+                    self._themes.pop(parsed.name, None)
+                else:
+                    self._themes[parsed.name] = previous_entry
+                if previous_system is not None:
+                    self._themes["system"] = previous_system
+                raise
+
             self.theme_changed.emit(self.theme.name)
         return parsed
 
@@ -279,12 +291,11 @@ class ThemeManager(QObject):
         if not force and name == self.theme.name:
             return False
 
-        if name == "system":
-            self._themes["system"] = self._build_system_theme()
+        theme = self._build_system_theme() if name == "system" else self._themes[name]
+        self._apply_theme(theme=theme)
 
-        theme = self._themes[name]
-        self._theme = theme
-        self._apply_theme()
+        if name == "system":
+            self._themes["system"] = theme
 
         if self._auto_save:
             self.save_state()
@@ -292,7 +303,9 @@ class ThemeManager(QObject):
 
         return True
 
-    def _apply_theme(self, app: QApplication | None = None) -> None:
+    def _apply_theme(
+        self, theme: Theme | None = None, app: QApplication | None = None
+    ) -> None:
         """Apply the current theme's Fusion style, QPalette, and QSS to ``QApplication``.
 
         Parameters
@@ -300,12 +313,16 @@ class ThemeManager(QObject):
         app : QApplication | None, optional
             Target ``QApplication``. If ``None``, looks up ``QApplication.instance()``.
         """
+        target_theme = theme if theme is not None else self._theme
         target_app = app or QApplication.instance()
         if not isinstance(target_app, QApplication):
+            self._theme = target_theme
             return
 
-        palette: QPalette = build_palette(self.theme.tokens)
-        stylesheet: str = self._stylesheet_builder.build(self.theme)
+        palette: QPalette = build_palette(target_theme.tokens)
+        stylesheet: str = self._stylesheet_builder.build(target_theme)
+
+        self._theme = target_theme
 
         if self._proxy_style is None:
             self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
@@ -350,14 +367,14 @@ class ThemeManager(QObject):
 
         widget.setStyleSheet("")
         widget.setStyle(style)
-        widget.setAutoFillBackground(True)
-        widget.setPalette(palette)
-
         for child in widget.findChildren(QWidget):
             child.setStyle(style)
-            child.setPalette(palette)
 
         widget.setStyleSheet(stylesheet)
+        widget.setAutoFillBackground(True)
+        widget.setPalette(palette)
+        for child in widget.findChildren(QWidget):
+            child.setPalette(palette)
 
         for child in widget.findChildren(QAbstractItemView):
             child.scheduleDelayedItemsLayout()
@@ -457,11 +474,13 @@ class ThemeManager(QObject):
     @Slot(object)
     def _on_system_color_scheme_changed(self, _scheme: object = None) -> None:
         """Re-apply ``"system"`` theme if the host OS switches dark/light mode."""
-        self._themes["system"] = self._build_system_theme()
+        system_theme = self._build_system_theme()
         if self.theme.name == "system":
-            self._theme = self._themes["system"]
-            self._apply_theme()
+            self._apply_theme(system_theme)
+            self._themes["system"] = system_theme
             self.theme_changed.emit("system")
+        else:
+            self._themes["system"] = system_theme
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Automatically recalculate QTreeView row heights when first shown."""

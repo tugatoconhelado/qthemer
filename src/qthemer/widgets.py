@@ -246,10 +246,6 @@ class ThemeSelectorDialog(QDialog):
         if file_path is None:
             return
 
-        if file_path.suffix.lower() == ".qss":
-            qss_content = file_path.read_text(encoding="utf-8")
-            self._manager.set_stylesheet(qss_content)
-
         elif file_path.suffix.lower() == ".toml" or file_path.suffix.lower() == ".json":
             theme = self._manager.register_theme(file_path)
             self.refresh_themes()
@@ -277,7 +273,7 @@ class ThemeSelectorDialog(QDialog):
             parent=self,
             caption="Import QSS Theme",
             dir=str(dir),
-            filter="QSS Files (*.qss);; TOML Files(*.toml);;JSON Files (*.json);;All Files (*)",
+            filter="TOML Files(*.toml);;JSON Files (*.json);;All Files (*)",
             options=QFileDialog.Option.ReadOnly,
         )
         if not file_str:
