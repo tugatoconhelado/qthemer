@@ -9,6 +9,7 @@ from pydantic import (
     Field,
     model_validator,
 )
+from PySide6.QtGui import QColor
 
 from qthemer.tokens import ColorStr, ColorTokens
 
@@ -119,3 +120,38 @@ class Theme(BaseModel):
             )
 
         return cls.from_dict(raw)
+
+    def get_color(self, token_name: str) -> str:
+        """Return the hex color string for ``token_name`` in the active theme.
+
+        Parameters
+        ----------
+        token_name : str
+            Semantic token name (e.g. ``"surface.background"``, ``"accent.primary"``)
+            or palette color name (e.g. ``"mauve"``).
+
+        Returns
+        -------
+        str
+            Hex color string.
+        """
+        try:
+            return self.tokens.get(token_name)
+        except KeyError:
+            if token_name in self.palette:
+                return self.palette[token_name]
+            raise KeyError(f"Unknown token or palette color: {token_name!r}")
+
+    def get_qcolor(self, token_name: str) -> QColor:
+        """Return a ``QColor`` for ``token_name`` in the active theme.
+        Parameters
+        ----------
+        token_name : str
+            Semantic token name (e.g. ``"surface.background"``, ``"accent.primary"``)
+            or palette color name.
+        Returns
+        -------
+        QColor
+            Constructed ``QColor`` object.
+        """
+        return QColor(self.get_color(token_name))

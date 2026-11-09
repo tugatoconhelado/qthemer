@@ -1,0 +1,51 @@
+name = "rose_pine"
+display_name = "Rosé Pine"
+is_dark = true
+
+[palette]
+base = "#191724"
+surface = "#1f1d2e"
+overlay = "#26233a"
+muted = "#6e6a86"
+subtle = "#908caa"
+text = "#e0def4"
+love = "#eb6f92"
+gold = "#f6c177"
+rose = "#ebbcba"
+pine = "#31748f"
+foam = "#9ccfd8"
+iris = "#c4a7e7"
+highlight_med = "#403d52"
+
+[tokens.surface]
+background = "$base"
+base = "$surface"
+alt = "$overlay"
+border = "$highlight_med"
+border_focus = "$iris"
+
+[tokens.text]
+primary = "$text"
+muted = "$subtle"
+disabled = "$muted"
+
+[tokens.accent]
+primary = "$iris"
+hover = "$rose"
+text = "$base"
+selection = "$highlight_med"
+
+[tokens.status]
+trace = "$muted"
+debug = "$subtle"
+info = "$foam"
+success = "$pine"
+warning = "$gold"
+error = "$love"
+critical = "$love"
+
+[tokens.plot]
+bg = "$base"
+fg = "$text"
+grid = "$overlay"
+trace_colors = ["$iris", "$foam", "$gold", "$love", "$rose", "$pine"]

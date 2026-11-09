@@ -2,7 +2,60 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
+from pathlib import Path
+
+from qthemer.theme import Theme
 from qthemer.tokens import ColorTokens
+from qthemer.utils import parse_stylesheet
+
+
+class StyleMode(StrEnum):
+    FULL = "full"
+    MINIMAL = "minimal"
+    PALETTE = "palette"
+
+
+class StyleSheetBuilder:
+    def __init__(self, style_mode: StyleMode | str = StyleMode.FULL) -> None:
+        self.style_mode: StyleMode = StyleMode(style_mode)
+        self._qss_path: Path = (
+            Path(__file__).parent / "resources" / "qss" / "template.qss"
+        )
+        self._qss: str = self._qss_path.read_text(encoding="utf-8")
+
+    @property
+    def qss(self) -> str:
+        """Return the current QSS string to be injected into the generated stylesheet."""
+        return self._qss
+
+    @qss.setter
+    def qss(self, value: str | None) -> None:
+        """Set a custom QSS string to be injected into the generated stylesheet."""
+        if value is None:
+            self._qss: str = self._qss_path.read_text(encoding="utf-8")
+        else:
+            self._qss = value
+
+    def build(self, theme: Theme, style_mode: StyleMode | str | None = None) -> str:
+        style = StyleMode(style_mode) if style_mode is not None else self.style_mode
+        if style == StyleMode.FULL:
+            return parse_stylesheet(
+                self._qss,
+                theme=theme,
+            )
+
+        elif style == StyleMode.MINIMAL:
+            return build_stylesheet(theme.tokens)
+
+        elif style == StyleMode.PALETTE:
+            return ""
+
+        else:
+            raise ValueError(
+                f"Invalid style mode: {style!r}. "
+                "Expected one of 'full', 'minimal', or 'palette'."
+            )
 
 
 def build_stylesheet(tokens: ColorTokens) -> str:

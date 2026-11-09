@@ -49,7 +49,7 @@ class ThemedProxyStyle(QProxyStyle):
         tokens = (
             self._theme.tokens
             if self._theme is not None
-            else self._manager.current_tokens
+            else self._manager.theme.tokens
         )
 
         # Map Qt Standard Pixmaps -> (icon_name, color_hex)

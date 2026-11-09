@@ -1,0 +1,51 @@
+name = "matcha_light"
+display_name = "Matcha Mint Light"
+is_dark = false
+
+[palette]
+mint_bg = "#e8f5e9"
+mint_surface = "#ffffff"
+mint_alt = "#c8e6c9"
+mint_border = "#81c784"
+forest_text = "#1b5e20"
+sage_muted = "#4c8c4a"
+sage_disabled = "#9e9e9e"
+emerald = "#00897b"
+emerald_hover = "#00695c"
+coral = "#d81b60"
+amber = "#ef6c00"
+cobalt = "#0277bd"
+selection_mint = "#b2dfdb"
+
+[tokens.surface]
+background = "$mint_bg"
+base = "$mint_surface"
+alt = "$mint_alt"
+border = "$mint_border"
+border_focus = "$emerald"
+
+[tokens.text]
+primary = "$forest_text"
+muted = "$sage_muted"
+disabled = "$sage_disabled"
+
+[tokens.accent]
+primary = "$emerald"
+hover = "$emerald_hover"
+text = "#ffffff"
+selection = "$selection_mint"
+
+[tokens.status]
+trace = "$sage_disabled"
+debug = "$sage_muted"
+info = "$cobalt"
+success = "$emerald"
+warning = "$amber"
+error = "$coral"
+critical = "#b71c1c"
+
+[tokens.plot]
+bg = "$mint_surface"
+fg = "$forest_text"
+grid = "$mint_alt"
+trace_colors = ["$emerald", "$coral", "$cobalt", "$amber", "#8e24aa", "#2e7d32"]

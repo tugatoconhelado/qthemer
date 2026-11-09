@@ -99,7 +99,7 @@ class WorkbenchDemoWindow(QMainWindow, Ui_MainWindow):
         toolbar = QToolBar("Main Toolbar", self)
         self.addToolBar(Qt.ToolBarArea.TopToolBarArea, toolbar)
 
-        run_act = toolbar.addAction(
+        toolbar.addAction(
             self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay),
             "Start Scan",
         )
@@ -187,17 +187,11 @@ class WorkbenchDemoWindow(QMainWindow, Ui_MainWindow):
 
 def main() -> None:
     app = QApplication(sys.argv)
-    app.setStyle("Fusion")
 
-    manager = ThemeManager()
-    qss_file = (
-        Path(__file__).parent / "src" / "qthemer" / "themes" / "qss" / "template.qss"
-    )
+    manager = ThemeManager(style_mode="palette")
 
     window = WorkbenchDemoWindow(manager)
     window.show()
-
-    manager.apply_stylesheet(qss_file.read_text(encoding="utf-8"))
 
     sys.exit(app.exec())
 

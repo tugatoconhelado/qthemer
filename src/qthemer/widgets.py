@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from qthemer.demo import ThemeDemo
 from qthemer.manager import ThemeManager
+from qthemer.stylesheet import StyleMode
 
 
 def create_toggle_action(
@@ -134,7 +136,10 @@ class ThemeSelectorDialog(QDialog):
             apply_btn.clicked.connect(self.apply_selected_theme)
         self._manager.theme_changed.connect(self._sync_from_manager)
 
-        self.import_qss_button.clicked.connect(self._on_import_qss)
+        self.import_button.clicked.connect(self._on_import_clicked)
+        self._style_combo.currentIndexChanged.connect(
+            self._on_style_combo_index_changed
+        )
 
     @property
     def selected_theme_name(self) -> str | None:
@@ -171,22 +176,22 @@ class ThemeSelectorDialog(QDialog):
 
         self.top_layout.addLayout(self.select_theme_layout, 1)
 
-        # -- Top dialog side: Theme import --
-        self.import_theme_layout = QHBoxLayout()
+        self.select_style_layout = QHBoxLayout()
+        self.select_style_label = QLabel(self)
+        self.select_style_label.setText("Select style:")
+        self.select_style_layout.addWidget(self.select_style_label, 1)
 
-        self.import_theme_label = QLabel(self)
-        self.import_theme_label.setText("Import theme")
-        self.import_theme_layout.addWidget(self.import_theme_label, 1)
+        self._style_combo = QComboBox(self)
+        self._style_combo.addItems([mode.value for mode in StyleMode])
+        self._style_combo.setCurrentText(self._manager.style_mode.value)
+        self.select_style_layout.addWidget(self._style_combo, 2)
 
-        self.import_theme_button = QPushButton()
-        self.import_theme_button.setText("Import Theme")
-        self.import_theme_layout.addWidget(self.import_theme_button, 1)
+        self.import_button = QPushButton()
+        self.import_button.setText("Import")
+        self.select_style_layout.addWidget(self.import_button, 1)
 
-        self.import_qss_button = QPushButton()
-        self.import_qss_button.setText("Import QSS")
-        self.import_theme_layout.addWidget(self.import_qss_button, 1)
+        self.top_layout.addLayout(self.select_style_layout, 1)
 
-        self.top_layout.addLayout(self.import_theme_layout, 1)
         self.main_layout.addLayout(self.top_layout, 2)
 
         self.preview_layout = QVBoxLayout()
@@ -219,51 +224,84 @@ class ThemeSelectorDialog(QDialog):
 
     def preview_selected_theme(self) -> None:
         """Apply the currently selected combo box theme to ``self.preview`` only."""
+        selected_mode = self._style_combo.currentText()
         theme_name = self.selected_theme_name
         if theme_name is not None:
-            self._manager.apply_theme_to_widget(self.preview, theme_name)
+            self._manager.apply_theme_to_widget(
+                self.preview, theme_name, style_mode=selected_mode
+            )
             theme = self._manager.get_theme(theme_name)
             self.preview.update_status_colors(theme.tokens)
 
     def apply_selected_theme(self) -> None:
         """Commit the currently selected theme globally to ``ThemeManager``."""
         theme_name = self.selected_theme_name
+        selected_mode = self._style_combo.currentText()
+
+        # Apply state without triggering apply_theme in the manager
+        style_changed = self._manager.set_style_mode(selected_mode, apply=False)
+
         if theme_name is not None:
-            self._manager.set_theme(theme_name)
+            # Force apply if style_changed is True
+            self._manager.set_theme(theme_name, force=style_changed)
 
     def refresh_themes(self) -> None:
         """Rebuild the combo box items from the manager's registered themes."""
         with QSignalBlocker(self._theme_combo):
             self._theme_combo.clear()
-            for name, theme in self._manager.available_themes().items():
-                self._theme_combo.addItem(theme.display_name, userData=name)
-            self._sync_from_manager(self._manager.current_theme_name)
+            for theme_name in self._manager.available_themes:
+                theme = self._manager.get_theme(theme_name)
+                self._theme_combo.addItem(theme.display_name, userData=theme_name)
+            self._sync_from_manager(self._manager.theme.name)
 
     # =========================================================================
     # Internal
     # =========================================================================
 
     @Slot()
-    def _on_import_qss(self):
-        """Handle the import of a QSS file and add it as a new theme."""
+    def _on_import_clicked(self):
+        """
+        Handle the import of a `.qss` or `.toml` file and add it as a new theme.
+
+        Detects the file extension and uses the appropriate method to load the
+        theme or qss.
+        """
         file_path, _ = self._open_file_dialog()
         if file_path is None:
             return
 
-        qss_content = file_path.read_text(encoding="utf-8")
-        self._manager.apply_stylesheet(qss_content)
+        if file_path.suffix.lower() == ".qss":
+            qss_content = file_path.read_text(encoding="utf-8")
+            self._manager.set_stylesheet(qss_content)
+
+        elif file_path.suffix.lower() == ".toml" or file_path.suffix.lower() == ".json":
+            theme = self._manager.register_theme(file_path)
+            self.refresh_themes()
+            self._sync_from_manager(theme.name)
+
+        else:
+            QMessageBox.warning(
+                self,
+                "Unsupported File Type",
+                f"The selected file type '{file_path.suffix}' is not supported.",
+            )
+            return
+
         self.preview_selected_theme()
 
-    def _open_file_dialog(self, extension: str = "") -> tuple[Path | None, str]:
+    def _open_file_dialog(
+        self, extension: str = "", dir: Path | None = None
+    ) -> tuple[Path | None, str]:
         """Open a file dialog to select a file."""
 
-        dir = Path(__file__).parent / "themes" / "qss"
+        if dir is None:
+            dir = Path(__file__).parent / "resources" / "themes"
 
         file_str, selected_filter = QFileDialog.getOpenFileName(
             parent=self,
             caption="Import QSS Theme",
             dir=str(dir),
-            filter="QSS Files (*.qss);;All Files (*)",
+            filter="QSS Files (*.qss);; TOML Files(*.toml);;JSON Files (*.json);;All Files (*)",
             options=QFileDialog.Option.ReadOnly,
         )
         if not file_str:
@@ -276,6 +314,11 @@ class ThemeSelectorDialog(QDialog):
         if index >= 0 and index != self._theme_combo.currentIndex():
             with QSignalBlocker(self._theme_combo):
                 self._theme_combo.setCurrentIndex(index)
+
+        style_index = self._style_combo.findText(self._manager.style_mode.value)
+        if style_index >= 0 and style_index != self._style_combo.currentIndex():
+            with QSignalBlocker(self._style_combo):
+                self._style_combo.setCurrentIndex(style_index)
         self.preview_selected_theme()
 
     def _on_theme_combo_index_changed(self, index: int) -> None:
@@ -288,3 +331,9 @@ class ThemeSelectorDialog(QDialog):
         """Apply the selected theme globally and accept the dialog."""
         self.apply_selected_theme()
         self.accept()
+
+    def _on_style_combo_index_changed(self, index: int) -> None:
+        """Update the preview when the user changes the style combo box."""
+        if index < 0:
+            return
+        self.preview_selected_theme()

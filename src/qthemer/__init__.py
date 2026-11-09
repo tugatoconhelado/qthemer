@@ -16,5 +16,4 @@ __all__ = [
     "ThemeManager",
     "create_dialog_action",
     "create_toggle_action",
-    "detect_system_dark_mode",
 ]

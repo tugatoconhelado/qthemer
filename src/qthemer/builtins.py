@@ -9,7 +9,7 @@ from PySide6.QtGui import QGuiApplication
 
 from qthemer.theme import Theme
 
-THEMES_DIR = Path(__file__).resolve().parent / "themes"
+THEMES_DIR = Path(__file__).resolve().parent / "resources" / "themes"
 DEFAULT_DARK_THEME = "catppuccin_mocha"
 DEFAULT_LIGHT_THEME = "catppuccin_latte"
 
@@ -40,7 +40,7 @@ def detect_system_dark_mode(default: bool = True) -> bool:
 
 
 def get_builtin_themes() -> dict[str, Theme]:
-    """Return a fresh mapping of all bundled ``.toml`` themes plus ``"system"``."""
+    """Return a fresh mapping of all bundled ``.toml`` themes."""
     themes: dict[str, Theme] = {}
 
     if THEMES_DIR.is_dir():
