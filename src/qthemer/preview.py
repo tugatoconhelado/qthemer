@@ -57,12 +57,12 @@ class _TabMixin:
         return gb
 
 
-class ThemeDemo(QWidget, _TabMixin):
+class ThemePreviewWidget(QWidget, _TabMixin):
     """A demonstration window for the available themes."""
 
     def __init__(self, parent=None, *args, **kwargs):
         super().__init__(*args, parent=parent, **kwargs)
-        self.setWindowTitle("Quest Modern Theme Demo")
+        self.setWindowTitle("Theme Preview")
         self.resize(660, 540)
         self._status_items: list[tuple[QStandardItem | QListWidgetItem, str]] = []
 

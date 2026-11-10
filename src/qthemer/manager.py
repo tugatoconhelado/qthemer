@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from PySide6.QtCore import QEvent, QObject, QSettings, Qt, Signal, Slot
-from PySide6.QtGui import QGuiApplication, QPalette
+from PySide6.QtGui import QAction, QGuiApplication, QPalette
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QAbstractItemView,
     QApplication,
+    QStyle,
     QTreeView,
     QWidget,
 )
@@ -55,10 +58,12 @@ class ThemeManager(QObject):
         self._settings = QSettings() if settings is None else settings
         self._settings_key = settings_key
         self._auto_save = auto_save
-        self._proxy_style: ThemedProxyStyle | None = None
-        if style_mode == StyleMode.FULL:
-            self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
-            app.setStyle(self._proxy_style)
+        self._repolishing: bool = False
+        self._bound_icons: weakref.WeakKeyDictionary[
+            QAction | QAbstractButton, QStyle.StandardPixmap
+        ] = weakref.WeakKeyDictionary()
+        self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
+        app.setStyle(self._proxy_style)
 
         self._applied_stylesheet: str = ""
 
@@ -322,9 +327,7 @@ class ThemeManager(QObject):
 
         self._theme = target_theme
 
-        if self._proxy_style is None:
-            self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
-            target_app.setStyle(self._proxy_style)
+        self._refresh_bound_icons()
 
         target_app.setPalette(palette)
         target_app.setStyleSheet(stylesheet)
@@ -482,8 +485,26 @@ class ThemeManager(QObject):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Automatically recalculate QTreeView row heights when first shown."""
+
+        if (
+            event.type() == QEvent.Type.DynamicPropertyChange
+            and isinstance(watched, QWidget)
+            and not self._repolishing
+        ):
+            prop_name = bytes(event.propertyName())
+
+            # Ignore internal qthemer state properties to avoid re-triggering
+            if not prop_name.startswith(b"_qthemer_"):
+                self._repolishing = True
+                try:
+                    watched.style().unpolish(watched)
+                    watched.style().polish(watched)
+                finally:
+                    self._repolishing = False
+
         if event.type() == QEvent.Type.Show and isinstance(watched, QTreeView):
             watched.doItemsLayout()
+
         return super().eventFilter(watched, event)
 
     @staticmethod
@@ -510,3 +531,28 @@ class ThemeManager(QObject):
         if scheme == Qt.ColorScheme.Light:
             return False
         return default
+
+    def bind_icon(
+        self,
+        target: QAction | QAbstractButton,
+        icon: QStyle.StandardPixmap,
+    ) -> None:
+        """Bind a standard Qt pixmap icon to a target, updating automatically on theme changes.
+        Uses weak references so closing or deleting the widget cleanly unregisters it
+        without memory leaks or dangling signals.
+        """
+        self._bound_icons[target] = icon
+        target.setIcon(self._proxy_style.standardIcon(icon))
+
+    def unbind_icon(self, target: QAction | QAbstractButton) -> None:
+        """Unbind a previously registered icon target."""
+        self._bound_icons.pop(target, None)
+
+    def _refresh_bound_icons(self) -> None:
+        """Re-render all active bound icons with the newly applied theme."""
+        for target, pixmap in list(self._bound_icons.items()):
+            try:
+                target.setIcon(self._proxy_style.standardIcon(pixmap))
+            except RuntimeError:
+                # Underlying C++ object was deleted by Qt
+                self._bound_icons.pop(target, None)

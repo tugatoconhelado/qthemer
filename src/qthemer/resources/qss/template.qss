@@ -427,6 +427,16 @@
         border: 1px solid ${surface_border};
     }
 
+    QAbstractSpinBox QLineEdit,
+    QComboBox QLineEdit {
+        background-color: transparent;
+        border: none;
+        border-radius: 0px;
+        padding: 0px;
+        margin: 0px;
+        min-height: 0px;
+    }
+
 /* -----QKeySequenceEdit----- */
 
     QKeySequenceEdit {

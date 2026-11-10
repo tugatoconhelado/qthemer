@@ -134,13 +134,12 @@ def test_create_dialog_action_cleans_up_dialog(
 
 
 def test_demo_context_menu_cleans_up_qmenu(qtbot: QtBot) -> None:
-    """Opening and closing context menu in ThemeDemo should not leak QMenu instances."""
+    """Opening and closing context menu in ThemePreviewWidget should not leak QMenu instances."""
     from PySide6.QtCore import QPoint, QTimer
     from PySide6.QtWidgets import QMenu
+    from qthemer.demo import ThemePreviewWidget
 
-    from qthemer.demo import ThemeDemo
-
-    demo = ThemeDemo()
+    demo = ThemePreviewWidget()
     qtbot.addWidget(demo)
 
     def close_active_menu() -> None:

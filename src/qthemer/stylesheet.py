@@ -142,7 +142,7 @@ class StyleSheetBuilder:
             )
 
         elif self.style_mode == StyleMode.MINIMAL:
-            return build_stylesheet(theme.tokens)
+            return build_minimal_stylesheet(theme.tokens)
 
         elif self.style_mode == StyleMode.PALETTE:
             return ""
@@ -154,7 +154,7 @@ class StyleSheetBuilder:
             )
 
 
-def build_stylesheet(tokens: ColorTokens) -> str:
+def build_minimal_stylesheet(tokens: ColorTokens) -> str:
     """Generate a targeted QSS string from semantic ``ColorTokens``.
 
     Designed to complement Qt's ``Fusion`` style and ``QPalette`` by styling

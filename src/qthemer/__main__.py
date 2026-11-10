@@ -28,6 +28,7 @@ class DemoMainWindow(QMainWindow, Ui_MainWindow):
 
     def __init__(self, manager: ThemeManager) -> None:
         super().__init__()
+
         self.manager = manager
 
         self.setupUi(self)
@@ -101,7 +102,7 @@ class DemoMainWindow(QMainWindow, Ui_MainWindow):
         toolbar = QToolBar("Main Toolbar", self)
         self.addToolBar(Qt.ToolBarArea.TopToolBarArea, toolbar)
 
-        toolbar.addAction(
+        play_act = toolbar.addAction(
             self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay),
             "Start Scan",
         )
@@ -109,6 +110,10 @@ class DemoMainWindow(QMainWindow, Ui_MainWindow):
             self.style().standardIcon(QStyle.StandardPixmap.SP_MediaStop),
             "Stop",
         )
+
+        self.manager.bind_icon(stop_act, QStyle.StandardPixmap.SP_MediaStop)
+        self.manager.bind_icon(play_act, QStyle.StandardPixmap.SP_MediaPlay)
+
         stop_act.setEnabled(False)
         toolbar.addSeparator()
         toolbar.addAction(toggle_action)
@@ -185,7 +190,7 @@ def main() -> None:
 
     manager = ThemeManager(style_mode=StyleMode.FULL, apply_on_init=False)
     manager.restore_state()
-    window = DemoMainWindow(manager)
+    window = DemoMainWindow(manager=manager)
     window.show()
 
     sys.exit(app.exec())

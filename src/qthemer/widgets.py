@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QSignalBlocker, Qt, Slot
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtGui import QAction, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -19,8 +19,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from qthemer.demo import ThemeDemo
+from qthemer.icons import get_colored_icon_path
 from qthemer.manager import ThemeManager
+from qthemer.preview import ThemePreviewWidget
 
 
 def create_toggle_action(
@@ -30,28 +31,24 @@ def create_toggle_action(
     text: str = "Toggle Dark/Light Theme",
     shortcut: str | QKeySequence | None = "Ctrl+Shift+T",
 ) -> QAction:
-    """Create a ``QAction`` that toggles between dark and light themes.
-
-    Parameters
-    ----------
-    manager : ThemeManager
-        The ``ThemeManager`` instance to control.
-    parent : QObject | None, optional
-        Parent object for the action, by default ``None``.
-    text : str, optional
-        Action label text, by default ``"Toggle Dark/Light Theme"``.
-    shortcut : str | QKeySequence | None, optional
-        Keyboard shortcut for the action, by default ``"Ctrl+Shift+T"``.
-        Pass ``None`` to disable the shortcut.
-
-    Returns
-    -------
-    QAction
-        Configured action connected to ``manager.toggle_dark_light()``.
-    """
     action = QAction(text, parent)
     if shortcut is not None:
         action.setShortcut(QKeySequence(shortcut))
+
+    def _sync_icon(_theme_name: str | None = None) -> None:
+        is_dark = manager.theme.is_dark
+        icon_name = "sun" if is_dark else "moon"
+        hex_color = manager.theme.tokens.text.primary
+        icon_path = get_colored_icon_path(icon_name, hex_color)
+        action.setIcon(QIcon(icon_path))
+
+    # Initial icon setup
+    _sync_icon()
+
+    # Keep in sync on theme changes
+    manager.theme_changed.connect(_sync_icon)
+    # Disconnect cleanly when the action is destroyed
+    action.destroyed.connect(lambda: manager.theme_changed.disconnect(_sync_icon))
     action.triggered.connect(manager.toggle_dark_light)
     return action
 
@@ -100,7 +97,7 @@ class ThemeSelectorDialog(QDialog):
     """Interactive dialog for previewing, importing, and applying themes.
 
     Selecting a theme in the combo box previews it strictly inside the
-    embedded ``ThemeDemo`` widget. Clicking **Apply** or **OK** commits
+    embedded ``ThemePreviewWidget`` widget. Clicking **Apply** or **OK** commits
     the selected theme globally via ``ThemeManager.set_theme()``.
 
     Parameters
@@ -130,7 +127,7 @@ class ThemeSelectorDialog(QDialog):
             self._on_theme_combo_index_changed
         )
 
-        apply_btn = self.buttonBox.button(QDialogButtonBox.StandardButton.Apply)
+        apply_btn = self._button_box.button(QDialogButtonBox.StandardButton.Apply)
         if apply_btn is not None:
             apply_btn.clicked.connect(self._apply_selected_theme)
         self._manager.theme_changed.connect(self._sync_from_manager)
@@ -153,66 +150,66 @@ class ThemeSelectorDialog(QDialog):
         self.resize(497, 594)
         self.setWindowTitle("Select a theme")
 
-        self.main_layout = QVBoxLayout()
-        self.top_layout = QVBoxLayout()
+        main_layout = QVBoxLayout()
+        top_layout = QVBoxLayout()
 
         # -- Top dialog side: Theme selector --
-        self.select_theme_layout = QHBoxLayout()
+        self._select_theme_layout = QHBoxLayout()
 
         self.select_theme_label = QLabel(self)
         self.select_theme_label.setText("Select theme:")
-        self.select_theme_layout.addWidget(self.select_theme_label, 1)
+        self._select_theme_layout.addWidget(self.select_theme_label, 1)
 
         self._theme_combo = QComboBox(self)
-        self.select_theme_layout.addWidget(self._theme_combo, 2)
+        self._select_theme_layout.addWidget(self._theme_combo, 2)
 
         self._refresh_btn = QPushButton(self)
         self._refresh_btn.setText("Refresh")
-        self.select_theme_layout.addWidget(self._refresh_btn, 1)
+        self._select_theme_layout.addWidget(self._refresh_btn, 1)
 
-        self.top_layout.addLayout(self.select_theme_layout, 1)
+        top_layout.addLayout(self._select_theme_layout, 1)
 
         self._import_btn = QPushButton()
         self._import_btn.setText("Import")
-        self.select_theme_layout.addWidget(self._import_btn, 1)
+        self._select_theme_layout.addWidget(self._import_btn, 1)
 
-        self.main_layout.addLayout(self.top_layout, 2)
+        main_layout.addLayout(top_layout, 2)
 
-        self.preview_layout = QVBoxLayout()
+        self._preview_layout = QVBoxLayout()
 
-        self.main_layout.addLayout(self.preview_layout, 9)
+        main_layout.addLayout(self._preview_layout, 9)
 
-        self.buttonBox = QDialogButtonBox(self)
-        self.buttonBox.setOrientation(Qt.Orientation.Horizontal)
-        self.buttonBox.setStandardButtons(
+        self._button_box = QDialogButtonBox(self)
+        self._button_box.setOrientation(Qt.Orientation.Horizontal)
+        self._button_box.setStandardButtons(
             QDialogButtonBox.StandardButton.Apply
             | QDialogButtonBox.StandardButton.Cancel
             | QDialogButtonBox.StandardButton.Ok
         )
 
-        self.main_layout.addWidget(self.buttonBox, 1)
+        main_layout.addWidget(self._button_box, 1)
 
-        self.setLayout(self.main_layout)
+        self.setLayout(main_layout)
 
-        self.buttonBox.accepted.connect(self._on_accepted)
-        self.buttonBox.rejected.connect(self.reject)
+        self._button_box.accepted.connect(self._on_accepted)
+        self._button_box.rejected.connect(self.reject)
 
     def _init_preview(self):
         """Initialize the preview area with a default theme."""
-        self.preview = ThemeDemo(self)
-        self.preview_layout.addWidget(self.preview)
+        self._preview = ThemePreviewWidget(self)
+        self._preview_layout.addWidget(self._preview)
 
     # =========================================================================
     # Theme implementation
     # =========================================================================
 
     def _preview_selected_theme(self) -> None:
-        """Apply the currently selected combo box theme to ``self.preview`` only."""
+        """Apply the currently selected combo box theme to ``self._preview`` only."""
         theme_name = self.selected_theme_name
         if theme_name is not None:
-            self._manager.apply_theme_to_widget(self.preview, theme_name)
+            self._manager.apply_theme_to_widget(self._preview, theme_name)
             theme = self._manager.get_theme(theme_name)
-            self.preview.update_status_colors(theme)
+            self._preview.update_status_colors(theme)
 
     def _apply_selected_theme(self) -> None:
         """Commit the currently selected theme globally to ``ThemeManager``."""
@@ -237,7 +234,7 @@ class ThemeSelectorDialog(QDialog):
     @Slot()
     def _on_import_clicked(self):
         """
-        Handle the import of a `.qss` or `.toml` file and add it as a new theme.
+        Handle the import of a `.toml` or `.json` file and add it as a new theme.
 
         Detects the file extension and uses the appropriate method to load the
         theme or qss.
@@ -260,17 +257,17 @@ class ThemeSelectorDialog(QDialog):
             return
 
     def _open_file_dialog(
-        self, extension: str = "", dir: Path | None = None
+        self, directory: Path | None = None
     ) -> tuple[Path | None, str]:
         """Open a file dialog to select a file."""
 
-        if dir is None:
-            dir = Path(__file__).parent / "resources" / "themes"
+        if directory is None:
+            directory = Path(__file__).parent / "resources" / "themes"
 
         file_str, selected_filter = QFileDialog.getOpenFileName(
             parent=self,
             caption="Import Theme",
-            dir=str(dir),
+            dir=str(directory),
             filter="TOML Files(*.toml);;JSON Files (*.json);;All Files (*)",
             options=QFileDialog.Option.ReadOnly,
         )
