@@ -75,19 +75,29 @@ def create_toggle_action(
         action.setShortcut(QKeySequence(shortcut))
 
     def _sync_icon(_theme_name: str | None = None) -> None:
-        is_dark = manager.theme.is_dark
-        icon_name = "sun" if is_dark else "moon"
-        hex_color = manager.theme.tokens.text.primary
-        icon_path = get_colored_icon_path(icon_name, hex_color)
-        action.setIcon(QIcon(icon_path))
+        try:
+            is_dark = manager.theme.is_dark
+            icon_name = "sun" if is_dark else "moon"
+            hex_color = manager.theme.tokens.text.primary
+            icon_path = get_colored_icon_path(icon_name, hex_color)
+            action.setIcon(QIcon(icon_path))
+        except RuntimeError:
+            pass  # Action or manager has already been deleted
 
     # Initial icon setup
     _sync_icon()
 
     # Keep in sync on theme changes
     manager.theme_changed.connect(_sync_icon)
-    # Disconnect cleanly when the action is destroyed
-    action.destroyed.connect(lambda: manager.theme_changed.disconnect(_sync_icon))
+
+    # Disconnect cleanly when the action is destroyed (ignore if manager is already dead)
+    def _cleanup(_obj=None) -> None:
+        try:
+            manager.theme_changed.disconnect(_sync_icon)
+        except (RuntimeError, TypeError):
+            pass
+
+    action.destroyed.connect(_cleanup)
     action.triggered.connect(manager.toggle_dark_light)
     return action
 
