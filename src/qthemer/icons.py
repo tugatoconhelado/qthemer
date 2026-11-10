@@ -1,3 +1,10 @@
+"""SVG icon recoloring and standard Qt pixmap mapping.
+
+Provides utilities to generate and cache recolored SVG icons at runtime by
+substituting SVG fill colors, alongside a mapping between Qt standard pixmaps
+and themed SVG templates.
+"""
+
 from __future__ import annotations
 
 import tempfile
@@ -11,7 +18,47 @@ _ICONS_CACHE_DIR = Path(tempfile.gettempdir()) / "qthemer_icons"
 
 
 def get_colored_icon_path(icon_name: str, hex_color: str) -> str:
-    """Return a cached POSIX file path for ``icon_name`` colored with ``hex_color``."""
+    """Generate or retrieve a cached SVG icon recolored with the specified color.
+
+    Replaces occurrences of ``"currentColor"`` in the SVG template file with
+    the provided RGB hex value, injects an SVG opacity attribute if alpha
+    transparency is present, and caches the result on disk in a temporary directory.
+
+    Parameters
+    ----------
+    icon_name : str
+        Name of the base SVG icon template (without the ``.svg`` extension)
+        located in the library's ``resources/icons`` directory.
+    hex_color : str
+        Hex color string (e.g., ``"#cdd6f4"``, ``"#ff0000"``, or an ARGB string)
+        to apply to the icon strokes/fills.
+
+    Returns
+    -------
+    str
+        Absolute POSIX file path to the recolored SVG file in the temporary
+        cache directory.
+
+    Raises
+    ------
+    FileNotFoundError
+        If no SVG template matching ``<icon_name>.svg`` exists in the source
+        icons directory.
+
+    Notes
+    -----
+    The generated icon is cached in a per-user temporary directory
+    (``<tempdir>/qthemer_icons/``) using a cache key of the form
+    ``<icon_name>_<hex_key>.svg``. Repeated calls with identical icon names
+    and colors return the cached path immediately without re-reading or
+    re-writing to disk.
+
+    Examples
+    --------
+    >>> path = get_colored_icon_path("sun", "#f9e2af")
+    >>> path.endswith("sun_f9e2af.svg")
+    True
+    """
     _ICONS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     qcolor = QColor(hex_color)
     rgb_hex = qcolor.name(QColor.NameFormat.HexRgb)  # Always lowercase '#rrggbb'

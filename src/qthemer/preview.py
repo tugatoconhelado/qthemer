@@ -1,4 +1,9 @@
-"""Demo application for theming system."""
+"""Demonstration and preview widget for qthemer themes.
+
+Provides ``ThemePreviewWidget``, an interactive tabbed gallery showcasing common
+Qt widgets (inputs, buttons, selection controls, table/tree/list views, splitters,
+labels, and disabled states) used inside ``ThemeSelectorDialog`` and standalone demos.
+"""
 
 from pathlib import Path
 
@@ -42,23 +47,54 @@ from qthemer.theme import Theme
 
 
 class _TabMixin:
-    """Mini-mixin with common helpers for demo tabs."""
+    """Mixin providing common UI factory helpers for gallery preview tabs."""
 
     @staticmethod
     def _heading(text: str) -> QLabel:
+        """Create a styled heading label using the ``variant="heading"`` property."""
         lbl = QLabel(text)
         lbl.setProperty("variant", "heading")
         return lbl
 
     @staticmethod
     def _group(title: str, layout) -> QGroupBox:
+        """Create a styled ``QGroupBox`` with the given title and layout."""
         gb = QGroupBox(title)
         gb.setLayout(layout)
         return gb
 
 
 class ThemePreviewWidget(QWidget, _TabMixin):
-    """A demonstration window for the available themes."""
+    """Interactive tabbed widget demonstrating theme styling across standard Qt widgets.
+
+    Displays multiple categories of controls in tabbed pages:
+    - **Inputs**: Line edits, text areas, password inputs, spinners, comboboxes.
+    - **Buttons**: Push buttons, tool buttons, accent variants, toolbars.
+    - **Selection**: Checkboxes, radio buttons, sliders, progress bars.
+    - **Views**: Tables, trees, lists, and status indicator item colors.
+    - **Structure**: Group boxes, frames, splitters, tab panes.
+    - **Labels**: Heading, muted, and status text styling.
+    - **Disabled**: Gallery of inactive/disabled widgets.
+
+    Parameters
+    ----------
+    parent : PySide6.QtWidgets.QWidget or None, default=None
+        Parent widget.
+    *args : Any
+        Additional positional arguments passed to ``QWidget.__init__``.
+    **kwargs : Any
+        Additional keyword arguments passed to ``QWidget.__init__``.
+
+    Attributes
+    ----------
+    _status_items : list[tuple[QStandardItem | QListWidgetItem, str]]
+        Tracked items whose foreground brush is updated via ``update_status_colors()``.
+
+    Examples
+    --------
+    >>> preview = ThemePreviewWidget()
+    >>> manager.apply_theme_to_widget(preview, "catppuccin_mocha")
+    """
 
     def __init__(self, parent=None, *args, **kwargs):
         super().__init__(*args, parent=parent, **kwargs)
@@ -663,7 +699,13 @@ class ThemePreviewWidget(QWidget, _TabMixin):
     # ================================================================
 
     def update_status_colors(self, theme: Theme) -> None:
-        """Update foreground colors of all status items from ``tokens.status``."""
+        """Update foreground colors of all tracked status items from ``tokens.status``.
+
+        Parameters
+        ----------
+        theme : Theme
+            Active theme providing updated status colors.
+        """
         for item, token_key in self._status_items:
             color = theme.get_qcolor(token_key)
             item.setForeground(QBrush(color))

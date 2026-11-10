@@ -1,4 +1,9 @@
-"""Ready-to-use PySide6 UI controls for selecting and toggling themes."""
+"""Ready-to-use PySide6 UI controls for selecting and toggling themes.
+
+Provides drop-in actions and a complete modal theme selection dialog featuring
+a live isolated widget preview, theme import capabilities, and global application
+triggers.
+"""
 
 from __future__ import annotations
 
@@ -31,6 +36,40 @@ def create_toggle_action(
     text: str = "Toggle Dark/Light Theme",
     shortcut: str | QKeySequence | None = "Ctrl+Shift+T",
 ) -> QAction:
+    """Create a ``QAction`` configured to toggle between dark and light themes.
+
+    The action's icon automatically synchronizes with the active theme's state,
+    displaying a sun icon when the current theme is dark (indicating clicking
+    will switch to light) and a moon icon when the current theme is light.
+
+    Parameters
+    ----------
+    manager : ThemeManager
+        The ``ThemeManager`` instance whose theme will be toggled.
+    parent : PySide6.QtCore.QObject or None, default=None
+        Parent ``QObject`` ownership for the created action.
+    text : str, default="Toggle Dark/Light Theme"
+        Label text for the action in menus or toolbars.
+    shortcut : str or PySide6.QtGui.QKeySequence or None, default="Ctrl+Shift+T"
+        Keyboard shortcut triggering the toggle action, or ``None`` to disable
+        shortcuts.
+
+    Returns
+    -------
+    PySide6.QtGui.QAction
+        Configured action connected to ``ThemeManager.toggle_dark_light()``.
+
+    Notes
+    -----
+    The action listens to ``manager.theme_changed`` to keep its vector icon
+    synchronized with theme changes made anywhere in the application. When the
+    action is deleted or destroyed, the signal listener is cleanly disconnected.
+
+    Examples
+    --------
+    >>> action = create_toggle_action(manager, parent=window)
+    >>> menu.addAction(action)
+    """
     action = QAction(text, parent)
     if shortcut is not None:
         action.setShortcut(QKeySequence(shortcut))
@@ -62,21 +101,29 @@ def create_dialog_action(
 ) -> QAction:
     """Create a ``QAction`` that opens the ``ThemeSelectorDialog``.
 
+    When triggered, instantiates and presents a modal ``ThemeSelectorDialog``
+    centered on ``parent``, and automatically disposes of it when closed.
+
     Parameters
     ----------
     manager : ThemeManager
         The ``ThemeManager`` instance to pass to the dialog.
-    parent : QWidget | None, optional
-        Parent widget for the action and dialog, by default ``None``.
-    text : str, optional
-        Action label text, by default ``"Select Theme..."``.
-    shortcut : str | QKeySequence | None, optional
-        Optional keyboard shortcut, by default ``None``.
+    parent : PySide6.QtWidgets.QWidget or None, default=None
+        Parent widget for the action and modal dialog.
+    text : str, default="Select Theme..."
+        Action label text for menus and toolbars.
+    shortcut : str or PySide6.QtGui.QKeySequence or None, default=None
+        Optional keyboard shortcut sequence.
 
     Returns
     -------
-    QAction
+    PySide6.QtGui.QAction
         Configured action that launches ``ThemeSelectorDialog`` when triggered.
+
+    Examples
+    --------
+    >>> action = create_dialog_action(manager, parent=window)
+    >>> view_menu.addAction(action)
     """
     action = QAction(text, parent)
     if shortcut is not None:
@@ -94,18 +141,35 @@ def create_dialog_action(
 
 
 class ThemeSelectorDialog(QDialog):
-    """Interactive dialog for previewing, importing, and applying themes.
+    """Interactive modal dialog for previewing, importing, and applying themes.
 
-    Selecting a theme in the combo box previews it strictly inside the
-    embedded ``ThemePreviewWidget`` widget. Clicking **Apply** or **OK** commits
-    the selected theme globally via ``ThemeManager.set_theme()``.
+    Selecting a theme in the dropdown combobox updates the embedded
+    ``ThemePreviewWidget`` locally without affecting the global application
+    appearance. Clicking **Apply** or **OK** commits the selected theme
+    globally via ``ThemeManager.set_theme()``. An **Import** button allows
+    loading external ``.toml`` or ``.json`` theme files dynamically.
 
     Parameters
     ----------
-    parent : QWidget | None, optional
-        Parent widget, by default ``None``.
+    parent : PySide6.QtWidgets.QWidget or None, default=None
+        Parent widget hosting the dialog.
     manager : ThemeManager
-        ``ThemeManager`` instance to control.
+        Active ``ThemeManager`` instance controlling themes.
+
+    Attributes
+    ----------
+    selected_theme_name : str or None
+        Theme identifier currently selected in the combo box.
+
+    Raises
+    ------
+    ValueError
+        If ``manager`` is ``None``.
+
+    Examples
+    --------
+    >>> dialog = ThemeSelectorDialog(parent=window, manager=manager)
+    >>> dialog.exec()
     """
 
     def __init__(self, parent=None, manager: ThemeManager | None = None):
@@ -136,7 +200,7 @@ class ThemeSelectorDialog(QDialog):
 
     @property
     def selected_theme_name(self) -> str | None:
-        """Return the theme identifier currently selected in the combo box."""
+        """str or None : The theme identifier currently selected in the combo box."""
         data = self._theme_combo.currentData()
         return data if isinstance(data, str) else None
 
@@ -144,8 +208,8 @@ class ThemeSelectorDialog(QDialog):
     # Ui definition
     # =========================================================================
 
-    def _init_ui(self):
-        """Initialize GUI components."""
+    def _init_ui(self) -> None:
+        """Initialize GUI layout, combobox, import button, and button box."""
         self.setObjectName("ThemeSelectorDialog")
         self.resize(497, 594)
         self.setWindowTitle("Select a theme")
@@ -194,8 +258,8 @@ class ThemeSelectorDialog(QDialog):
         self._button_box.accepted.connect(self._on_accepted)
         self._button_box.rejected.connect(self.reject)
 
-    def _init_preview(self):
-        """Initialize the preview area with a default theme."""
+    def _init_preview(self) -> None:
+        """Initialize the embedded ``ThemePreviewWidget`` within the dialog."""
         self._preview = ThemePreviewWidget(self)
         self._preview_layout.addWidget(self._preview)
 
@@ -204,7 +268,7 @@ class ThemeSelectorDialog(QDialog):
     # =========================================================================
 
     def _preview_selected_theme(self) -> None:
-        """Apply the currently selected combo box theme to ``self._preview`` only."""
+        """Apply the currently selected combo box theme strictly to the preview widget."""
         theme_name = self.selected_theme_name
         if theme_name is not None:
             self._manager.apply_theme_to_widget(self._preview, theme_name)
@@ -212,14 +276,18 @@ class ThemeSelectorDialog(QDialog):
             self._preview.update_status_colors(theme)
 
     def _apply_selected_theme(self) -> None:
-        """Commit the currently selected theme globally to ``ThemeManager``."""
+        """Commit the currently selected theme globally via ``ThemeManager``."""
         theme_name = self.selected_theme_name
         if theme_name is not None:
             # Force apply if style_changed is True
             self._manager.set_theme(theme_name)
 
     def refresh_themes(self) -> None:
-        """Rebuild the combo box items from the manager's registered themes."""
+        """Rebuild the combobox items from all registered themes in the manager.
+
+        Populates the combobox with each theme's display name and associates
+        its unique identifier with item user data.
+        """
         with QSignalBlocker(self._theme_combo):
             self._theme_combo.clear()
             for theme_name in self._manager.available_themes:
@@ -232,12 +300,13 @@ class ThemeSelectorDialog(QDialog):
     # =========================================================================
 
     @Slot()
-    def _on_import_clicked(self):
-        """
-        Handle the import of a `.toml` or `.json` file and add it as a new theme.
+    def _on_import_clicked(self) -> None:
+        """Prompt user with a file dialog to import an external theme file.
 
-        Detects the file extension and uses the appropriate method to load the
-        theme or qss.
+        Supports ``.toml`` and ``.json`` theme definitions. On successful import,
+        registers the theme with ``ThemeManager``, refreshes the dropdown list,
+        and selects the new theme. Shows a warning dialog if an unsupported file
+        format is selected.
         """
         file_path, _ = self._open_file_dialog()
         if file_path is None:
@@ -247,7 +316,6 @@ class ThemeSelectorDialog(QDialog):
             theme = self._manager.register_theme(file_path)
             self.refresh_themes()
             self._sync_from_manager(theme.name)
-
         else:
             QMessageBox.warning(
                 self,
@@ -257,10 +325,24 @@ class ThemeSelectorDialog(QDialog):
             return
 
     def _open_file_dialog(
-        self, directory: Path | None = None
+        self,
+        directory: Path | None = None,
     ) -> tuple[Path | None, str]:
-        """Open a file dialog to select a file."""
+        """Display an open file dialog to select a ``.toml`` or ``.json`` theme.
 
+        Parameters
+        ----------
+        directory : pathlib.Path or None, default=None
+            Initial folder to display in the file dialog. If ``None``, defaults
+            to the library's bundled theme directory.
+
+        Returns
+        -------
+        file_path : pathlib.Path or None
+            Selected file path, or ``None`` if the user canceled the dialog.
+        selected_filter : str
+            The filter string selected in the dialog.
+        """
         if directory is None:
             directory = Path(__file__).parent / "resources" / "themes"
 
@@ -276,7 +358,13 @@ class ThemeSelectorDialog(QDialog):
         return Path(file_str), selected_filter
 
     def _sync_from_manager(self, theme_name: str) -> None:
-        """Update the combo box selection when the manager changes theme."""
+        """Update the combo box selection when the manager changes active theme.
+
+        Parameters
+        ----------
+        theme_name : str
+            Identifier of the newly active theme.
+        """
         index = self._theme_combo.findData(theme_name)
         if index >= 0 and index != self._theme_combo.currentIndex():
             with QSignalBlocker(self._theme_combo):
@@ -285,12 +373,18 @@ class ThemeSelectorDialog(QDialog):
         self._preview_selected_theme()
 
     def _on_theme_combo_index_changed(self, index: int) -> None:
-        """Activate the selected theme when the user changes the combo box."""
+        """Slot invoked when the user selects a different item in the combobox.
+
+        Parameters
+        ----------
+        index : int
+            Index of the newly selected item in the combobox.
+        """
         if index < 0:
             return
         self._preview_selected_theme()
 
     def _on_accepted(self) -> None:
-        """Apply the selected theme globally and accept the dialog."""
+        """Apply the selected theme globally and close the dialog with acceptance."""
         self._apply_selected_theme()
         self.accept()

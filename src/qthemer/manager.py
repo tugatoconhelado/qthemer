@@ -1,4 +1,9 @@
-"""ThemeManager QObject for runtime theme switching and persistence."""
+"""ThemeManager QObject for runtime theme switching and persistence.
+
+Coordinates application-wide theme changes across PySide6 widgets, synchronizes
+with operating system dark/light preferences, manages QPalette and QSS generation,
+binds dynamic vector SVG icons, and handles state persistence via QSettings.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +30,86 @@ from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
 
 
 class ThemeManager(QObject):
-    """Runtime theme manager for PySide6 applications."""
+    """Runtime theme manager for PySide6 applications.
+
+    Coordinates dynamic theme switching across an active ``QApplication``,
+    generating matching ``QPalette`` color roles, compiling Qt Style Sheets
+    (QSS), replacing standard Qt icons with themed vector SVGs via a proxy
+    style, listening for host operating system dark/light mode changes, and
+    persisting theme selection via ``QSettings``.
+
+    Parameters
+    ----------
+    initial_theme : str, default=DEFAULT_DARK_THEME
+        Identifier of the theme to activate upon initialization.
+    themes : collections.abc.Iterable[Theme | dict[str, Any] | str | pathlib.Path] or None, default=None
+        Optional collection of custom themes to register during setup. Each item
+        may be a ``Theme`` instance, a dictionary matching the theme schema,
+        or a file path to a ``.toml`` or ``.json`` theme file.
+    light_theme : str, default=DEFAULT_LIGHT_THEME
+        Identifier of the designated light theme, used by ``toggle_dark_light()``
+        and the automatic ``"system"`` theme mapping.
+    dark_theme : str, default=DEFAULT_DARK_THEME
+        Identifier of the designated dark theme, used by ``toggle_dark_light()``
+        and the automatic ``"system"`` theme mapping.
+    settings_key : str, default="theme/active_theme"
+        Key path used when saving and restoring theme preference in ``QSettings``.
+    auto_save : bool, default=True
+        Whether to automatically call ``save_state()`` when ``set_theme()`` is
+        invoked.
+    apply_on_init : bool, default=True
+        Whether to immediately apply the initial theme to ``QApplication``
+        during construction.
+    style_mode : StyleMode or str, default=StyleMode.FULL
+        Styling level to configure on the internal ``StyleSheetBuilder``
+        (``"full"``, ``"minimal"``, or ``"palette"``).
+    settings : PySide6.QtCore.QSettings or None, default=None
+        Custom ``QSettings`` instance for persistence. If ``None``, defaults
+        to a standard application-level ``QSettings()``.
+    parent : PySide6.QtCore.QObject or None, default=None
+        Parent ``QObject`` ownership.
+
+    Attributes
+    ----------
+    theme_changed : PySide6.QtCore.Signal
+        Qt signal emitted when the active theme is changed, sending the theme
+        identifier as a string argument.
+    theme : Theme
+        Currently active ``Theme`` instance.
+    available_themes : list[str]
+        List of all currently registered theme identifiers (including ``"system"``).
+    stylesheet : str
+        Currently applied QSS stylesheet string.
+    style_mode : StyleMode
+        Currently configured stylesheet rendering mode.
+
+    Raises
+    ------
+    TypeError
+        If no running ``QApplication`` instance is detected.
+    KeyError
+        If ``dark_theme``, ``light_theme``, or ``initial_theme`` is not registered
+        or if ``"system"`` is passed as the base dark/light theme.
+
+    Notes
+    -----
+    The manager automatically installs a ``ThemedProxyStyle`` wrapping Qt's
+    ``Fusion`` style onto the running ``QApplication``. It also registers an
+    event filter on the application to ensure clean widget polish and tree view
+    layout recalculation.
+
+    Examples
+    --------
+    >>> import sys
+    >>> from PySide6.QtWidgets import QApplication
+    >>> from qthemer import ThemeManager
+    >>> app = QApplication.instance() or QApplication(sys.argv)
+    >>> manager = ThemeManager(initial_theme="catppuccin_mocha")
+    >>> manager.theme.name
+    'catppuccin_mocha'
+    >>> manager.set_theme("catppuccin_latte")
+    True
+    """
 
     theme_changed = Signal(str)
 
@@ -101,49 +185,49 @@ class ThemeManager(QObject):
 
     @property
     def theme(self) -> Theme:
-        """Return the currently active ``Theme`` instance."""
+        """Theme : Currently active ``Theme`` instance."""
         return self._theme
 
     @property
     def available_themes(self) -> list[str]:
-        """Return a copy of all registered themes keyed by theme name.
-
-        Returns
-        -------
-        list[str]
-            List of registered theme names.
-        """
+        """list[str] : List of all registered theme identifiers (including ``"system"``)."""
         return list(self._themes.keys())
 
     @property
     def stylesheet(self) -> str:
-        """Return the currently applied QSS template string."""
+        """str : Currently applied QSS stylesheet string."""
         return self._applied_stylesheet
 
     @property
     def style_mode(self) -> StyleMode:
-        """Return the current QSS template mode.
-
-        Returns
-        -------
-        StyleMode
-            Current QSS template mode, one of ``"full"``, ``"minimal"``, or ``"palette"``.
-        """
+        """StyleMode : Current QSS template mode (``FULL``, ``MINIMAL``, or ``PALETTE``)."""
         return self._stylesheet_builder.style_mode
 
     def set_style_mode(self, mode: StyleMode | str) -> bool:
-        """Set the QSS template mode for the application.
+        """Change the QSS styling mode for the application and re-apply styling.
 
         Parameters
         ----------
-        mode : StyleMode | str
-            QSS template mode. One of ``"full"``, ``"minimal"``, or ``"palette"``.
+        mode : StyleMode or str
+            New styling mode to apply (``"full"``, ``"minimal"``, or ``"palette"``).
 
         Returns
         -------
         bool
-            ``True`` if the style mode was changed, ``False`` if no change was made.
+            ``True`` if the style mode was changed and applied; ``False`` if
+            ``mode`` is already the active style mode.
 
+        Raises
+        ------
+        ValueError
+            If ``mode`` is not a valid ``StyleMode`` value.
+
+        Examples
+        --------
+        >>> manager.set_style_mode(StyleMode.MINIMAL)
+        True
+        >>> manager.set_style_mode(StyleMode.MINIMAL)
+        False
         """
         resolved = StyleMode(mode) if isinstance(mode, str) else mode
         if resolved == self._stylesheet_builder.style_mode:
@@ -161,7 +245,7 @@ class ThemeManager(QObject):
         return True
 
     # =========================================================================
-    # Theme registration and fetchin g
+    # Theme registration and fetching
     # =========================================================================
 
     def register_theme(
@@ -170,26 +254,49 @@ class ThemeManager(QObject):
         *,
         overwrite: bool = True,
     ) -> Theme:
-        """Register a custom theme from a ``Theme`` instance or dictionary.
+        """Register a custom theme from an object, dictionary, or file path.
+
+        If the registered theme matches the currently active theme (or updates
+        the backing theme for ``"system"`` mode), the application is
+        immediately re-styled.
 
         Parameters
         ----------
-        theme : Theme | dict[str, Any] | str | Path
-            ``Theme`` dataclass or dictionary compatible with
-            ``Theme.from_dict()`` or a path to a ``.toml`` or ``.json`` theme file.
-
-        overwrite : bool, optional
+        theme : Theme or dict[str, Any] or str or pathlib.Path
+            ``Theme`` instance, raw dictionary conforming to the theme schema,
+            or path to a ``.toml`` or ``.json`` theme file.
+        overwrite : bool, default=True
             If ``False``, raises ``ValueError`` when a theme with the same name
-            is already registered, by default ``True``.
+            has already been registered.
 
         Returns
         -------
         Theme
-            The registered ``Theme`` instance.
+            The validated and registered ``Theme`` instance.
+
         Raises
         ------
+        TypeError
+            If ``theme`` is not a ``Theme``, dictionary, string, or ``Path``.
         ValueError
-            If ``overwrite`` is ``False`` and the theme name already exists.
+            If ``theme.name`` is ``"system"`` (reserved keyword), or if
+            ``overwrite`` is ``False`` and the theme name already exists.
+
+        Examples
+        --------
+        >>> my_theme = manager.register_theme({
+        ...     "name": "dark_slate",
+        ...     "display_name": "Dark Slate",
+        ...     "is_dark": True,
+        ...     "tokens": {
+        ...         "surface": {"background": "#1e222a", "base": "#1b1f27", "alt": "#282c34", "border": "#3b4048"},
+        ...         "text": {"primary": "#abb2bf", "muted": "#5c6370", "disabled": "#4b5263"},
+        ...         "accent": {"primary": "#61afef", "text": "#ffffff", "selection": "#3e4451"},
+        ...         "status": {"success": "#98c379", "warning": "#e5c07b", "error": "#e06c75"},
+        ...     },
+        ... })
+        >>> "dark_slate" in manager.available_themes
+        True
         """
         if isinstance(theme, (str, Path)):
             parsed = Theme.from_file(theme)
@@ -242,22 +349,22 @@ class ThemeManager(QObject):
         return parsed
 
     def get_theme(self, name: str) -> Theme:
-        """Retrieve a registered ``Theme`` by name.
+        """Retrieve a registered ``Theme`` instance by name.
 
         Parameters
         ----------
         name : str
-            Registered theme identifier.
+            Theme identifier (e.g. ``"catppuccin_mocha"``, ``"system"``).
 
         Returns
         -------
-        Theme:
+        Theme
             Matching ``Theme`` instance.
 
         Raises
         ------
         KeyError
-            If ``name`` is not registered.
+            If ``name`` is not registered in the manager.
         """
         if name not in self._themes:
             raise KeyError(f"Unknown theme: {name!r}")
@@ -270,23 +377,36 @@ class ThemeManager(QObject):
     def set_theme(self, name: str, *, force: bool = False) -> bool:
         """Switch the active theme and apply it across the application.
 
+        Updates ``QApplication`` palette and stylesheet, re-renders all bound
+        icons, emits ``theme_changed``, and optionally saves the preference to
+        ``QSettings`` if ``auto_save`` is enabled.
+
         Parameters
         ----------
         name : str
-            Registered theme name (e.g. ``"dark"``, ``"light"``, ``"system"``).
-        force : bool, optional
-            If ``True``, re-applies the theme even if it is already active,
-            by default ``False``.
+            Registered theme identifier (e.g. ``"catppuccin_mocha"``, ``"system"``).
+        force : bool, default=False
+            If ``True``, re-applies the theme even if it is already active.
 
         Returns
         -------
         bool
-            ``True`` if the theme was changed and applied, ``False`` if no change.
+            ``True`` if the theme was applied, ``False`` if ``name`` was already
+            active and ``force`` was ``False``.
 
         Raises
         ------
         KeyError
             If ``name`` is not a registered theme.
+
+        Examples
+        --------
+        >>> manager.set_theme("catppuccin_latte")
+        True
+        >>> manager.set_theme("catppuccin_latte")
+        False
+        >>> manager.set_theme("catppuccin_latte", force=True)
+        True
         """
         if name not in self._themes:
             raise KeyError(f"Unknown theme: {name!r}")
@@ -307,14 +427,29 @@ class ThemeManager(QObject):
         return True
 
     def _apply_theme(
-        self, theme: Theme | None = None, app: QApplication | None = None
+        self,
+        theme: Theme | None = None,
+        app: QApplication | None = None,
     ) -> None:
-        """Apply the current theme's Fusion style, QPalette, and QSS to ``QApplication``.
+        """Apply a theme's palette, proxy style, and stylesheet to ``QApplication``.
 
         Parameters
         ----------
-        app : QApplication | None, optional
-            Target ``QApplication``. If ``None``, looks up ``QApplication.instance()``.
+        theme : Theme or None, default=None
+            Theme to apply. If ``None``, uses ``self._theme``.
+        app : PySide6.QtWidgets.QApplication or None, default=None
+            Target ``QApplication`` instance. If ``None``, uses
+            ``QApplication.instance()``.
+
+        Notes
+        -----
+        This internal method executes the full application re-skin pipeline:
+        1. Generates ``QPalette`` via ``build_palette()``.
+        2. Compiles QSS via ``StyleSheetBuilder.build()``.
+        3. Updates cached theme reference ``self._theme``.
+        4. Re-renders all bound icons via ``_refresh_bound_icons()``.
+        5. Calls ``QApplication.setPalette()`` and ``QApplication.setStyleSheet()``.
+        6. Schedules delayed layout for all item views to recalculate heights.
         """
         target_theme = theme if theme is not None else self._theme
         target_app = app or QApplication.instance()
@@ -343,14 +478,30 @@ class ThemeManager(QObject):
         widget: QWidget,
         theme_name: str | None = None,
     ) -> None:
-        """Apply a theme's ``QPalette`` and QSS directly to a specific ``QWidget``.
+        """Apply a theme's palette, proxy style, and QSS locally to a specific widget.
+
+        Styles a standalone widget or sub-tree (such as a preview window or
+        dialog) without affecting the global ``QApplication`` theme.
 
         Parameters
         ----------
-        widget : QWidget
-            Target widget or window to style.
-        theme_name : str | None, optional
-            Theme name to apply. If ``None``, applies the currently active theme.
+        widget : PySide6.QtWidgets.QWidget
+            Target widget or window to style locally.
+        theme_name : str or None, default=None
+            Theme identifier to apply. If ``None``, applies the manager's
+            currently active theme.
+
+        Notes
+        -----
+        Installs an isolated ``ThemedProxyStyle`` child on ``widget`` to ensure
+        standard icons queried by children use the target theme rather than the
+        global application theme. Also propagates the ``QPalette`` to all child
+        widgets and enables ``autoFillBackground``.
+
+        Examples
+        --------
+        >>> preview_widget = QWidget()
+        >>> manager.apply_theme_to_widget(preview_widget, "catppuccin_latte")
         """
         theme: Theme = self.get_theme(theme_name) if theme_name else self.theme
         palette = build_palette(theme.tokens)
@@ -388,11 +539,22 @@ class ThemeManager(QObject):
 
         Parameters
         ----------
-        stylesheet : str | None, optional
-            QSS template string (supporting ``$token`` placeholders) to override
-            the built-in stylesheet across theme changes, or ``None`` to restore
-            the built-in stylesheet. Only used if ``style_mode`` is ``"full"``.
-            By default, ``None``.
+        stylesheet : str or None, default=None
+            Custom QSS template string containing ``$token`` placeholders to
+            override the built-in stylesheet across future theme changes, or
+            ``None`` to restore the default bundled template. Only utilized when
+            ``style_mode`` is ``StyleMode.FULL``.
+
+        Raises
+        ------
+        Exception
+            If parsing or applying the new stylesheet fails, restoring the
+            previous stylesheet template automatically.
+
+        Examples
+        --------
+        >>> manager.set_stylesheet("QWidget { font-size: $font_size_m; }")
+        >>> manager.set_stylesheet(None)  # Revert to built-in template
         """
         previous_qss = self._stylesheet_builder._qss
         self._stylesheet_builder.qss = stylesheet
@@ -407,7 +569,15 @@ class ThemeManager(QObject):
         self.theme_changed.emit(self.theme.name)
 
     def _build_system_theme(self) -> Theme:
-        """Build the ``"system"`` theme from the configured dark/light pair."""
+        """Construct the dynamic ``"system"`` theme mapping from OS preferences.
+
+        Returns
+        -------
+        Theme
+            A ``Theme`` instance named ``"system"`` whose tokens and palette
+            mirror either ``dark_theme`` or ``light_theme`` depending on the
+            host OS appearance.
+        """
         is_dark = self.detect_system_dark_mode(default=True)
         base_name = self._dark_theme_name if is_dark else self._light_theme_name
         base_theme = self._themes[base_name]
@@ -420,15 +590,24 @@ class ThemeManager(QObject):
         )
 
     def toggle_dark_light(self) -> str:
-        """Toggle between ``"dark"`` and ``"light"`` themes.
+        """Toggle between the configured dark and light themes.
 
-        If the current theme has ``is_dark=True``, switches to ``"light"``;
-        otherwise switches to ``"dark"``.
+        If the currently active theme has ``is_dark=True``, switches to
+        ``light_theme``; otherwise switches to ``dark_theme``.
 
         Returns
         -------
         str
-            Name of the newly activated theme.
+            The identifier of the newly activated theme.
+
+        Examples
+        --------
+        >>> manager.set_theme("catppuccin_mocha")  # Dark theme
+        True
+        >>> manager.toggle_dark_light()
+        'catppuccin_latte'
+        >>> manager.toggle_dark_light()
+        'catppuccin_mocha'
         """
         target = self._light_theme_name if self.theme.is_dark else self._dark_theme_name
         self.set_theme(target)
@@ -439,25 +618,41 @@ class ThemeManager(QObject):
     # =========================================================================
 
     def save_state(self) -> None:
-        """Persist the currently active theme name to ``QSettings``."""
+        """Persist the currently active theme identifier to ``QSettings``.
+
+        Writes the active theme's name under ``settings_key`` and flushes the
+        settings store to disk.
+        """
         self._settings.setValue(self._settings_key, self.theme.name)
         self._settings.sync()
 
     def restore_state(self, default_theme: str = DEFAULT_DARK_THEME) -> str:
-        """Restore and apply the saved theme from ``QSettings``.
+        """Restore and apply the saved theme identifier from ``QSettings``.
 
-        If no saved theme exists or the saved theme is not registered,
-        falls back to ``default_theme``.
+        If no valid setting exists or if the saved identifier is not among the
+        registered themes, falls back to ``default_theme``.
 
         Parameters
         ----------
-        default_theme : str, optional
-            Fallback theme name if ``QSettings`` has no valid entry,
-            by default ``"dark"``.
+        default_theme : str, default=DEFAULT_DARK_THEME
+            Fallback theme identifier if no preference is saved in ``QSettings``
+            or the saved theme is unrecognized.
+
         Returns
         -------
         str
-            The name of the restored and activated theme.
+            The identifier of the restored and applied theme.
+
+        Raises
+        ------
+        KeyError
+            If ``default_theme`` is not among the registered themes.
+
+        Examples
+        --------
+        >>> restored = manager.restore_state()
+        >>> restored in manager.available_themes
+        True
         """
         if default_theme not in self._themes:
             raise KeyError(f"Default theme {default_theme!r} is not available.")
@@ -474,7 +669,16 @@ class ThemeManager(QObject):
 
     @Slot(object)
     def _on_system_color_scheme_changed(self, _scheme: object = None) -> None:
-        """Re-apply ``"system"`` theme if the host OS switches dark/light mode."""
+        """Slot invoked when host OS switches between dark and light appearance.
+
+        Re-evaluates the ``"system"`` theme and updates the application if the
+        active theme is ``"system"``.
+
+        Parameters
+        ----------
+        _scheme : object, default=None
+            Qt color scheme change payload (unused).
+        """
         system_theme = self._build_system_theme()
         if self.theme.name == "system":
             self._apply_theme(system_theme)
@@ -484,8 +688,25 @@ class ThemeManager(QObject):
             self._themes["system"] = system_theme
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Automatically recalculate QTreeView row heights when first shown."""
+        """Filter events on ``QApplication`` to handle repolishing and tree view layouts.
 
+        - Catches ``DynamicPropertyChange`` on widgets to re-polish them when
+          custom QSS properties change (ignoring internal ``_qthemer_`` flags).
+        - Catches ``Show`` events on ``QTreeView`` to enforce item layout height
+          calculation.
+
+        Parameters
+        ----------
+        watched : PySide6.QtCore.QObject
+            The Qt object that received the event.
+        event : PySide6.QtCore.QEvent
+            The event being delivered.
+
+        Returns
+        -------
+        bool
+            Returns the result of ``super().eventFilter(watched, event)``.
+        """
         if (
             event.type() == QEvent.Type.DynamicPropertyChange
             and isinstance(watched, QWidget)
@@ -511,16 +732,23 @@ class ThemeManager(QObject):
     def detect_system_dark_mode(default: bool = True) -> bool:
         """Detect whether the host OS prefers a dark color scheme.
 
+        Queries ``QGuiApplication.styleHints().colorScheme()``.
+
         Parameters
         ----------
-        default : bool, optional
-            Fallback value when no ``QGuiApplication`` is running or the OS
-            reports an unknown color scheme, by default ``True``.
+        default : bool, default=True
+            Fallback value returned if no ``QGuiApplication`` is available or
+            if the OS reports an unknown color scheme.
 
         Returns
         -------
         bool
             ``True`` if the OS color scheme is dark, ``False`` if light.
+
+        Examples
+        --------
+        >>> isinstance(ThemeManager.detect_system_dark_mode(), bool)
+        True
         """
         app = QGuiApplication.instance()
         if not isinstance(app, QGuiApplication):
@@ -537,19 +765,56 @@ class ThemeManager(QObject):
         target: QAction | QAbstractButton,
         icon: QStyle.StandardPixmap,
     ) -> None:
-        """Bind a standard Qt pixmap icon to a target, updating automatically on theme changes.
-        Uses weak references so closing or deleting the widget cleanly unregisters it
-        without memory leaks or dangling signals.
+        """Bind a standard Qt pixmap icon to a button or action for auto-updating.
+
+        Sets the target's icon immediately to the themed vector SVG version of
+        ``icon``, and automatically updates the icon whenever the theme changes.
+        Uses a weak reference dictionary so destroyed widgets are cleaned up
+        automatically without leaking memory or dangling signals.
+
+        Parameters
+        ----------
+        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton
+            Action or button widget to receive the icon.
+        icon : PySide6.QtWidgets.QStyle.StandardPixmap
+            Standard Qt pixmap enum (e.g. ``QStyle.StandardPixmap.SP_MessageBoxInformation``).
+
+        Notes
+        -----
+        The bound icon is stored in a ``weakref.WeakKeyDictionary``. When the
+        target object is garbage collected by Python or destroyed by Qt, it is
+        automatically removed from tracking.
+
+        Examples
+        --------
+        >>> from PySide6.QtWidgets import QPushButton, QStyle
+        >>> button = QPushButton("Info")
+        >>> manager.bind_icon(button, QStyle.StandardPixmap.SP_MessageBoxInformation)
         """
         self._bound_icons[target] = icon
         target.setIcon(self._proxy_style.standardIcon(icon))
 
     def unbind_icon(self, target: QAction | QAbstractButton) -> None:
-        """Unbind a previously registered icon target."""
+        """Unbind a previously registered icon target from auto-updating.
+
+        Parameters
+        ----------
+        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton
+            Action or button previously passed to ``bind_icon()``.
+
+        Examples
+        --------
+        >>> manager.unbind_icon(button)
+        """
         self._bound_icons.pop(target, None)
 
     def _refresh_bound_icons(self) -> None:
-        """Re-render all active bound icons with the newly applied theme."""
+        """Re-render all active bound icons with the newly applied theme.
+
+        Iterates over registered targets, applying fresh icons from the proxy
+        style and safely discarding any underlying C++ objects that were deleted
+        by Qt.
+        """
         for target, pixmap in list(self._bound_icons.items()):
             try:
                 target.setIcon(self._proxy_style.standardIcon(pixmap))

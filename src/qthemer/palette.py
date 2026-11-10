@@ -1,4 +1,9 @@
-"""QPalette generator translating semantic ColorTokens into Qt palette roles."""
+"""Qt palette generation from semantic color tokens.
+
+Translates high-level ``ColorTokens`` into native PySide6 ``QPalette`` color
+roles across Active, Inactive, and Disabled color groups, designed to pair
+with Qt's ``Fusion`` style.
+"""
 
 from __future__ import annotations
 
@@ -11,18 +16,45 @@ def build_palette(tokens: ColorTokens) -> QPalette:
     """Construct a ``QPalette`` from semantic ``ColorTokens``.
 
     Populates ``Active``, ``Inactive``, and ``Disabled`` color groups for
-    use with Qt's ``Fusion`` style.
+    all standard Qt palette roles, ensuring consistent rendering across
+    buttons, text fields, item views, highlights, and window chrome when
+    paired with Qt's ``Fusion`` widget style.
 
     Parameters
     ----------
     tokens : ColorTokens
-        Semantic color tokens for the target theme.
+        Semantic color tokens providing surface, typography, accent, and
+        status color definitions.
 
     Returns
     -------
-    QPalette
+    PySide6.QtGui.QPalette
         Configured Qt palette ready for ``QApplication.setPalette()`` or
         ``QWidget.setPalette()``.
+
+    Notes
+    -----
+    The constructed palette maps tokens as follows:
+    - **Window / Chrome**: ``surface.background`` -> ``Window``;
+      ``text.primary`` -> ``WindowText``.
+    - **Inputs & Canvas**: ``surface.base`` -> ``Base``;
+      ``surface.alt`` -> ``AlternateBase``, ``Button``, ``ToolTipBase``.
+    - **Text**: ``text.primary`` -> ``Text``, ``ButtonText``, ``ToolTipText``;
+      ``text.muted`` -> ``PlaceholderText``; ``text.disabled`` -> ``Disabled`` roles.
+    - **Accents & Selection**: ``accent.primary`` -> ``Highlight`` (Active),
+      ``Accent``, ``Link``; ``accent.selection`` -> ``Highlight`` (Inactive);
+      ``accent.text`` -> ``HighlightedText`` (Active).
+    - **Bevels & 3D borders**: ``surface.border`` -> ``Mid``, ``Dark``, ``Midlight``;
+      ``surface.alt.lighter(115)`` -> ``Light``;
+      ``surface.base.darker(130)`` -> ``Shadow``.
+
+    Examples
+    --------
+    >>> from qthemer.theme import Theme
+    >>> theme = Theme.get_builtin_themes()["catppuccin_mocha"]
+    >>> palette = build_palette(theme.tokens)
+    >>> palette.color(QPalette.ColorRole.Window).name()
+    '#1e1e2e'
     """
     palette = QPalette()
 

@@ -1,4 +1,9 @@
-"""Targeted Qt Style Sheet (QSS) generator for workbench chrome and widgets."""
+"""Targeted Qt Style Sheet (QSS) generator for workbench chrome and widgets.
+
+Provides QSS template parsing with variable and icon interpolation, predefined
+geometry and typography tokens, and multi-tier styling modes (Full, Minimal,
+Palette-only).
+"""
 
 from __future__ import annotations
 
@@ -21,7 +26,32 @@ _TOKEN_RE = re.compile(
 )
 
 
-def _flatten_dict(d, separator=".", prefix=""):
+def _flatten_dict(
+    d: dict[str, Any],
+    separator: str = ".",
+    prefix: str = "",
+) -> dict[str, Any]:
+    """Recursively flatten a nested dictionary into delimited string keys.
+
+    Parameters
+    ----------
+    d : dict[str, Any]
+        Nested dictionary to flatten.
+    separator : str, default="."
+        Delimiter string to place between hierarchical keys.
+    prefix : str, default=""
+        Current prefix accumulated during recursion.
+
+    Returns
+    -------
+    dict[str, Any]
+        Flat dictionary where each key represents a delimited path to a leaf value.
+
+    Examples
+    --------
+    >>> _flatten_dict({"surface": {"base": "#181825"}}, separator="_")
+    {'surface_base': '#181825'}
+    """
     result = {}
     for key, value in d.items():
         new_key = f"{prefix}{separator}{key}" if prefix else str(key)
@@ -33,7 +63,32 @@ def _flatten_dict(d, separator=".", prefix=""):
 
 
 def _resolve_color(name: str, tokens: dict[str, Any], is_dark: bool) -> str:
-    """Resolve a color token name to a string, handling _hover and _pressed."""
+    """Resolve a color token name to a hex color string, handling pseudo-modifiers.
+
+    Supports ``_hover`` and ``_pressed`` suffix modifiers to dynamically compute
+    lighter or darker variants of a base color token depending on whether the
+    theme is dark or light.
+
+    Parameters
+    ----------
+    name : str
+        Token key to look up (e.g., ``"surface_base"``, ``"accent_primary_hover"``).
+    tokens : dict[str, Any]
+        Flat dictionary of available token names and their concrete values.
+    is_dark : bool
+        Whether the active theme is dark, determining whether states lighten or
+        darken.
+
+    Returns
+    -------
+    str
+        Resolved hex color string.
+
+    Raises
+    ------
+    KeyError
+        If ``name`` (or its base token without suffix) cannot be found in ``tokens``.
+    """
     if name in tokens:
         return str(tokens[name])
     if name.endswith("_hover"):
@@ -50,19 +105,49 @@ def _resolve_color(name: str, tokens: dict[str, Any], is_dark: bool) -> str:
 
 
 def parse_stylesheet(stylesheet: str, theme: Theme) -> str:
-    """Replace ``$group_field`` tokens in a QSS template with theme colors.
+    """Interpolate theme color tokens and dynamic icons into a QSS stylesheet template.
+
+    Replaces ``$token``, ``${token}``, and ``${icon:name:color_token}`` placeholders
+    with resolved hex colors and disk paths to dynamically recolored SVGs. Also
+    injects geometry constants (border radius, padding, margins) and standard font sizes.
 
     Parameters
     ----------
     stylesheet : str
-        QSS string containing token placeholders (e.g. ``"{background}"``).
-    theme: Theme
-        Theme containing color tokens to replace in the QSS.
+        Raw QSS stylesheet template string containing token placeholders.
+    theme : Theme
+        Theme instance whose tokens and dark/light mode are used for substitution.
 
     Returns
     -------
     str
-        QSS string with tokens replaced by actual color values.
+        Parsed QSS stylesheet ready to be applied via ``QApplication.setStyleSheet()``.
+
+    Raises
+    ------
+    KeyError
+        If a token placeholder within the stylesheet cannot be resolved.
+
+    Notes
+    -----
+    In addition to theme color tokens (accessible via flattened names like
+    ``$surface_background`` or ``$accent_primary``), the template environment
+    provides:
+    - ``$geometry_border_radius`` (``"8px"``)
+    - ``$geometry_border_radius_small`` (``"4px"``)
+    - ``$geometry_padding_loose`` (``"5px 14px"``)
+    - ``$geometry_padding_tight`` (``"6px 8px"``)
+    - ``$geometry_margin_top``, ``$geometry_margin_bottom`` (``"10px"``)
+    - ``$geometry_margin_left``, ``$geometry_margin_right`` (``"2px"``)
+    - ``$font_size_xs`` through ``$font_size_xxl`` (``"11px"`` to ``"24px"``)
+    - ``$icons_dir``: POSIX path to the bundled SVG icons directory.
+
+    Examples
+    --------
+    >>> template = "QWidget { background-color: $surface_background; }"
+    >>> qss = parse_stylesheet(template, theme)
+    >>> "background-color: #" in qss
+    True
     """
     geometry_tokens = {
         "geometry_border_radius": "8px",
@@ -108,12 +193,50 @@ def parse_stylesheet(stylesheet: str, theme: Theme) -> str:
 
 
 class StyleMode(StrEnum):
+    """Enumeration of QSS styling levels supported by the theme manager.
+
+    Attributes
+    ----------
+    FULL : str
+        Comprehensive custom stylesheet (``"full"``). Restyles all standard
+        Qt widgets (buttons, text inputs, combo boxes, scrollbars, tabs, docks)
+        with modern borders, paddings, and vector icons.
+    MINIMAL : str
+        Lightweight stylesheet (``"minimal"``). Targets only workbench chrome
+        such as dock panels, tab bars, splitters, scrollbars, and tooltips,
+        leaving native button and input metrics untouched.
+    PALETTE : str
+        No stylesheet injected (``"palette"``). Relies entirely on native
+        ``QPalette`` roles and ``ThemedProxyStyle`` icon substitution.
+    """
+
     FULL = "full"
     MINIMAL = "minimal"
     PALETTE = "palette"
 
 
 class StyleSheetBuilder:
+    """Builds and caches application stylesheets according to the configured style mode.
+
+    Parameters
+    ----------
+    style_mode : StyleMode or str, default=StyleMode.FULL
+        Styling mode to apply (``StyleMode.FULL``, ``StyleMode.MINIMAL``, or
+        ``StyleMode.PALETTE``).
+
+    Attributes
+    ----------
+    style_mode : StyleMode
+        Currently configured stylesheet rendering mode.
+
+    Examples
+    --------
+    >>> builder = StyleSheetBuilder(StyleMode.FULL)
+    >>> qss = builder.build(theme)
+    >>> len(qss) > 0
+    True
+    """
+
     def __init__(self, style_mode: StyleMode | str = StyleMode.FULL) -> None:
         self.style_mode: StyleMode = StyleMode(style_mode)
         self._qss_path: Path = (
@@ -123,18 +246,48 @@ class StyleSheetBuilder:
 
     @property
     def qss(self) -> str:
-        """Return the current QSS template string, loading the built-in file lazily."""
+        """Return the current QSS template string, loading the built-in file lazily.
+
+        Returns
+        -------
+        str
+            Raw QSS template content.
+        """
         if self._qss is None:
             self._qss = self._qss_path.read_text(encoding="utf-8")
         return self._qss
 
     @qss.setter
     def qss(self, value: str | None) -> None:
-        """Set a custom QSS string to be injected into the generated stylesheet."""
+        """Set a custom QSS template string to override the built-in template.
+
+        Parameters
+        ----------
+        value : str or None
+            Custom QSS template containing ``$token`` placeholders, or ``None``
+            to revert back to the bundled template file.
+        """
         self._qss = value
 
     def build(self, theme: Theme) -> str:
+        """Generate a complete stylesheet string for the given theme and style mode.
 
+        Parameters
+        ----------
+        theme : Theme
+            Theme providing semantic color tokens and dark/light configuration.
+
+        Returns
+        -------
+        str
+            Generated CSS/QSS string, or an empty string if ``style_mode`` is
+            ``StyleMode.PALETTE``.
+
+        Raises
+        ------
+        ValueError
+            If ``style_mode`` is not a recognized member of ``StyleMode``.
+        """
         if self.style_mode == StyleMode.FULL:
             return parse_stylesheet(
                 self.qss,
@@ -155,11 +308,12 @@ class StyleSheetBuilder:
 
 
 def build_minimal_stylesheet(tokens: ColorTokens) -> str:
-    """Generate a targeted QSS string from semantic ``ColorTokens``.
+    """Generate a targeted minimal QSS string from semantic ``ColorTokens``.
 
     Designed to complement Qt's ``Fusion`` style and ``QPalette`` by styling
-    workbench chrome (dock widgets, tab bars, splitters, scrollbars, and
-    tooltips) without breaking native widget metrics.
+    workbench chrome (dock widgets, tab bars, splitters, scrollbars, group boxes,
+    headers, and tooltips) without modifying native widget geometry or metrics
+    for buttons and text inputs.
 
     Parameters
     ----------
@@ -170,6 +324,25 @@ def build_minimal_stylesheet(tokens: ColorTokens) -> str:
     -------
     str
         Formatted QSS stylesheet string.
+
+    Notes
+    -----
+    Widgets styled by this minimal sheet:
+    - ``QLabel``: Supports ``heading="true"`` and ``variant="muted"`` dynamic properties.
+    - ``QToolTip``: Themed background, text, and border.
+    - ``QMainWindow::separator`` & ``QSplitter::handle``: Accent hover lines.
+    - ``QDockWidget`` & ``QTabBar``: Clean tabs with accent indicator lines.
+    - ``QScrollBar``: Slim modern scrollbar track and handle.
+    - ``QGroupBox``: Clean border and highlighted title.
+    - ``QHeaderView``: Themed table and tree column headers.
+    - ``QProgressBar``: Accent fill bar.
+    - ``QMenuBar`` & ``QMenu``: Themed menu surfaces and selection states.
+
+    Examples
+    --------
+    >>> qss = build_minimal_stylesheet(theme.tokens)
+    >>> "QDockWidget" in qss
+    True
     """
     return f"""
 /* --- Label Variants --- */

@@ -1,4 +1,10 @@
-"""Custom QProxyStyle providing vector SVG icons for Qt standard pixmaps."""
+"""Custom QProxyStyle providing vector SVG icons for Qt standard pixmaps.
+
+Wraps a base Qt style (typically ``Fusion``) and overrides standard pixmap icon
+lookups with dynamically recolored vector SVG icons mapped to theme tokens. Also
+applies targeted widget ergonomics (such as tab focus and spin box margins)
+during widget polishing.
+"""
 
 from __future__ import annotations
 
@@ -24,7 +30,41 @@ if TYPE_CHECKING:
 
 
 class ThemedProxyStyle(QProxyStyle):
-    """A Fusion proxy style that injects dynamically colored SVGs for system pixmaps."""
+    """Qt proxy style injecting dynamically recolored vector SVGs for standard pixmaps.
+
+    Extends ``QProxyStyle`` (defaulting to ``Fusion``) to intercept
+    ``standardIcon()`` queries. Standard Qt system pixmaps (such as message
+    box icons, title bar controls, and navigation arrows) are mapped to SVG
+    templates and recolored using the active theme's semantic color tokens.
+
+    In addition, during ``polish()``, minor ergonomic adjustments (such as
+    keyboard tab-focus policies for buttons and internal padding for spinboxes)
+    are applied when ``style_mode`` is ``StyleMode.FULL``.
+
+    Parameters
+    ----------
+    manager : ThemeManager
+        Parent ``ThemeManager`` instance providing theme tokens and style mode.
+    theme : Theme or None, default=None
+        Explicit theme override for resolving icon tokens. If ``None``, the
+        style queries ``manager.theme`` dynamically on each request.
+    base_style : str, default="Fusion"
+        Key for the underlying Qt style to wrap (e.g., ``"Fusion"``, ``"Windows"``).
+
+    Attributes
+    ----------
+    _manager : ThemeManager
+        Associated theme manager instance.
+    _theme : Theme or None
+        Local theme override, if set.
+
+    Examples
+    --------
+    >>> proxy = ThemedProxyStyle(manager=theme_manager)
+    >>> icon = proxy.standardIcon(QStyle.StandardPixmap.SP_MessageBoxInformation)
+    >>> icon.isNull()
+    False
+    """
 
     def __init__(
         self,
@@ -37,7 +77,14 @@ class ThemedProxyStyle(QProxyStyle):
         self._theme = theme
 
     def set_theme(self, theme: Theme | None) -> None:
-        """Update the local Theme used to resolve standard icons."""
+        """Update the explicit local theme override used to resolve standard icons.
+
+        Parameters
+        ----------
+        theme : Theme or None
+            Theme instance to use for icon colors, or ``None`` to track
+            ``manager.theme`` dynamically.
+        """
         self._theme = theme
 
     def standardIcon(
@@ -46,6 +93,28 @@ class ThemedProxyStyle(QProxyStyle):
         option: QStyleOption | None = None,
         widget: QWidget | None = None,
     ) -> QIcon:
+        """Return a themed vector icon for a Qt standard pixmap enum.
+
+        Checks ``STANDARD_ICON_MAP`` for a corresponding SVG template and color
+        token path. If found, retrieves or generates a recolored SVG icon. If
+        unmapped or if the template file is missing, delegates to the base
+        style's ``standardIcon()`` implementation.
+
+        Parameters
+        ----------
+        standardIcon : PySide6.QtWidgets.QStyle.StandardPixmap
+            Standard Qt pixmap identifier being requested.
+        option : PySide6.QtWidgets.QStyleOption or None, default=None
+            Optional style options describing the rendering context.
+        widget : PySide6.QtWidgets.QWidget or None, default=None
+            Optional widget requesting the icon.
+
+        Returns
+        -------
+        PySide6.QtGui.QIcon
+            Themed vector ``QIcon`` if mapped and template found, otherwise
+            the base style's native icon.
+        """
         tokens = (
             self._theme.tokens
             if self._theme is not None
@@ -78,6 +147,21 @@ class ThemedProxyStyle(QProxyStyle):
         self,
         target: QApplication | QWidget | QPalette | QColor | Qt.GlobalColor,
     ) -> None:
+        """Apply theme-specific style polish adjustments to a widget or application.
+
+        When the manager is in ``StyleMode.FULL``:
+        - Changes ``QAbstractButton`` with ``StrongFocus`` to ``TabFocus`` to
+          prevent ugly dotted outline boxes after mouse clicks.
+        - Adds a 6px left margin to ``QAbstractSpinBox`` text fields if null.
+
+        Sets temporary dynamic properties (``_qthemer_tab_focus``,
+        ``_qthemer_spin_margins``) so changes can be reverted in ``unpolish()``.
+
+        Parameters
+        ----------
+        target : PySide6.QtWidgets.QApplication or PySide6.QtWidgets.QWidget or PySide6.QtGui.QPalette or PySide6.QtGui.QColor or PySide6.QtCore.Qt.GlobalColor
+            Object being polished by the Qt style engine.
+        """
         super().polish(target)
         if self._manager.style_mode == StyleMode.FULL:
             if (
@@ -97,6 +181,16 @@ class ThemedProxyStyle(QProxyStyle):
         self,
         target: QApplication | QWidget,
     ) -> None:
+        """Revert style polish adjustments applied to a widget or application.
+
+        Restores ``StrongFocus`` on buttons and removes margins from spinboxes
+        if they were previously modified by ``polish()``.
+
+        Parameters
+        ----------
+        target : PySide6.QtWidgets.QApplication or PySide6.QtWidgets.QWidget
+            Object being unpolished by the Qt style engine.
+        """
         if isinstance(target, QAbstractButton) and target.property(
             "_qthemer_tab_focus"
         ):

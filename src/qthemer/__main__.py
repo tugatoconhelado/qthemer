@@ -1,3 +1,9 @@
+"""CLI entry point and interactive demonstration workbench application.
+
+Launches a sample scientific workbench application exercising qthemer's dynamic
+theming, proxy style icons, custom widgets, menus, toolbars, and dock windows.
+"""
+
 from __future__ import annotations
 
 import sys
@@ -24,7 +30,18 @@ from qthemer.resources.ui.main_window import Ui_MainWindow
 
 
 class DemoMainWindow(QMainWindow, Ui_MainWindow):
-    """Sample scientific workbench QMainWindow to test menus, docks, and status bar."""
+    """Sample scientific workbench QMainWindow demonstrating menus, docks, and controls.
+
+    Parameters
+    ----------
+    manager : ThemeManager
+        Theme manager instance used for global styling and icon bindings.
+
+    Attributes
+    ----------
+    manager : ThemeManager
+        Theme manager instance.
+    """
 
     def __init__(self, manager: ThemeManager) -> None:
         super().__init__()
@@ -186,6 +203,7 @@ class DemoMainWindow(QMainWindow, Ui_MainWindow):
 
 
 def main() -> None:
+    """Launch the qthemer demonstration workbench application."""
     app = QApplication(sys.argv)
 
     manager = ThemeManager(style_mode=StyleMode.FULL, apply_on_init=False)

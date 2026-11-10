@@ -1,4 +1,45 @@
-"""qthemer: Runtime dynamic PySide6 theme manager for custom applications."""
+"""qthemer: Runtime dynamic PySide6 theme manager for custom applications.
+
+Provides seamless dynamic theme switching for PySide6 desktop applications,
+generating tailored ``QPalette`` color roles and Qt Style Sheets (QSS), dynamically
+recoloring standard SVG icons, tracking host OS light/dark modes, and persisting
+user preferences via ``QSettings``.
+
+Exported Symbols
+----------------
+ThemeManager
+    Central controller for application-wide theme switching, persistence,
+    and icon binding.
+Theme
+    Theme definition model combining metadata, base palette mappings, and
+    semantic color tokens.
+ColorTokens
+    Strongly-typed Pydantic model hierarchy for surface, text, accent, status,
+    and plot colors.
+StyleMode
+    Enumeration of styling levels: ``FULL``, ``MINIMAL``, or ``PALETTE``.
+ThemeSelectorDialog
+    Ready-to-use modal dialog for previewing, importing, and applying themes.
+create_toggle_action
+    Helper creating a ``QAction`` that toggles between dark and light themes
+    with an auto-updating sun/moon icon.
+create_dialog_action
+    Helper creating a ``QAction`` that presents the ``ThemeSelectorDialog``.
+
+Examples
+--------
+>>> import sys
+>>> from PySide6.QtWidgets import QApplication, QMainWindow
+>>> from qthemer import ThemeManager, create_toggle_action, create_dialog_action
+>>>
+>>> app = QApplication(sys.argv)
+>>> manager = ThemeManager(initial_theme="catppuccin_mocha")
+>>>
+>>> window = QMainWindow()
+>>> view_menu = window.menuBar().addMenu("&View")
+>>> view_menu.addAction(create_toggle_action(manager, parent=window))
+>>> view_menu.addAction(create_dialog_action(manager, parent=window))
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,9 @@
-"""Pydantic semantic color token models."""
+"""Pydantic semantic color token models.
+
+Defines strongly-typed, immutable token hierarchies for surface backgrounds,
+typography, accents, status indicators, and scientific plot canvases used by
+qthemer themes.
+"""
 
 from __future__ import annotations
 
@@ -24,22 +29,23 @@ DEFAULT_TRACE_COLORS: tuple[str, ...] = (
 
 
 def _validate_qt_color(value: str) -> str:
-    """Validate that a string is a valid non-empty Qt color name/hex.
+    """Validate that a string is a valid non-empty Qt color name or hex code.
 
     Parameters
     ----------
     value : str
-        Color string (e.g. ``"#1e1e2e"``).
+        Color string to validate (e.g., ``"#1e1e2e"``, ``"red"``, ``"#rgba"``).
 
     Returns
     -------
     str
-        Validated color string.
+        The validated color string unaltered.
 
     Raises
     ------
     ValueError
-        If ``value`` is not a non-empty string or not a valid `QColor`.
+        If ``value`` is not a non-empty string or if ``QColor.isValidColorName``
+        evaluates to ``False``.
     """
     if (
         not isinstance(value, str)
@@ -54,18 +60,34 @@ ColorStr = Annotated[str, AfterValidator(_validate_qt_color)]
 
 
 class SurfaceTokens(BaseModel):
-    """Surface and border colors for windows, inputs, docks and panels.
+    """Surface and border colors for windows, inputs, docks, and panels.
 
     Parameters
     ----------
     background : str
         Main window and dock area background color.
-    base: str
+    base : str
         Base surface color for inputs, tables, consoles, and canvases.
-    alt: str
+    alt : str
         Alternating row, header, or secondary button background color.
     border : str
         Border and divider line color for docks, tabs, and inputs.
+    border_focus : str, default=""
+        Border color applied when an input widget has keyboard focus.
+        Defaults to ``border`` if omitted in dictionary input.
+
+    Attributes
+    ----------
+    background : str
+        Main window and dock area background color.
+    base : str
+        Base surface color for inputs, tables, consoles, and canvases.
+    alt : str
+        Alternating row, header, or secondary button background color.
+    border : str
+        Border and divider line color for docks, tabs, and inputs.
+    border_focus : str
+        Border color applied when an input widget has keyboard focus.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -79,6 +101,18 @@ class SurfaceTokens(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _default_border_focus(cls, data: Any) -> Any:
+        """Default ``border_focus`` to ``border`` if not explicitly provided.
+
+        Parameters
+        ----------
+        data : Any
+            Raw input data passed to the model validator.
+
+        Returns
+        -------
+        Any
+            Data dictionary with ``border_focus`` populated, or original data.
+        """
         if isinstance(data, dict) and "border_focus" not in data and "border" in data:
             data = {**data, "border_focus": data["border"]}
         return data
@@ -89,12 +123,21 @@ class TextTokens(BaseModel):
 
     Parameters
     ----------
-    primary: str
-        Primary foreground text color.
-    muted: str
-        Secondary or placeholder text color.
+    primary : str
+        Primary foreground text color for high-contrast reading.
+    muted : str
+        Secondary, placeholder, or de-emphasized helper text color.
     disabled : str
-        Disabled widget text color.
+        Text color for disabled widgets and inactive controls.
+
+    Attributes
+    ----------
+    primary : str
+        Primary foreground text color for high-contrast reading.
+    muted : str
+        Secondary, placeholder, or de-emphasized helper text color.
+    disabled : str
+        Text color for disabled widgets and inactive controls.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -109,14 +152,27 @@ class AccentTokens(BaseModel):
 
     Parameters
     ----------
-    primary: str
-        Primary interactive highlight and focus color.
-    hover : str
-        Hover or active state for accent elements.
+    primary : str
+        Primary interactive highlight and focus indicator color.
+    hover : str, default=""
+        Hover state color for accent buttons and interactive elements.
+        If omitted, automatically computed as a 115% lighter shade of
+        ``primary``.
     text : str
-        Foreground text color drawn on top of ``accent`` backgrounds.
+        Foreground text color drawn on top of ``primary`` accent backgrounds.
     selection : str
-        Background color for selected text or list items.
+        Background color for selected text or highlighted list items.
+
+    Attributes
+    ----------
+    primary : str
+        Primary interactive highlight and focus indicator color.
+    hover : str
+        Hover state color for accent buttons and interactive elements.
+    text : str
+        Foreground text color drawn on top of ``primary`` accent backgrounds.
+    selection : str
+        Background color for selected text or highlighted list items.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -129,7 +185,18 @@ class AccentTokens(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _default_hover(cls, data: Any) -> Any:
-        """Compute ``hover`` from ``primary`` if omitted."""
+        """Compute ``hover`` from ``primary`` if omitted.
+
+        Parameters
+        ----------
+        data : Any
+            Raw input data passed to the model validator.
+
+        Returns
+        -------
+        Any
+            Data dictionary with ``hover`` populated if missing, or original data.
+        """
         if isinstance(data, dict) and "hover" not in data and "primary" in data:
             primary_str = data["primary"]
             if isinstance(primary_str, str) and QColor.isValidColorName(primary_str):
@@ -138,25 +205,45 @@ class AccentTokens(BaseModel):
 
 
 class StatusTokens(BaseModel):
-    """
-    Semantic status colors for indicators, logs, and alerts.
+    """Semantic status colors for indicators, logs, and alerts.
 
     Parameters
     ----------
     trace : str
-        Color for fine-grained trace logs (defaults to ``text.disabled``).
+        Color for fine-grained trace logs (falls back to ``text.disabled``
+        when populated by ``ColorTokens``).
     debug : str
-        Color for debug messages (defaults to ``text.muted``).
+        Color for debug-level messages (falls back to ``text.muted`` when
+        populated by ``ColorTokens``).
     info : str
-        Color for informational messages (defaults to ``accent.primary``).
+        Color for informational notices (falls back to ``accent.primary`` when
+        populated by ``ColorTokens``).
     success : str
-        Color for normal/connected/ready states.
+        Color for normal, connected, or ready states.
     warning : str
-        Color for warnings or caution states.
+        Color for warnings or cautionary states.
     error : str
-        Color for errors or faults.
+        Color for errors, failures, or broken states.
     critical : str
-        Color for critical failures or interlock trips (defaults to ``error``).
+        Color for severe failures or interlock trips (falls back to ``error``
+        when populated by ``ColorTokens``).
+
+    Attributes
+    ----------
+    trace : str
+        Color for fine-grained trace logs.
+    debug : str
+        Color for debug-level messages.
+    info : str
+        Color for informational notices.
+    success : str
+        Color for normal, connected, or ready states.
+    warning : str
+        Color for warnings or cautionary states.
+    error : str
+        Color for errors, failures, or broken states.
+    critical : str
+        Color for severe failures or interlock trips.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -171,18 +258,29 @@ class StatusTokens(BaseModel):
 
 
 class PlotTokens(BaseModel):
-    """Plot and anvas colors (e.g. pyqtgraph, matplotlib).
+    """Scientific plot and canvas colors (e.g. pyqtgraph, matplotlib).
 
     Parameters
     ----------
-    bg: str
-        Background color for scientific plot canvases (e.g. pyqtgraph).
-    fg: str
-        Foreground color for plot axes, ticks, and labels.
-    grid: str
+    bg : str
+        Background color for plot canvases.
+    fg : str
+        Foreground color for plot axes, tick marks, and labels.
+    grid : str
+        Grid line color for scientific plots.
+    trace_colors : tuple[str, ...], default=DEFAULT_TRACE_COLORS
+        Ordered sequence of distinct data trace colors for multi-curve plots.
+
+    Attributes
+    ----------
+    bg : str
+        Background color for plot canvases.
+    fg : str
+        Foreground color for plot axes, tick marks, and labels.
+    grid : str
         Grid line color for scientific plots.
     trace_colors : tuple[str, ...]
-        Ordered tuple of distinct data trace colors for multi-curve plots.
+        Ordered sequence of distinct data trace colors for multi-curve plots.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -196,7 +294,78 @@ class PlotTokens(BaseModel):
 
 
 class ColorTokens(BaseModel):
-    """Grouped semantic color tokens with automatic defaults for ``plot``."""
+    """Grouped semantic color tokens with automatic fallbacks for status and plot.
+
+    Parameters
+    ----------
+    surface : SurfaceTokens or dict
+        Surface and border token group.
+    text : TextTokens or dict
+        Typography token group.
+    accent : AccentTokens or dict
+        Interactive highlight and selection token group.
+    status : StatusTokens or dict
+        Status indicator and alert token group.
+    plot : PlotTokens or dict
+        Scientific plot canvas token group.
+
+    Attributes
+    ----------
+    surface : SurfaceTokens
+        Surface and border token group.
+    text : TextTokens
+        Typography token group.
+    accent : AccentTokens
+        Interactive highlight and selection token group.
+    status : StatusTokens
+        Status indicator and alert token group.
+    plot : PlotTokens
+        Scientific plot canvas token group.
+
+    Notes
+    -----
+    When constructing ``ColorTokens`` from a dictionary, omitted ``status``
+    and ``plot`` values automatically inherit from ``surface``, ``text``,
+    and ``accent``:
+    - ``status.trace`` defaults to ``text.disabled``
+    - ``status.debug`` defaults to ``text.muted``
+    - ``status.info`` defaults to ``accent.primary``
+    - ``status.critical`` defaults to ``status.error``
+    - ``plot.bg`` defaults to ``surface.base``
+    - ``plot.fg`` defaults to ``text.primary``
+    - ``plot.grid`` defaults to ``surface.alt``
+
+    Examples
+    --------
+    >>> tokens = ColorTokens(
+    ...     surface={
+    ...         "background": "#1e1e2e",
+    ...         "base": "#181825",
+    ...         "alt": "#313244",
+    ...         "border": "#45475a",
+    ...     },
+    ...     text={
+    ...         "primary": "#cdd6f4",
+    ...         "muted": "#a6adc8",
+    ...         "disabled": "#6c7086",
+    ...     },
+    ...     accent={
+    ...         "primary": "#cba6f7",
+    ...         "text": "#11111b",
+    ...         "selection": "#585b70",
+    ...     },
+    ...     status={
+    ...         "success": "#a6e3a1",
+    ...         "warning": "#f9e2af",
+    ...         "error": "#f38ba8",
+    ...     },
+    ...     plot={},
+    ... )
+    >>> tokens.get("surface.background")
+    '#1e1e2e'
+    >>> tokens.plot.bg
+    '#181825'
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -209,7 +378,18 @@ class ColorTokens(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _populate_plot_defaults(cls, data: Any) -> Any:
-        """Fill in missing ``plot`` tokens from ``surface`` and ``text``."""
+        """Fill in missing ``status`` and ``plot`` tokens from ``surface`` and ``text``.
+
+        Parameters
+        ----------
+        data : Any
+            Raw input dictionary before Pydantic field validation.
+
+        Returns
+        -------
+        Any
+            Dictionary with defaulted token entries populated.
+        """
         if not isinstance(data, dict):
             return data
 
@@ -253,7 +433,7 @@ class ColorTokens(BaseModel):
 
     @property
     def trace_colors(self) -> tuple[str, ...]:
-        """Convenience accessor for ``self.plot.trace_colors``."""
+        """tuple[str, ...] : Convenience accessor for ``self.plot.trace_colors``."""
         return self.plot.trace_colors
 
     def get(self, token_name: str) -> str:
@@ -262,18 +442,27 @@ class ColorTokens(BaseModel):
         Parameters
         ----------
         token_name : str
-            Dotted token path (e.g. ``"surface.background"``, ``"text.primary"``,
-            ``"accent.primary"``, ``"plot.bg"``).
+            Dotted token path formatted as ``"<group>.<field>"`` (e.g.,
+            ``"surface.background"``, ``"text.primary"``, ``"accent.primary"``,
+            ``"plot.bg"``).
 
         Returns
         -------
         str
-            Hex color string.
+            Hex color string corresponding to the requested token.
 
         Raises
         ------
         KeyError
-            If ``token_name`` is unknown or does not resolve to a single color string.
+            If ``token_name`` does not correspond to a valid token group and
+            field, or if the field does not resolve to a string color value.
+
+        Examples
+        --------
+        >>> tokens.get("surface.base")
+        '#181825'
+        >>> tokens.get("accent.primary")
+        '#cba6f7'
         """
         group_name, _sep, field_name = token_name.partition(".")
         group = (
