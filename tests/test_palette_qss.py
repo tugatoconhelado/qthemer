@@ -2,60 +2,266 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
 from PySide6.QtGui import QColor, QPalette
 
-from qthemer.builtins import DARK_TOKENS, LIGHT_TOKENS
 from qthemer.palette import build_palette
-from qthemer.stylesheet import build_stylesheet
+from qthemer.stylesheet import (
+    StyleMode,
+    StyleSheetBuilder,
+    build_minimal_stylesheet,
+    parse_stylesheet,
+)
+from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
 
 
-def test_build_palette_active_and_inactive_roles() -> None:
-    """build_palette() should map ColorTokens to expected QPalette roles."""
-    palette = build_palette(DARK_TOKENS)
+@pytest.fixture(scope="module")
+def builtin_themes() -> dict[str, Theme]:
+    """Load all built-in themes once per module."""
+    return Theme.get_builtin_themes()
+
+
+@pytest.fixture(scope="module")
+def dark_theme(builtin_themes: dict[str, Theme]) -> Theme:
+    """Return the default bundled dark theme."""
+    return builtin_themes[DEFAULT_DARK_THEME]
+
+
+@pytest.fixture(scope="module")
+def light_theme(builtin_themes: dict[str, Theme]) -> Theme:
+    """Return the default bundled light theme."""
+    return builtin_themes[DEFAULT_LIGHT_THEME]
+
+
+def test_build_palette_active_and_inactive_roles(dark_theme: Theme) -> None:
+    """build_palette() should map ColorTokens to expected Active and Inactive QPalette roles."""
+    tokens = dark_theme.tokens
+    palette = build_palette(tokens)
 
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.Window
-    ) == QColor(DARK_TOKENS.surface.background)
+    ) == QColor(tokens.surface.background)
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText
+    ) == QColor(tokens.text.primary)
     assert palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Base) == QColor(
-        DARK_TOKENS.surface.base
+        tokens.surface.base
     )
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.AlternateBase
+    ) == QColor(tokens.surface.alt)
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.ToolTipBase
+    ) == QColor(tokens.surface.alt)
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.ToolTipText
+    ) == QColor(tokens.text.primary)
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.PlaceholderText
+    ) == QColor(tokens.text.muted)
     assert palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Text) == QColor(
-        DARK_TOKENS.text.primary
+        tokens.text.primary
     )
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.Button
+    ) == QColor(tokens.surface.alt)
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.ButtonText
+    ) == QColor(tokens.text.primary)
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.BrightText
+    ) == QColor(tokens.status.error)
+    assert palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Link) == QColor(
+        tokens.accent.primary
+    )
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.Accent
+    ) == QColor(tokens.accent.primary)
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight
-    ) == QColor(DARK_TOKENS.accent.primary)
+    ) == QColor(tokens.accent.primary)
+    assert palette.color(
+        QPalette.ColorGroup.Active, QPalette.ColorRole.HighlightedText
+    ) == QColor(tokens.accent.text)
     assert palette.color(
         QPalette.ColorGroup.Inactive, QPalette.ColorRole.Highlight
-    ) == QColor(DARK_TOKENS.accent.selection)
+    ) == QColor(tokens.accent.selection)
+    assert palette.color(
+        QPalette.ColorGroup.Inactive, QPalette.ColorRole.HighlightedText
+    ) == QColor(tokens.text.primary)
+    assert palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Mid) == QColor(
+        tokens.surface.border
+    )
 
 
-def test_build_palette_disabled_group() -> None:
+def test_build_palette_disabled_group(light_theme: Theme) -> None:
     """Disabled color group should use text.disabled and surface.background tokens."""
-    palette = build_palette(LIGHT_TOKENS)
+    tokens = light_theme.tokens
+    palette = build_palette(tokens)
 
+    assert palette.color(
+        QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText
+    ) == QColor(tokens.text.disabled)
     assert palette.color(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text
-    ) == QColor(LIGHT_TOKENS.text.disabled)
+    ) == QColor(tokens.text.disabled)
     assert palette.color(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText
-    ) == QColor(LIGHT_TOKENS.text.disabled)
+    ) == QColor(tokens.text.disabled)
     assert palette.color(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Base
-    ) == QColor(LIGHT_TOKENS.surface.background)
+    ) == QColor(tokens.surface.background)
+    assert palette.color(
+        QPalette.ColorGroup.Disabled, QPalette.ColorRole.Button
+    ) == QColor(tokens.surface.background)
+    assert palette.color(
+        QPalette.ColorGroup.Disabled, QPalette.ColorRole.Highlight
+    ) == QColor(tokens.surface.alt)
+    assert palette.color(
+        QPalette.ColorGroup.Disabled, QPalette.ColorRole.HighlightedText
+    ) == QColor(tokens.text.disabled)
 
 
-def test_build_stylesheet_interpolates_tokens() -> None:
-    """build_stylesheet() should include workbench selectors and token hex colors."""
-    qss_dark = build_stylesheet(DARK_TOKENS)
-    qss_light = build_stylesheet(LIGHT_TOKENS)
+def test_build_minimal_stylesheet_targets_workbench_chrome(
+    dark_theme: Theme, light_theme: Theme
+) -> None:
+    """build_minimal_stylesheet() should style workbench chrome without restyling basic buttons/inputs."""
+    qss_dark = build_minimal_stylesheet(dark_theme.tokens)
+    qss_light = build_minimal_stylesheet(light_theme.tokens)
 
-    assert "QDockWidget::title" in qss_dark
-    assert "QTabBar::tab:selected" in qss_dark
-    assert "QScrollBar::handle:vertical" in qss_dark
-    assert "QSplitter::handle:hover" in qss_dark
+    for selector in (
+        "QDockWidget::title",
+        "QTabBar::tab:selected",
+        "QScrollBar::handle:vertical",
+        "QSplitter::handle:hover",
+        "QToolTip",
+        "QGroupBox",
+        "QHeaderView::section",
+        "QProgressBar::chunk",
+        "QMenuBar",
+        "QMenu::item:selected",
+        'QLabel[variant="heading"]',
+        'QLabel[variant="muted"]',
+    ):
+        assert selector in qss_dark
 
-    assert DARK_TOKENS.accent.primary in qss_dark
-    assert DARK_TOKENS.surface.alt in qss_dark
-    assert LIGHT_TOKENS.accent.primary in qss_light
+    assert dark_theme.tokens.accent.primary in qss_dark
+    assert dark_theme.tokens.surface.alt in qss_dark
+    assert light_theme.tokens.accent.primary in qss_light
     assert qss_dark != qss_light
+
+    # Minimal stylesheet leaves native buttons and line edits untouched
+    assert "QPushButton" not in qss_dark
+    assert "QLineEdit" not in qss_dark
+
+
+def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
+    dark_theme: Theme, light_theme: Theme
+) -> None:
+    """parse_stylesheet() should interpolate $group_field, ${var}, pseudo-modifiers, and ${icon:name:color}."""
+    template = (
+        "QWidget { "
+        "background: $surface_background; "
+        "color: ${text_primary}; "
+        "border-radius: ${geometry_border_radius}; "
+        "font-size: $font_size_m; "
+        "border-color: $surface_alt_hover; "
+        "outline-color: ${surface_alt_pressed}; "
+        "image: url(${icon:check:accent_text}); "
+        "}"
+    )
+
+    parsed_dark = parse_stylesheet(template, dark_theme)
+    assert dark_theme.tokens.surface.background in parsed_dark
+    assert dark_theme.tokens.text.primary in parsed_dark
+    assert "border-radius: 8px;" in parsed_dark
+    assert "font-size: 13px;" in parsed_dark
+
+    # Dark theme _hover lightens by 118%, _pressed darkens by 120%
+    expected_dark_hover = QColor(dark_theme.tokens.surface.alt).lighter(118).name()
+    expected_dark_pressed = QColor(dark_theme.tokens.surface.alt).darker(120).name()
+    assert expected_dark_hover in parsed_dark
+    assert expected_dark_pressed in parsed_dark
+
+    # Icon placeholder resolves to a real cached SVG file on disk
+    expected_icon_suffix = (
+        f"check_{QColor(dark_theme.tokens.accent.text).name().lstrip('#')}.svg"
+    )
+    assert expected_icon_suffix in parsed_dark
+
+    # Light theme _hover darkens by 108%, _pressed darkens by 118%
+    parsed_light = parse_stylesheet(template, light_theme)
+    expected_light_hover = QColor(light_theme.tokens.surface.alt).darker(108).name()
+    expected_light_pressed = QColor(light_theme.tokens.surface.alt).darker(118).name()
+    assert expected_light_hover in parsed_light
+    assert expected_light_pressed in parsed_light
+
+    # Unknown token raises KeyError
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        parse_stylesheet("QWidget { color: $unknown_token_xyz; }", dark_theme)
+
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        parse_stylesheet(
+            "QWidget { image: url(${icon:check:unknown_color_xyz}); }", dark_theme
+        )
+
+
+def test_stylesheet_builder_across_style_modes(
+    dark_theme: Theme, light_theme: Theme
+) -> None:
+    """StyleSheetBuilder.build() should respect StyleMode.FULL, MINIMAL, and PALETTE."""
+    builder_full = StyleSheetBuilder(StyleMode.FULL)
+    full_qss = builder_full.build(dark_theme)
+    assert "QPushButton" in full_qss
+    assert "QLineEdit" in full_qss
+    assert dark_theme.tokens.surface.base in full_qss
+    assert "$" not in full_qss  # All placeholders resolved
+
+    # Custom QSS override in FULL mode
+    builder_full.qss = "QPushButton { color: $accent_primary; }"
+    assert (
+        builder_full.build(light_theme)
+        == f"QPushButton {{ color: {light_theme.tokens.accent.primary}; }}"
+    )
+    # Resetting custom QSS to None restores built-in template
+    builder_full.qss = None
+    assert "QComboBox" in builder_full.build(dark_theme)
+
+    # MINIMAL mode
+    builder_min = StyleSheetBuilder(StyleMode.MINIMAL)
+    min_qss = builder_min.build(dark_theme)
+    assert min_qss == build_minimal_stylesheet(dark_theme.tokens)
+
+    # PALETTE mode
+    builder_pal = StyleSheetBuilder(StyleMode.PALETTE)
+    assert builder_pal.build(dark_theme) == ""
+
+    # Invalid mode raises ValueError
+    with pytest.raises(ValueError):
+        StyleSheetBuilder("invalid_mode")
+
+
+def test_template_qss_contains_composite_widget_lineedit_reset_rules(
+    dark_theme: Theme,
+) -> None:
+    """template.qss must contain composite widget reset rules for QAbstractSpinBox QLineEdit and QComboBox QLineEdit."""
+    template_path = (
+        Path(__file__).resolve().parent.parent
+        / "src"
+        / "qthemer"
+        / "resources"
+        / "qss"
+        / "template.qss"
+    )
+    raw_template = template_path.read_text(encoding="utf-8")
+
+    assert "QAbstractSpinBox QLineEdit" in raw_template
+    assert "QComboBox QLineEdit" in raw_template
+
+    builder = StyleSheetBuilder(StyleMode.FULL)
+    compiled_qss = builder.build(dark_theme)
+    assert "QAbstractSpinBox QLineEdit," in compiled_qss
+    assert "QComboBox QLineEdit {" in compiled_qss
+    assert "background-color: transparent;" in compiled_qss

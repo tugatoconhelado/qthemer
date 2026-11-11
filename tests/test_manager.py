@@ -6,21 +6,24 @@ import gc
 import json
 import weakref
 from pathlib import Path
+from typing import Any
 
 import pytest
-from PySide6.QtCore import QSettings
-from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtCore import QEvent, QSettings, Qt
+from PySide6.QtGui import QAction, QPalette
+from PySide6.QtWidgets import (
+    QApplication,
+    QPushButton,
+    QStyle,
+    QTreeView,
+    QWidget,
+)
 from pytestqt.qtbot import QtBot
 
-from qthemer.builtins import (
-    DARK_TOKENS,
-    DEFAULT_DARK_THEME,
-    DEFAULT_LIGHT_THEME,
-    LIGHT_TOKENS,
-)
 from qthemer.manager import ThemeManager
 from qthemer.style import ThemedProxyStyle
+from qthemer.stylesheet import StyleMode, build_minimal_stylesheet
+from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
 
 
 @pytest.fixture
@@ -30,276 +33,429 @@ def temp_settings(tmp_path: Path) -> QSettings:
     return QSettings(str(ini_path), QSettings.Format.IniFormat)
 
 
-def test_manager_initialization_and_token_lookups(
-    qapp: QApplication, temp_settings: QSettings
+@pytest.fixture(scope="module")
+def builtin_themes() -> dict[str, Theme]:
+    """Load all built-in themes once per module."""
+    return Theme.get_builtin_themes()
+
+
+@pytest.fixture(scope="module")
+def dark_theme(builtin_themes: dict[str, Theme]) -> Theme:
+    """Return the default bundled dark theme."""
+    return builtin_themes[DEFAULT_DARK_THEME]
+
+
+@pytest.fixture(scope="module")
+def light_theme(builtin_themes: dict[str, Theme]) -> Theme:
+    """Return the default bundled light theme."""
+    return builtin_themes[DEFAULT_LIGHT_THEME]
+
+
+def test_manager_initialization_modes_and_unconditional_proxy_style(
+    qapp: QApplication,
+    temp_settings: QSettings,
+    dark_theme: Theme,
 ) -> None:
-    """ThemeManager should initialize with default dark theme and expose lookups."""
-    manager = ThemeManager(settings=temp_settings)
-
-    assert manager.current_theme_name == DEFAULT_DARK_THEME
-    assert manager.current_theme.is_dark is True
-    assert manager.get_color("surface.background") == DARK_TOKENS.surface.background
-    assert manager.get_color("status.critical") == DARK_TOKENS.status.critical
-    # Named palette lookup works too
-    assert manager.get_color("mauve") == "#cba6f7"
-    assert manager.get_qcolor("accent.primary").name() == DARK_TOKENS.accent.primary
-    assert manager.trace_colors == DARK_TOKENS.trace_colors
-    assert {DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, "system"}.issubset(
-        set(manager.available_themes().keys())
+    """ThemeManager should support apply_on_init=True/False, style_mode options, and unconditionally install ThemedProxyStyle."""
+    # 1. apply_on_init=False should not apply stylesheet on init, but still install ThemedProxyStyle
+    qapp.setStyleSheet("")
+    manager_no_apply = ThemeManager(
+        settings=temp_settings,
+        apply_on_init=False,
+        style_mode=StyleMode.FULL,
     )
+    assert manager_no_apply.theme.name == DEFAULT_DARK_THEME
+    assert manager_no_apply.stylesheet == ""
+    assert qapp.styleSheet() == ""
+    assert isinstance(qapp.style(), ThemedProxyStyle)
+    assert qapp.style() is manager_no_apply._proxy_style
 
+    # 2. apply_on_init=True with StyleMode.FULL
+    manager_full = ThemeManager(
+        settings=temp_settings,
+        apply_on_init=True,
+        style_mode=StyleMode.FULL,
+    )
+    assert manager_full.style_mode == StyleMode.FULL
+    assert manager_full.theme.is_dark is True
+    assert dark_theme.tokens.accent.primary in manager_full.stylesheet
+    assert qapp.styleSheet() == manager_full.stylesheet
+    assert isinstance(manager_full._proxy_style, ThemedProxyStyle)
+
+    # 3. apply_on_init=True with StyleMode.MINIMAL (passed as string)
+    manager_minimal = ThemeManager(
+        settings=temp_settings,
+        apply_on_init=True,
+        style_mode="minimal",
+    )
+    assert manager_minimal.style_mode == StyleMode.MINIMAL
+    assert manager_minimal.stylesheet == build_minimal_stylesheet(dark_theme.tokens)
+    assert qapp.styleSheet() == manager_minimal.stylesheet
+    assert isinstance(manager_minimal._proxy_style, ThemedProxyStyle)
+
+    # 4. apply_on_init=True with StyleMode.PALETTE
+    manager_palette = ThemeManager(
+        settings=temp_settings,
+        apply_on_init=True,
+        style_mode=StyleMode.PALETTE,
+    )
+    assert manager_palette.style_mode == StyleMode.PALETTE
+    assert manager_palette.stylesheet == ""
+    assert qapp.styleSheet() == ""
+    assert (
+        qapp.palette().color(QPalette.ColorRole.Window).name()
+        == dark_theme.tokens.surface.background
+    )
+    assert isinstance(qapp.style(), ThemedProxyStyle)
+    assert qapp.style() is manager_palette._proxy_style
+
+    # 5. Passing custom themes list at initialization
+    init_custom = {
+        "name": "startup_custom",
+        "display_name": "Startup Custom",
+        "is_dark": True,
+        "tokens": dark_theme.to_dict()["tokens"],
+    }
+    manager_with_themes = ThemeManager(
+        initial_theme="startup_custom",
+        themes=[init_custom],
+        settings=temp_settings,
+        apply_on_init=False,
+    )
+    assert manager_with_themes.theme.name == "startup_custom"
+
+    # 6. Available themes and validation errors
+    assert {DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, "system"}.issubset(
+        set(manager_full.available_themes)
+    )
     with pytest.raises(KeyError):
         ThemeManager(initial_theme="nonexistent", settings=temp_settings)
-
     with pytest.raises(KeyError):
-        manager.get_theme("nonexistent")
+        ThemeManager(dark_theme="nonexistent", settings=temp_settings)
+    with pytest.raises(KeyError):
+        ThemeManager(light_theme="nonexistent", settings=temp_settings)
+    with pytest.raises(KeyError):
+        ThemeManager(dark_theme="system", settings=temp_settings)
+    with pytest.raises(KeyError):
+        ThemeManager(light_theme="system", settings=temp_settings)
+    with pytest.raises(KeyError):
+        manager_full.get_theme("nonexistent")
+    with pytest.raises(KeyError):
+        manager_full.set_theme("nonexistent")
 
 
-def test_set_theme_updates_qapp_and_emits_signal(
-    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
+def test_set_theme_updates_qapp_and_rolls_back_on_compile_failure(
+    qapp: QApplication,
+    qtbot: QtBot,
+    temp_settings: QSettings,
+    dark_theme: Theme,
+    light_theme: Theme,
 ) -> None:
-    """set_theme() should update QApplication palette/QSS and emit theme_changed."""
+    """set_theme() should update QApplication, emit theme_changed, and roll back if stylesheet compilation fails."""
     manager = ThemeManager(settings=temp_settings)
 
     with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
-        manager.set_theme(DEFAULT_LIGHT_THEME)
+        changed = manager.set_theme(DEFAULT_LIGHT_THEME)
 
+    assert changed is True
     assert blocker.args == [DEFAULT_LIGHT_THEME]
-    assert manager.current_theme_name == DEFAULT_LIGHT_THEME
+    assert manager.theme.name == DEFAULT_LIGHT_THEME
     assert (
         qapp.palette().color(QPalette.ColorRole.Window).name()
-        == LIGHT_TOKENS.surface.background
+        == light_theme.tokens.surface.background
     )
-    assert LIGHT_TOKENS.accent.primary in qapp.styleSheet()
+    assert light_theme.tokens.accent.primary in qapp.styleSheet()
+
+    # Setting already active theme without force=True returns False
+    assert manager.set_theme(DEFAULT_LIGHT_THEME) is False
+    assert manager.set_theme(DEFAULT_LIGHT_THEME, force=True) is True
+
+    # force must be keyword-only
+    with pytest.raises(TypeError):
+        manager.set_theme(DEFAULT_DARK_THEME, True)  # type: ignore[misc]
+
+    # Candidate theme validation: if stylesheet compilation fails, state is rolled back
+    previous_qss = qapp.styleSheet()
+    previous_window_color = qapp.palette().color(QPalette.ColorRole.Window).name()
+    manager._stylesheet_builder.qss = "QWidget { color: $nonexistent_token_xyz; }"
+
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        manager.set_theme(DEFAULT_DARK_THEME)
+
+    # Active theme, palette, and stylesheet remain on DEFAULT_LIGHT_THEME
+    assert manager.theme.name == DEFAULT_LIGHT_THEME
+    assert qapp.styleSheet() == previous_qss
+    assert (
+        qapp.palette().color(QPalette.ColorRole.Window).name() == previous_window_color
+    )
 
 
-def test_toggle_dark_light(qapp: QApplication, temp_settings: QSettings) -> None:
-    """toggle_dark_light() should alternate between default dark and light themes."""
+def test_set_style_mode_switches_and_emits_signal(
+    qapp: QApplication,
+    qtbot: QtBot,
+    temp_settings: QSettings,
+    dark_theme: Theme,
+) -> None:
+    """set_style_mode() should update styling, emit theme_changed, and roll back on failure."""
+    manager = ThemeManager(settings=temp_settings, style_mode=StyleMode.FULL)
+
+    # Switch to MINIMAL
+    with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
+        result = manager.set_style_mode(StyleMode.MINIMAL)
+
+    assert result is True
+    assert blocker.args == [DEFAULT_DARK_THEME]
+    assert manager.style_mode == StyleMode.MINIMAL
+    assert qapp.styleSheet() == build_minimal_stylesheet(dark_theme.tokens)
+
+    # Calling with same mode is a no-op returning False
+    assert manager.set_style_mode("minimal") is False
+
+    # Switch to PALETTE
+    with qtbot.waitSignal(manager.theme_changed, timeout=1000):
+        assert manager.set_style_mode(StyleMode.PALETTE) is True
+    assert manager.style_mode == StyleMode.PALETTE
+    assert qapp.styleSheet() == ""
+
+    # Rollback to PALETTE if switching to FULL fails due to invalid custom QSS
+    manager._stylesheet_builder.qss = "QWidget { color: $bad_token_xyz; }"
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        manager.set_style_mode(StyleMode.FULL)
+    assert manager.style_mode == StyleMode.PALETTE
+
+    # Invalid mode raises ValueError
+    with pytest.raises(ValueError):
+        manager.set_style_mode("invalid_mode")
+
+
+def test_register_theme_sources_and_rollback_on_failure(
+    qapp: QApplication,
+    qtbot: QtBot,
+    tmp_path: Path,
+    temp_settings: QSettings,
+    dark_theme: Theme,
+    light_theme: Theme,
+) -> None:
+    """register_theme() should accept dict, Theme, .json, and .toml paths, and roll back on replacement failure."""
     manager = ThemeManager(settings=temp_settings)
 
-    new_theme = manager.toggle_dark_light()
-    assert new_theme == DEFAULT_LIGHT_THEME
-    assert manager.current_theme_name == DEFAULT_LIGHT_THEME
-
-    new_theme = manager.toggle_dark_light()
-    assert new_theme == DEFAULT_DARK_THEME
-    assert manager.current_theme_name == DEFAULT_DARK_THEME
-
-
-def test_register_custom_theme_and_load_file(
-    qapp: QApplication, tmp_path: Path, temp_settings: QSettings
-) -> None:
-    """Custom themes should register from dict or file and respect overwrite."""
-    manager = ThemeManager(settings=temp_settings, apply_on_init=False)
-
-    custom_dict = {
-        "name": "custom_solarized",
-        "display_name": "Custom Solarized",
+    # 1. From dictionary
+    custom_dict: dict[str, Any] = {
+        "name": "custom_dict_theme",
+        "display_name": "Custom Dict Theme",
         "is_dark": True,
-        "tokens": DARK_TOKENS.to_dict(),
+        "tokens": dark_theme.to_dict()["tokens"],
     }
-    registered = manager.register_theme(custom_dict, overwrite=False)
-    assert registered.name == "custom_solarized"
-    assert "custom_solarized" in manager.available_themes()
+    reg_dict = manager.register_theme(custom_dict, overwrite=False)
+    assert reg_dict.name == "custom_dict_theme"
+    assert "custom_dict_theme" in manager.available_themes
 
     with pytest.raises(ValueError, match="already registered"):
         manager.register_theme(custom_dict, overwrite=False)
 
-    json_path = tmp_path / "custom_nord.json"
-    nord_dict = {**custom_dict, "name": "custom_nord", "display_name": "Custom Nord"}
-    json_path.write_text(json.dumps(nord_dict), encoding="utf-8")
-
-    loaded = manager.load_theme_file(json_path)
-    assert loaded.name == "custom_nord"
-    manager.set_theme("custom_nord")
-    assert manager.current_theme_name == "custom_nord"
-
-
-def test_qsettings_persistence_save_and_restore(
-    qapp: QApplication, temp_settings: QSettings
-) -> None:
-    """Selected theme should persist in QSettings and restore across instances."""
-    manager1 = ThemeManager(settings=temp_settings)
-    manager1.set_theme(DEFAULT_LIGHT_THEME)
-
-    manager2 = ThemeManager(settings=temp_settings, apply_on_init=False)
-    restored = manager2.restore_state()
-    assert restored == DEFAULT_LIGHT_THEME
-    assert manager2.current_theme_name == DEFAULT_LIGHT_THEME
-
-    temp_settings.setValue("theme/active_theme", "deleted_theme")
-    fallback = manager2.restore_state()
-    assert fallback == DEFAULT_DARK_THEME
-
-
-def test_apply_theme_to_widget_and_register_widget(
-    qtbot: QtBot, temp_settings: QSettings
-) -> None:
-    """apply_theme_to_widget and register_widget should style and update widgets."""
-    manager = ThemeManager(settings=temp_settings)
-    widget = QWidget()
-    qtbot.addWidget(widget)
-
-    manager.apply_theme_to_widget(widget, DEFAULT_LIGHT_THEME)
-    assert (
-        widget.palette().color(QPalette.ColorRole.Window).name()
-        == LIGHT_TOKENS.surface.background
+    # 2. From Theme object
+    theme_obj = Theme.from_dict(
+        {
+            **custom_dict,
+            "name": "custom_obj_theme",
+            "display_name": "Custom Obj Theme",
+        }
     )
+    reg_obj = manager.register_theme(theme_obj)
+    assert reg_obj == theme_obj
+    assert "custom_obj_theme" in manager.available_themes
 
-    seen_themes: list[str] = []
-    manager.register_widget(widget, lambda theme: seen_themes.append(theme.name))
+    # 3. From .json file path
+    json_path = tmp_path / "custom_json.json"
+    json_dict = {
+        **custom_dict,
+        "name": "custom_json",
+        "display_name": "Custom JSON",
+    }
+    json_path.write_text(json.dumps(json_dict), encoding="utf-8")
+    reg_json = manager.register_theme(json_path)
+    assert reg_json.name == "custom_json"
+    assert "custom_json" in manager.available_themes
 
-    assert seen_themes == [DEFAULT_DARK_THEME]
+    # 4. From .toml file path
+    toml_src = (
+        Path(__file__).resolve().parent.parent
+        / "src"
+        / "qthemer"
+        / "resources"
+        / "themes"
+        / "nord.toml"
+    )
+    toml_copy = tmp_path / "custom_toml.toml"
+    toml_copy.write_text(
+        toml_src.read_text(encoding="utf-8").replace(
+            'name = "nord"', 'name = "custom_toml"'
+        ),
+        encoding="utf-8",
+    )
+    reg_toml = manager.register_theme(str(toml_copy))
+    assert reg_toml.name == "custom_toml"
+    assert "custom_toml" in manager.available_themes
 
-    manager.set_theme(DEFAULT_LIGHT_THEME)
-    assert seen_themes == [DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME]
-
-
-def test_apply_theme_to_widget_reuses_owned_proxy_style(
-    qtbot: QtBot, temp_settings: QSettings
-) -> None:
-    """Repeated apply_theme_to_widget calls should reuse a single widget-owned ThemedProxyStyle."""
-
-    manager = ThemeManager(settings=temp_settings)
-    widget = QWidget()
-    child = QWidget(widget)
-    qtbot.addWidget(widget)
-
-    manager.apply_theme_to_widget(widget, DEFAULT_LIGHT_THEME)
-    gc.collect()  # Ensure local style is not garbage-collected when out of scope
-
-    first_style = widget.findChild(ThemedProxyStyle)
-    assert isinstance(first_style, ThemedProxyStyle)
-    assert first_style.parent() is widget
-    assert first_style._theme == manager.get_theme(DEFAULT_LIGHT_THEME)
-
-    # Switching preview theme should update and reuse the same style instance
-    manager.apply_theme_to_widget(widget, DEFAULT_DARK_THEME)
-    assert widget.findChild(ThemedProxyStyle) is first_style
-    assert len(widget.findChildren(ThemedProxyStyle)) == 1
-    assert first_style._theme == manager.get_theme(DEFAULT_DARK_THEME)
-
-
-def test_invalid_stylesheet_does_not_corrupt_manager_state(
-    qapp: QApplication, temp_settings: QSettings
-) -> None:
-    """A failing custom QSS template should not overwrite _custom_qss or break subsequent set_theme calls."""
-    manager = ThemeManager(settings=temp_settings)
-    previous_qss = qapp.styleSheet()
-
-    with pytest.raises(KeyError, match="Unknown QSS token"):
-        manager.apply_stylesheet("QWidget { color: $nonexistent_token_xyz; }")
-
-    # State and visible stylesheet remain valid and uncorrupted
-    assert manager._custom_qss is None
-    assert qapp.styleSheet() == previous_qss
-
-    # Subsequent theme switches still succeed
-    manager.set_theme(DEFAULT_LIGHT_THEME)
-    assert manager.current_theme_name == DEFAULT_LIGHT_THEME
-
-
-def test_register_widget_unsubscribe_and_failing_callback(
-    qtbot: QtBot, temp_settings: QSettings
-) -> None:
-    """register_widget should roll back if initial call fails and support manual unsubscribe."""
-    manager = ThemeManager(settings=temp_settings)
-    widget = QWidget()
-    qtbot.addWidget(widget)
-
-    # 1. Failing initial callback must not leave a registered slot behind
-    def bad_callback(_theme) -> None:
-        raise RuntimeError("boom")
-
-    with pytest.raises(RuntimeError, match="boom"):
-        manager.register_widget(widget, bad_callback)
-
-    assert len(manager._widget_callbacks) == 0
-
-    # 2. Manual unsubscribe stops future notifications and is idempotent
-    seen: list[str] = []
-    unsubscribe = manager.register_widget(widget, lambda t: seen.append(t.name))
-    assert seen == [DEFAULT_DARK_THEME]
-
-    unsubscribe()
-    unsubscribe()  # Second call should be a safe no-op
-    assert len(manager._widget_callbacks) == 0
-
-    manager.set_theme(DEFAULT_LIGHT_THEME)
-    assert seen == [DEFAULT_DARK_THEME]
-
-    class CustomPlot(QWidget):
-        def refresh(self, _theme) -> None:
-            pass
-
-    plot = CustomPlot()
-    plot_ref = weakref.ref(plot)
-    manager.register_widget(plot, plot.refresh)
-    del plot
-    gc.collect()
-    assert plot_ref() is None
-
-
-def test_register_theme_reserves_system_and_reapplies_if_active(
-    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
-) -> None:
-    """register_theme should reject 'system' and auto-reapply when overwriting the active theme."""
-    manager = ThemeManager(settings=temp_settings)
-
-    # 1. 'system' is reserved
+    # 5. Rejects reserved 'system' name and unsupported types
     with pytest.raises(ValueError, match="reserved"):
-        manager.register_theme(
-            {
-                "name": "system",
-                "display_name": "Custom System",
-                "is_dark": True,
-                "tokens": DARK_TOKENS.to_dict(),
-            }
-        )
+        manager.register_theme({**custom_dict, "name": "system"})
+    with pytest.raises(TypeError, match="Unsupported theme type"):
+        manager.register_theme(12345)  # type: ignore[arg-type]
 
-    # 2. Replacing the currently active theme updates QApplication and emits theme_changed
+    # 6. Replacing active theme updates QApplication and emits theme_changed
     updated_active = {
         "name": DEFAULT_DARK_THEME,
         "display_name": "Updated Mocha",
         "is_dark": False,
-        "tokens": LIGHT_TOKENS.to_dict(),
+        "tokens": light_theme.to_dict()["tokens"],
     }
     with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
         manager.register_theme(updated_active, overwrite=True)
 
     assert blocker.args == [DEFAULT_DARK_THEME]
-    assert manager.current_theme.display_name == "Updated Mocha"
+    assert manager.theme.display_name == "Updated Mocha"
     assert (
         qapp.palette().color(QPalette.ColorRole.Window).name()
-        == LIGHT_TOKENS.surface.background
+        == light_theme.tokens.surface.background
     )
 
+    # 7. State rollback when replacing active theme fails to compile stylesheet
+    manager._stylesheet_builder.qss = "QWidget { color: $broken_token_xyz; }"
+    failing_replacement = {
+        "name": DEFAULT_DARK_THEME,
+        "display_name": "Should Roll Back",
+        "is_dark": True,
+        "tokens": dark_theme.to_dict()["tokens"],
+    }
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        manager.register_theme(failing_replacement, overwrite=True)
 
-def test_apply_stylesheet_and_reset_to_builtin(
-    qapp: QApplication, temp_settings: QSettings
-) -> None:
-    """apply_stylesheet(None) should clear the custom QSS template and restore the built-in QSS."""
-    manager = ThemeManager(settings=temp_settings)
-    builtin_qss = qapp.styleSheet()
-
-    manager.apply_stylesheet("QPushButton { color: $accent_primary; }")
-    assert manager._custom_qss is not None
-    assert (
-        qapp.styleSheet() == f"QPushButton {{ color: {DARK_TOKENS.accent.primary}; }}"
-    )
-
-    # Reset back to built-in stylesheet
-    manager.apply_stylesheet(None)
-    assert manager._custom_qss is None
-    assert qapp.styleSheet() == builtin_qss
+    # Registry entry and active theme must remain "Updated Mocha"
+    assert manager.get_theme(DEFAULT_DARK_THEME).display_name == "Updated Mocha"
+    assert manager.theme.display_name == "Updated Mocha"
 
 
-def test_custom_dark_light_pair_for_toggle_and_system(
+def test_bind_and_unbind_icon_weakref_and_refresh(
     qapp: QApplication,
+    qtbot: QtBot,
     temp_settings: QSettings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Configuring custom dark/light themes should control both toggle_dark_light and 'system'."""
+    """bind_icon() and unbind_icon() should track targets weakly and refresh icons on _apply_theme()."""
+    manager = ThemeManager(settings=temp_settings)
+
+    button = QPushButton("Play")
+    qtbot.addWidget(button)
+    action = QAction("Stop")
+
+    manager.bind_icon(button, QStyle.StandardPixmap.SP_MediaPlay)
+    manager.bind_icon(action, QStyle.StandardPixmap.SP_MediaStop)
+
+    assert button in manager._bound_icons
+    assert action in manager._bound_icons
+    assert not button.icon().isNull()
+    assert not action.icon().isNull()
+
+    # Spy on setIcon calls during theme switch
+    set_icon_calls: list[str] = []
+    orig_button_set_icon = button.setIcon
+    monkeypatch.setattr(
+        button,
+        "setIcon",
+        lambda icon: (set_icon_calls.append("button"), orig_button_set_icon(icon)),
+    )
+
+    manager.set_theme(DEFAULT_LIGHT_THEME)
+    assert "button" in set_icon_calls
+
+    # unbind_icon stops tracking and is idempotent
+    manager.unbind_icon(button)
+    manager.unbind_icon(button)
+    assert button not in manager._bound_icons
+
+    set_icon_calls.clear()
+    manager.set_theme(DEFAULT_DARK_THEME)
+    assert set_icon_calls == []
+
+    # WeakKeyDictionary automatically removes garbage-collected targets
+    ephemeral_action = QAction("Ephemeral")
+    action_ref = weakref.ref(ephemeral_action)
+    manager.bind_icon(ephemeral_action, QStyle.StandardPixmap.SP_MessageBoxInformation)
+    assert len(manager._bound_icons) == 2  # action + ephemeral_action
+
+    del ephemeral_action
+    gc.collect()
+    assert action_ref() is None
+    assert len(manager._bound_icons) == 1
+
+    # C++ deleted object raising RuntimeError during _refresh_bound_icons is cleaned up safely
+    def raise_runtime_error(_icon: Any) -> None:
+        raise RuntimeError("Internal C++ object already deleted")
+
+    monkeypatch.setattr(action, "setIcon", raise_runtime_error)
+    manager.set_theme(DEFAULT_LIGHT_THEME)
+    assert action not in manager._bound_icons
+
+
+def test_event_filter_dynamic_property_repolish_and_treeview_layout(
+    qapp: QApplication,
+    qtbot: QtBot,
+    temp_settings: QSettings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """eventFilter() should unpolish/polish widgets on DynamicPropertyChange guarded by _repolishing."""
+    manager = ThemeManager(settings=temp_settings)
+    btn = QPushButton("Danger")
+    qtbot.addWidget(btn)
+
+    events_seen: list[tuple[str, bool]] = []
+    style = btn.style()
+    orig_unpolish = style.unpolish
+    orig_polish = style.polish
+
+    def spy_unpolish(target: Any) -> None:
+        if target is btn:
+            events_seen.append(("unpolish", manager._repolishing))
+        orig_unpolish(target)
+
+    def spy_polish(target: Any) -> None:
+        if target is btn:
+            events_seen.append(("polish", manager._repolishing))
+        orig_polish(target)
+
+    monkeypatch.setattr(style, "unpolish", spy_unpolish)
+    monkeypatch.setattr(style, "polish", spy_polish)
+
+    # Changing a user dynamic property (e.g. variant="danger") triggers unpolish + polish with _repolishing=True
+    btn.setProperty("variant", "danger")
+    assert ("unpolish", True) in events_seen
+    assert ("polish", True) in events_seen
+    assert manager._repolishing is False
+
+    # Internal _qthemer_* properties are ignored and do not trigger repolish
+    events_seen.clear()
+    btn.setProperty("_qthemer_custom_internal", True)
+    assert events_seen == []
+
+    # QEvent.Type.Show on a QTreeView triggers doItemsLayout()
+    tree = QTreeView()
+    qtbot.addWidget(tree)
+    layout_called = False
+
+    def spy_do_items_layout() -> None:
+        nonlocal layout_called
+        layout_called = True
+
+    monkeypatch.setattr(tree, "doItemsLayout", spy_do_items_layout)
+    manager.eventFilter(tree, QEvent(QEvent.Type.Show))
+    assert layout_called is True
+
+
+def test_toggle_dark_light(
+    qapp: QApplication, temp_settings: QSettings
+) -> None:
+    """toggle_dark_light() should alternate between configured dark_theme and light_theme."""
     manager = ThemeManager(
         initial_theme="dracula",
         dark_theme="dracula",
@@ -307,155 +463,143 @@ def test_custom_dark_light_pair_for_toggle_and_system(
         settings=temp_settings,
     )
 
-    # 1. Toggling uses configured dark/light pair
     assert manager.toggle_dark_light() == "solarized_light"
+    assert manager.theme.name == "solarized_light"
+
     assert manager.toggle_dark_light() == "dracula"
-
-    # 2. Updating pair to a newly registered custom theme works for 'system'
-    custom_dark = {
-        "name": "brand_dark",
-        "display_name": "Brand Dark",
-        "is_dark": True,
-        "tokens": DARK_TOKENS.to_dict(),
-    }
-    custom_dark["tokens"]["accent"]["primary"] = "#123456"
-    manager.register_theme(custom_dark)
-    manager.set_dark_light_themes(dark="brand_dark")
-
-    monkeypatch.setattr(
-        "qthemer.manager.detect_system_dark_mode", lambda default=True: True
-    )
-    manager.set_theme("system")
-    assert manager.get_color("accent.primary") == "#123456"
+    assert manager.theme.name == "dracula"
 
 
-def test_init_with_custom_themes_and_restore_validation(
-    qapp: QApplication, temp_settings: QSettings
-) -> None:
-    """ThemeManager should accept custom themes at init and validate default_theme in restore_state."""
-    custom_theme = {
-        "name": "startup_custom",
-        "display_name": "Startup Custom",
-        "is_dark": True,
-        "tokens": DARK_TOKENS.to_dict(),
-    }
-    manager = ThemeManager(
-        initial_theme="startup_custom",
-        themes=[custom_theme],
-        settings=temp_settings,
-    )
-    assert manager.current_theme_name == "startup_custom"
-
-    # Invalid default_theme in restore_state raises KeyError even if a valid theme is saved
-    manager.save_state()
-    with pytest.raises(KeyError, match="Default theme"):
-        manager.restore_state(default_theme="nonexistent_fallback")
-
-
-def test_set_theme_force_is_keyword_only_and_icon_cache_normalizes_hex(
-    qapp: QApplication, temp_settings: QSettings
-) -> None:
-    """set_theme(force=...) must be keyword-only and _get_colored_icon_path must normalize colors."""
-    from qthemer.utils import _get_colored_icon_path
-
-    manager = ThemeManager(settings=temp_settings)
-    with pytest.raises(TypeError):
-        manager.set_theme(DEFAULT_DARK_THEME, True)  # type: ignore
-
-    path_upper = _get_colored_icon_path("check", "#CBA6F7")
-    path_lower = _get_colored_icon_path("check", "#cba6f7")
-    assert path_upper == path_lower
-    assert path_lower.endswith("check_cba6f7.svg")
-
-
-def test_system_backing_theme_replacement_and_atomic_pair_update(
+def test_detect_system_dark_mode_and_os_scheme_change(
     qapp: QApplication,
     qtbot: QtBot,
     temp_settings: QSettings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Replacing active system backing theme should refresh UI; failed pair updates must be atomic."""
-    monkeypatch.setattr(
-        "qthemer.manager.detect_system_dark_mode", lambda default=True: True
-    )
+    """detect_system_dark_mode() should query colorScheme() with fallback, and OS changes should update 'system'."""
+    hints = qapp.styleHints()
+
+    monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Dark)
+    assert ThemeManager.detect_system_dark_mode(default=False) is True
+
+    monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Light)
+    assert ThemeManager.detect_system_dark_mode(default=True) is False
+
+    monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Unknown)
+    assert ThemeManager.detect_system_dark_mode(default=True) is True
+    assert ThemeManager.detect_system_dark_mode(default=False) is False
+
+    # When active theme is "system", _on_system_color_scheme_changed updates theme and emits theme_changed
+    monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Dark)
     manager = ThemeManager(
         initial_theme="system",
         dark_theme="dracula",
         light_theme="solarized_light",
         settings=temp_settings,
     )
+    assert manager.theme.name == "system"
+    assert manager.theme.is_dark is True
 
-    # 1. Partial invalid pair update must not mutate dark_theme
-    with pytest.raises(KeyError, match="Light theme"):
-        manager.set_dark_light_themes(dark="nord", light="nonexistent_light")
-    assert manager._dark_theme_name == "dracula"
-
-    # 2. Replacing the active backing theme ('dracula') while 'system' is active refreshes 'system'
-    updated_dracula = manager.get_theme("dracula").to_dict()
-    updated_dracula["tokens"]["accent"]["primary"] = "#abcdef"
+    monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Light)
     with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
-        manager.register_theme(updated_dracula, overwrite=True)
+        manager._on_system_color_scheme_changed()
 
     assert blocker.args == ["system"]
-    assert manager.get_color("accent.primary") == "#abcdef"
-
-    # 3. Compilation failure during OS change must not corrupt published 'system' theme
-    manager._custom_qss = "QWidget { color: $invalid_token_xyz; }"
-    monkeypatch.setattr(
-        "qthemer.manager.detect_system_dark_mode", lambda default=True: False
-    )
-    with pytest.raises(KeyError, match="Unknown QSS token"):
-        manager._on_system_color_scheme_changed()
+    assert manager.theme.is_dark is False
     assert (
-        manager.current_theme.is_dark is True
-    )  # Still the previous valid dark system snapshot
+        manager.theme.tokens
+        == manager.get_theme("solarized_light").tokens
+    )
+
+    # Switching away from "system" and back to "system", plus OS change while non-system theme is active
+    manager.set_theme("dracula")
+    monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Dark)
+    manager._on_system_color_scheme_changed()
+    assert manager.get_theme("system").is_dark is True
+    assert manager.set_theme("system") is True
+
+    # Fallback when no QGuiApplication is running
+    monkeypatch.setattr("qthemer.manager.QGuiApplication.instance", lambda: None)
+    assert ThemeManager.detect_system_dark_mode(default=False) is False
+    monkeypatch.setattr("qthemer.manager.QApplication.instance", lambda: None)
+    with pytest.raises(TypeError, match="No QGuiApplication instance found"):
+        ThemeManager(settings=temp_settings)
 
 
-def test_unsubscribe_releases_closure_captures_while_handle_retained(
-    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
+def test_save_and_restore_state_via_qsettings(
+    qapp: QApplication, temp_settings: QSettings
 ) -> None:
-    """Calling unsubscribe() should release captured closure objects even if unsubscribe handle is kept."""
+    """save_state() and restore_state() should persist and recover theme selection via QSettings."""
+    manager1 = ThemeManager(settings=temp_settings)
+    manager1.set_theme(DEFAULT_LIGHT_THEME)
+
+    manager2 = ThemeManager(settings=temp_settings, apply_on_init=False)
+    restored = manager2.restore_state()
+    assert restored == DEFAULT_LIGHT_THEME
+    assert manager2.theme.name == DEFAULT_LIGHT_THEME
+
+    # Unrecognized saved theme falls back to default_theme
+    temp_settings.setValue("theme/active_theme", "deleted_theme")
+    fallback = manager2.restore_state(default_theme="nord")
+    assert fallback == "nord"
+    assert manager2.theme.name == "nord"
+
+    # Invalid default_theme raises KeyError
+    with pytest.raises(KeyError, match="Default theme"):
+        manager2.restore_state(default_theme="nonexistent_fallback")
+
+
+def test_apply_theme_to_widget_and_set_stylesheet(
+    qapp: QApplication,
+    qtbot: QtBot,
+    temp_settings: QSettings,
+    dark_theme: Theme,
+    light_theme: Theme,
+) -> None:
+    """apply_theme_to_widget() should isolate widget styling and reuse proxy style; set_stylesheet() should override and reset."""
     manager = ThemeManager(settings=temp_settings)
     widget = QWidget()
+    _child = QWidget(widget)
     qtbot.addWidget(widget)
 
-    class Payload:
-        pass
-
-    payload = Payload()
-    payload_ref = weakref.ref(payload)
-
-    def callback(_theme, _p: object = payload) -> None:
-        pass
-
-    unsub = manager.register_widget(widget, callback)
-    del callback
-    del payload
+    manager.apply_theme_to_widget(widget, DEFAULT_LIGHT_THEME)
     gc.collect()
-    assert payload_ref() is not None  # Alive while subscribed
 
-    unsub()
-    gc.collect()
-    assert payload_ref() is None  # Released even though 'unsub' is still in scope
+    assert (
+        widget.palette().color(QPalette.ColorRole.Window).name()
+        == light_theme.tokens.surface.background
+    )
+    first_style = widget.findChild(
+        ThemedProxyStyle, options=Qt.FindChildOption.FindDirectChildrenOnly
+    )
+    assert isinstance(first_style, ThemedProxyStyle)
+    assert first_style._theme == light_theme
 
+    # Second call reuses the same widget-owned ThemedProxyStyle instance
+    manager.apply_theme_to_widget(widget, DEFAULT_DARK_THEME)
+    assert (
+        widget.findChild(
+            ThemedProxyStyle, options=Qt.FindChildOption.FindDirectChildrenOnly
+        )
+        is first_style
+    )
+    assert first_style._theme == dark_theme
 
-def test_icon_cache_preserves_alpha(
-    qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
-) -> None:
-    """Icon cache must distinguish alpha values, and unpolish must restore preconfigured widget state."""
-    from pathlib import Path
+    # set_stylesheet() applies custom template and rolls back on invalid QSS
+    builtin_qss = qapp.styleSheet()
+    manager.set_stylesheet("QPushButton { color: $accent_primary; }")
+    assert (
+        qapp.styleSheet()
+        == f"QPushButton {{ color: {dark_theme.tokens.accent.primary}; }}"
+    )
 
-    from PySide6.QtCore import QMargins, Qt
-    from PySide6.QtWidgets import QPushButton, QSpinBox
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        manager.set_stylesheet("QWidget { color: $nonexistent_token_xyz; }")
+    assert (
+        qapp.styleSheet()
+        == f"QPushButton {{ color: {dark_theme.tokens.accent.primary}; }}"
+    )
 
-    from qthemer.utils import _get_colored_icon_path
-
-    # 1. Alpha vs opaque colors produce distinct cache files and SVG opacity
-    opaque_path = _get_colored_icon_path("check", "#ffff0000")
-    translucent_path = _get_colored_icon_path("check", "#80ff0000")
-    transparent_path = _get_colored_icon_path("check", "transparent")
-
-    assert opaque_path != translucent_path
-    assert opaque_path != transparent_path
-    assert 'opacity="' in Path(translucent_path).read_text(encoding="utf-8")
-    assert 'opacity="0"' in Path(transparent_path).read_text(encoding="utf-8")
+    # Reset back to built-in template
+    manager.set_stylesheet(None)
+    assert qapp.styleSheet() == builtin_qss
