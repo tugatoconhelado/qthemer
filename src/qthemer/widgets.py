@@ -139,6 +139,8 @@ def create_dialog_action(
     if shortcut is not None:
         action.setShortcut(QKeySequence(shortcut))
 
+    manager.bind_icon(action, "palette")
+
     def _open_dialog() -> None:
         dialog = ThemeSelectorDialog(parent=parent, manager=manager)
         try:
@@ -147,6 +149,7 @@ def create_dialog_action(
             dialog.deleteLater()
 
     action.triggered.connect(_open_dialog)
+
     return action
 
 

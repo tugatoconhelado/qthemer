@@ -10,23 +10,29 @@ from __future__ import annotations
 import weakref
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, Callable, Union
 
 from PySide6.QtCore import QEvent, QObject, QSettings, Qt, Signal, Slot
-from PySide6.QtGui import QAction, QGuiApplication, QPalette
+from PySide6.QtGui import QAction, QGuiApplication, QIcon, QImage, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
     QApplication,
     QStyle,
+    QSystemTrayIcon,
     QTreeView,
     QWidget,
 )
 
+from qthemer.icons import get_colored_icon_path
 from qthemer.palette import build_palette
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import StyleMode, StyleSheetBuilder
 from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
+
+IconSource = (
+    QStyle.StandardPixmap | str | Path | tuple[QIcon, QIcon] | Callable[[Theme], QIcon]
+)
 
 
 class ThemeManager(QObject):
@@ -144,7 +150,8 @@ class ThemeManager(QObject):
         self._auto_save = auto_save
         self._repolishing: bool = False
         self._bound_icons: weakref.WeakKeyDictionary[
-            QAction | QAbstractButton, QStyle.StandardPixmap
+            QAction | QAbstractButton | QSystemTrayIcon,
+            IconSource | tuple[QIcon, QIcon] | tuple[IconSource, str],
         ] = weakref.WeakKeyDictionary()
         self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
         app.setStyle(self._proxy_style)
@@ -760,24 +767,87 @@ class ThemeManager(QObject):
             return False
         return default
 
-    def bind_icon(
+    def get_icon(
         self,
-        target: QAction | QAbstractButton,
-        icon: QStyle.StandardPixmap,
-    ) -> None:
-        """Bind a standard Qt pixmap icon to a button or action for auto-updating.
+        source: IconSource,
+        *,
+        color: str = "text.primary",
+    ) -> QIcon:
+        """Resolve and return a ``QIcon`` for an icon source using the active theme.
 
-        Sets the target's icon immediately to the themed vector SVG version of
-        ``icon``, and automatically updates the icon whenever the theme changes.
-        Uses a weak reference dictionary so destroyed widgets are cleaned up
-        automatically without leaking memory or dangling signals.
+        Renders a native vector ``QIcon`` matching the current theme's palette.
+        Supports standard Qt pixmaps, bundled SVG names, custom file paths,
+        dark/light pairs, and factory callables.
 
         Parameters
         ----------
-        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton
-            Action or button widget to receive the icon.
-        icon : PySide6.QtWidgets.QStyle.StandardPixmap
-            Standard Qt pixmap enum (e.g. ``QStyle.StandardPixmap.SP_MessageBoxInformation``).
+        source : IconSource
+            Standard Qt pixmap enum (``QStyle.StandardPixmap``), external SVG
+            file path (``pathlib.Path``), bundled icon template name (``str``),
+            explicit ``(dark_icon, light_icon)`` tuple pair, or factory callable
+            accepting a ``Theme`` and returning a ``QIcon``.
+        color : str, default="text.primary"
+            Semantic color token used when tinting SVG templates (e.g.
+            ``"text.primary"``, ``"accent.primary"``, ``"status.error"``).
+            Ignored if ``source`` is a ``StandardPixmap``, tuple pair, or callable.
+
+        Returns
+        -------
+        PySide6.QtGui.QIcon
+            The resolved vector icon object ready for use with widgets or
+            ``QApplication.setWindowIcon()``.
+
+        Examples
+        --------
+        >>> # Get a themed icon for an external SVG
+        >>> icon = manager.get_icon(Path("assets/laser.svg"), color="status.error")
+        >>> app.setWindowIcon(icon)
+        >>> # Get a standard Qt pixmap icon
+        >>> info_icon = manager.get_icon(QStyle.StandardPixmap.SP_MessageBoxInformation)
+        """
+        spec = (source, color) if isinstance(source, (str, Path)) else source
+        return self._resolve_icon(spec)
+
+    def bind_icon(
+        self,
+        target: QAction | QAbstractButton | QSystemTrayIcon,
+        source: IconSource | None = None,
+        *,
+        color: str = "text.primary",
+        dark: QIcon | None = None,
+        light: QIcon | None = None,
+    ) -> None:
+        """Bind an icon to a button, action, or system tray icon for auto-updating.
+
+        Sets the target's icon immediately and automatically updates it whenever
+        the active theme changes (including dark/light toggle and OS color scheme
+        switches).
+
+        Uses a weak-reference dictionary so destroyed widgets, actions, or tray
+        icons are cleaned up automatically without leaking memory or dangling signals.
+
+        Parameters
+        ----------
+        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton or PySide6.QtWidgets.QSystemTrayIcon
+            UI control receiving the icon.
+        source : IconSource or None, default=None
+            Icon specification to bind:
+            - ``QStyle.StandardPixmap``: Standard Qt system icon.
+            - ``pathlib.Path``: External SVG file on disk (recolored via ``color``).
+            - ``str``: Name of a bundled SVG template (recolored via ``color``).
+            - ``Callable[[Theme], QIcon]``: Custom icon factory.
+            - ``tuple[QIcon, QIcon]``: Explicit dark and light icon pair.
+        color : str, default="text.primary"
+            Semantic color token used when tinting SVG templates.
+        dark : PySide6.QtGui.QIcon or None, optional
+            Icon to display when the active theme is dark (used together with ``light``).
+        light : PySide6.QtGui.QIcon or None, optional
+            Icon to display when the active theme is light (used together with ``dark``).
+
+        Raises
+        ------
+        ValueError
+            If neither ``source`` nor both ``dark`` and ``light`` icons are provided.
 
         Notes
         -----
@@ -787,24 +857,51 @@ class ThemeManager(QObject):
 
         Examples
         --------
-        >>> from PySide6.QtWidgets import QPushButton, QStyle
+        >>> from PySide6.QtWidgets import QPushButton, QStyle, QSystemTrayIcon
+        >>> from pathlib import Path
+        >>>
+        >>> # Standard Qt system pixmap
         >>> button = QPushButton("Info")
         >>> manager.bind_icon(button, QStyle.StandardPixmap.SP_MessageBoxInformation)
+        >>>
+        >>> # External custom SVG path with status color
+        >>> laser_btn = QPushButton("Laser")
+        >>> manager.bind_icon(laser_btn, Path("icons/laser.svg"), color="status.error")
+        >>>
+        >>> # System Tray Icon (tracks OS dark/light menu bars)
+        >>> tray = QSystemTrayIcon()
+        >>> manager.bind_icon(tray, Path("icons/tray.svg"))
         """
-        self._bound_icons[target] = icon
-        target.setIcon(self._proxy_style.standardIcon(icon))
+        if dark is not None and light is not None:
+            spec = (dark, light)
 
-    def unbind_icon(self, target: QAction | QAbstractButton) -> None:
+        elif source is not None:
+            spec: IconSource | tuple[IconSource, str] = (
+                (source, color) if isinstance(source, (str, Path)) else source
+            )
+        else:
+            raise ValueError(
+                "Must provide either 'source' or both 'dark' and 'light' icons."
+            )
+
+        self._bound_icons[target] = spec
+        target.setIcon(self._resolve_icon(spec))
+
+    def unbind_icon(
+        self,
+        target: QAction | QAbstractButton | QSystemTrayIcon,
+    ) -> None:
         """Unbind a previously registered icon target from auto-updating.
 
         Parameters
         ----------
-        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton
-            Action or button previously passed to ``bind_icon()``.
+        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton or PySide6.QtWidgets.QSystemTrayIcon
+            Target previously passed to ``bind_icon()``.
 
         Examples
         --------
         >>> manager.unbind_icon(button)
+        >>> manager.unbind_icon(tray)
         """
         self._bound_icons.pop(target, None)
 
@@ -815,9 +912,46 @@ class ThemeManager(QObject):
         style and safely discarding any underlying C++ objects that were deleted
         by Qt.
         """
-        for target, pixmap in list(self._bound_icons.items()):
+        for target, spec in list(self._bound_icons.items()):
             try:
-                target.setIcon(self._proxy_style.standardIcon(pixmap))
+                target.setIcon(self._resolve_icon(spec))
             except RuntimeError:
                 # Underlying C++ object was deleted by Qt
                 self._bound_icons.pop(target, None)
+
+    def _resolve_icon(self, spec: Any) -> QIcon:
+        """Resolve an icon specification against the currently active theme.
+
+        Parameters
+        ----------
+        spec : Any
+            Specification tuple, callable, ``StandardPixmap``, or ``(dark, light)`` pair.
+
+        Returns
+        -------
+        PySide6.QtGui.QIcon
+            Constructed vector ``QIcon`` matching the theme.
+        """
+
+        # 1. Custom callable factory: lambda theme: QIcon(...)
+        if callable(spec):
+            return spec(self.theme)
+
+        # 2. Dark / Light QIcon pair
+        if isinstance(spec, tuple) and len(spec) == 2 and isinstance(spec[0], QIcon):
+            dark_icon, light_icon = spec
+            return dark_icon if self.theme.is_dark else light_icon
+
+        # 3. SVG name or file path with a color token: ("sun", "accent.primary")
+        if isinstance(spec, tuple) and len(spec) == 2:
+            icon_name_or_path, color_token = spec
+            hex_color = self.theme.get_color(color_token)
+            # Both bundled names AND external Paths go through the vector cache!
+            cached_path = get_colored_icon_path(icon_name_or_path, hex_color)
+            return QIcon(cached_path)
+
+        # 4. QStyle.StandardPixmap enum
+        if isinstance(spec, QStyle.StandardPixmap):
+            return self._proxy_style.standardIcon(spec)
+
+        return QIcon()

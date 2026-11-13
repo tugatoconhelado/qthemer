@@ -43,7 +43,8 @@ Examples
 
 from __future__ import annotations
 
-from qthemer.manager import ThemeManager
+from qthemer.icons import clear_icon_cache
+from qthemer.manager import IconSource, ThemeManager
 from qthemer.stylesheet import StyleMode
 from qthemer.theme import Theme
 from qthemer.tokens import ColorTokens
@@ -55,10 +56,12 @@ from qthemer.widgets import (
 
 __all__ = [
     "ColorTokens",
+    "IconSource",
     "StyleMode",
     "Theme",
     "ThemeManager",
     "ThemeSelectorDialog",
+    "clear_icon_cache",
     "create_dialog_action",
     "create_toggle_action",
 ]
