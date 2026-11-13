@@ -7,13 +7,21 @@ labels, and disabled states) used inside ``ThemeSelectorDialog`` and standalone 
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QIcon, QPixmap, QStandardItem, QStandardItemModel
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import (
+    QBrush,
+    QGuiApplication,
+    QIcon,
+    QPixmap,
+    QStandardItem,
+    QStandardItemModel,
+)
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFrame,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -738,3 +746,80 @@ class ThemePreviewWidget(QWidget, _TabMixin):
             menu.exec(widget.mapToGlobal(pos))
         finally:
             menu.deleteLater()
+
+
+class StandardPixmapGallery(QWidget):
+    """Gallery displaying all QStyle.StandardPixmap icons."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._items: list[tuple[str, QStyle.StandardPixmap, QToolButton]] = []
+
+        layout = QVBoxLayout(self)
+
+        # Optional search bar
+        self.search_box = QLineEdit()
+        self.search_box.setPlaceholderText(
+            "Filter standard icons (e.g., 'dialog', 'arrow', 'file')..."
+        )
+        self.search_box.textChanged.connect(self._filter_items)
+        layout.addWidget(self.search_box)
+
+        # Scroll Area for the grid of icons
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        container = QWidget()
+        self.grid = QGridLayout(container)
+        self.grid.setSpacing(12)
+
+        # Introspect all SP_ enums
+        self._populate_grid()
+
+        scroll.setWidget(container)
+        layout.addWidget(scroll)
+
+    def _populate_grid(self) -> None:
+        # Dynamically discover all standard pixmaps
+        sp_members = sorted(
+            [name for name in dir(QStyle.StandardPixmap) if name.startswith("SP_")]
+        )
+
+        cols = 3  # Or 4 depending on window width
+        for index, name in enumerate(sp_members):
+            sp_enum = getattr(QStyle.StandardPixmap, name)
+
+            btn = QToolButton()
+            btn.setIconSize(QSize(32, 32))
+            btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            # Strip SP_ prefix for cleaner label, or keep it
+            clean_name = name.removeprefix("SP_")
+            btn.setText(clean_name)
+            btn.setToolTip(f"QStyle.StandardPixmap.{name}\n(Click to copy)")
+            btn.setSizePolicy(
+                btn.sizePolicy().horizontalPolicy(), btn.sizePolicy().verticalPolicy()
+            )
+
+            # Click to copy
+            btn.clicked.connect(lambda _, n=name: self._copy_to_clipboard(n))
+
+            row, col = divmod(index, cols)
+            self.grid.addWidget(btn, row, col)
+            self._items.append((name, sp_enum, btn))
+
+        self.refresh_icons()
+
+    def refresh_icons(self) -> None:
+        """Refresh icon pixmaps from the current active QStyle."""
+        style = self.style()
+        for name, sp_enum, btn in self._items:
+            btn.setIcon(style.standardIcon(sp_enum))
+
+    def _filter_items(self, text: str) -> None:
+        query = text.strip().lower()
+        for name, _, btn in self._items:
+            btn.setVisible(query in name.lower())
+
+    def _copy_to_clipboard(self, enum_name: str) -> None:
+        clipboard = QGuiApplication.clipboard()
+        if clipboard:
+            clipboard.setText(f"QStyle.StandardPixmap.{enum_name}")

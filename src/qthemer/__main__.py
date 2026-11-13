@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from qthemer import StyleMode, create_dialog_action, create_toggle_action
 from qthemer.manager import ThemeManager
+from qthemer.preview import StandardPixmapGallery
 from qthemer.resources.ui.main_window import Ui_MainWindow
 
 
@@ -85,6 +86,10 @@ class DemoMainWindow(QMainWindow, Ui_MainWindow):
         self.critical_btn.clicked.connect(
             lambda _: self._open_example_messagebox("critical")
         )
+
+        self.pixmap_gallery = StandardPixmapGallery()
+        self.toolBox.insertItem(4, self.pixmap_gallery, "Standard Pixmaps")
+        self.manager.theme_changed.connect(self.pixmap_gallery.refresh_icons)
 
     def _build_menus_and_toolbar(self) -> None:
         menu_bar = self.menuBar()
