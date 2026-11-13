@@ -56,6 +56,9 @@ class DemoMainWindow(QMainWindow, Ui_MainWindow):
         self._build_menus_and_toolbar()
         self._build_status_bar()
 
+        self.checkBox_13.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.checkBox_14.setCheckState(Qt.CheckState.PartiallyChecked)
+
         self.pushButton_file_dialog.clicked.connect(
             lambda: QFileDialog.getOpenFileName(self)
         )

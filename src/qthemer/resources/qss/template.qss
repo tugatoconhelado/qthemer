@@ -139,7 +139,6 @@
         border: 1px solid ${accent_primary_pressed};
     }
 
-    /* Only turns accent if you set button.setProperty("primary", True) */
     QPushButton[variant="primary"] {
         background-color: ${accent_primary};
         color: ${accent_text};
@@ -201,7 +200,7 @@
         border: none;
         color: ${accent_primary};
         padding: 0px 4px;
-        min-height: auto;
+        min-height: 0px;
     }
     QPushButton[variant="link"]:hover {
         color: ${accent_primary_hover};
@@ -386,7 +385,6 @@
     QPushButton:default:focus,
     QPushButton[variant="primary"]:focus,
     QPushButton[variant="danger"]:focus,
-    QPushButton#dangerButton:focus,
     QPushButton[variant="success"]:focus,
     QPushButton[variant="warning"]:focus {
         border: 1px solid ${surface_border_focus};
@@ -506,22 +504,29 @@
     }
 
     /* --- CheckBox Indicator --- */
-
+    QGroupBox::indicator,
+    QAbstractItemView::indicator,
     QCheckBox::indicator {
-        width: 16px;
-        height: 16px;
+        width: 14px;
+        height: 14px;
         background-color: ${surface_base};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius_small};
     }
+    QGroupBox::indicator:hover,
+    QAbstractItemView::indicator:hover,
     QCheckBox::indicator:hover {
         border: 1px solid ${surface_border_hover};
     }
+    QGroupBox::indicator:checked,
+    QAbstractItemView::indicator:checked,
     QCheckBox::indicator:checked {
         background-color: ${accent_primary};
         border: 1px solid ${accent_primary};
         image: url(${icon:check:accent_text});
     }
+    QGroupBox::indicator:checked:hover,
+    QAbstractItemView::indicator:checked:hover,
     QCheckBox::indicator:checked:hover {
         background-color: ${accent_primary_hover};
         border: 1px solid ${accent_primary_hover};
@@ -535,24 +540,33 @@
         background-color: ${accent_primary_hover};
         border: 1px solid ${accent_primary_hover};
     }
+    QGroupBox::indicator:disabled,
+    QAbstractItemView::indicator:disabled,
     QCheckBox::indicator:disabled {
         background-color: ${surface_background};
         border: 1px solid ${surface_border};
     }
+    QGroupBox::indicator:checked:disabled,
+    QAbstractItemView::indicator:checked:disabled,
     QCheckBox::indicator:checked:disabled {
         background-color: ${text_disabled};
         border: 1px solid ${text_disabled};
         image: url(${icon:check:surface_background});
     }
+    QCheckBox::indicator:indeterminate:disabled {
+        background-color: ${text_disabled};
+        border: 1px solid ${text_disabled};
+        image: url(${icon:minus:surface_background});
+    }
 
     /* --- RadioButton Indicator  --- */
 
     QRadioButton::indicator {
-        width: 16px;
-        height: 16px;
+        width: 14px;
+        height: 14px;
         background-color: ${surface_base};
         border: 1px solid ${surface_border};
-        border-radius: 9px;
+        border-radius: 8px;
     }
     QRadioButton::indicator:hover {
         border: 1px solid ${surface_border_hover};
@@ -579,7 +593,6 @@
         image: url(${icon:circle:surface_background});
     }
 
-    /* Focus styling for unchecked indicators */
     QCheckBox::indicator:focus,
     QRadioButton::indicator:focus {
         border: 1px solid ${surface_border_focus};
@@ -945,7 +958,7 @@
 
     QSlider::groove:horizontal {
         background-color: ${surface_base};
-        border: 1px solid ${surface_border};
+        border: 1px solid transparent;
         height: 6px;
         border-radius: 3px;
     }
@@ -977,11 +990,11 @@
 
     QSlider::groove:vertical{
         background-color: ${surface_base};
-        border: 1px solid ${surface_border};
+        border: 1px solid transparent;
         width: 6px;
         border-radius: 3px;
     }
-    QSlider::sub-page:vertical{
+    QSlider::add-page:vertical{
         background-color: ${accent_primary};
         border-radius: 3px;
     }
@@ -999,7 +1012,7 @@
     QSlider::handle:vertical:pressed {
         background-color: ${accent_primary_pressed};
     }
-    QSlider::sub-page:vertical:disabled {
+    QSlider::add-page:vertical:disabled {
         background-color: ${surface_border};
     }
     QSlider::handle:vertical:disabled {
@@ -1158,7 +1171,7 @@
         subcontrol-origin: margin;
         subcontrol-position: top left;
         left: 12px;
-        padding: 0px 6px;
+        padding: 2px 6px;
         color: ${text_primary};
         background-color: ${surface_background};
     }
@@ -1167,6 +1180,7 @@
     QGroupBox::title:disabled {
         color: ${text_disabled};
     }
+
 
 /* -----Data Views (QTableView, QTreeView, QListView)----- */
 
@@ -1336,12 +1350,10 @@
         background-color: ${surface_alt};
         border: 1px solid ${surface_border};
     }
-
     QToolButton:pressed {
         background-color: ${surface_alt_pressed};
         border: 1px solid ${surface_border_focus};
     }
-
     QToolButton:checked {
         background-color: ${accent_selection};
         color: ${text_primary};
@@ -1353,7 +1365,6 @@
         background-color: ${accent_selection_hover};
         border: 1px solid ${accent_primary_hover};
     }
-
     QToolButton:checked:pressed {
         background-color: ${surface_alt_pressed};
         border: 1px solid ${surface_border_focus};
@@ -1367,11 +1378,75 @@
     QToolButton:focus {
         border: 1px solid ${surface_border_focus};
     }
-
     QToolButton:disabled {
         background-color: transparent;
         color: ${text_disabled};
         border: 1px solid transparent;
+    }
+
+    QToolButton:open {
+        background-color: ${surface_alt_pressed};
+        border: 1px solid transparent;
+    }
+
+    /* Split button (MenuButtonPopup) */
+    QToolButton[popupMode="1"] {
+        padding-right: 24px;
+    }
+
+    QToolButton::menu-button {
+        border: none;
+        border-left: 1px solid transparent;
+        border-top-right-radius: ${geometry_border_radius};
+        border-bottom-right-radius: ${geometry_border_radius};
+        width: 18px;
+    }
+    QToolButton::menu-button:hover,
+    QToolButton[popupMode="1"]::menu-button:open {
+        border-left: 1px solid ${surface_border};
+    }
+    QToolButton::menu-button:hover {
+        background-color: ${surface_alt};
+        border: 1px solid ${surface_border};
+    }
+    QToolButton::menu-button:pressed,
+    QToolButton::menu-button:open {
+        background-color: ${surface_alt_pressed};
+        border: 1px solid transparent;
+    }
+
+    QToolButton::menu-arrow {
+        image: url(${icon:chevron_down:text_muted});
+        width: 10px;
+        height: 10px;
+    }
+    QToolButton::menu-arrow:hover,
+    QToolButton::menu-arrow:open {
+        image: url(${icon:chevron_down:text_primary});
+    }
+    QToolButton::menu-arrow:disabled {
+        image: url(${icon:chevron_down:text_disabled});
+    }
+
+    /* Single button with menu (InstantPopup) */
+    QToolButton[popupMode="2"] {
+        padding-right: 22px;
+    }
+
+    QToolButton::menu-indicator {
+        image: url(${icon:chevron_down:text_muted});
+        subcontrol-origin: padding;
+        subcontrol-position: right center;
+        width: 10px;
+        height: 10px;
+        right: 6px;
+    }
+    QToolButton::menu-indicator:hover,
+    QToolButton::menu-indicator:open {
+        image: url(${icon:chevron_down:text_primary});
+    }
+    QToolButton::menu-indicator:disabled {
+        image: url(${icon:chevron_down:text_disabled});
     }
 
 /* -----QMenuBar & QMenu----- */
@@ -1489,12 +1564,12 @@
         subcontrol-position: right center;
         subcontrol-origin: padding;
         right: 6px;
-        image: url(${icon:close:text_muted});
+        image: url(${icon:x:text_muted});
     }
 
     QDockWidget::close-button:hover {
         background: ${surface_alt_hover};
-        image: url(${icon:close:text_primary});
+        image: url(${icon:x:text_primary});
     }
 
     QDockWidget::float-button {
@@ -1536,6 +1611,17 @@
         margin-right: 8px;
         qproperty-expanding: 1;
     }
+
+    QMainWindow > QTabBar::tab:bottom {
+        margin-bottom: 8px;
+    }
+    QMainWindow > QTabBar::tab:bottom:first {
+        margin-left: 8px;
+    }
+    QMainWindow > QTabBar::tab:bottom:last {
+        margin-right: 8px;
+    }
+
 
 /* -----QMdiArea & QMdiSubWindow ----- */
 
@@ -1583,6 +1669,14 @@
         margin-bottom: 8px;
         margin-top: 0px;
     }
+    QTabWidget::pane:left {
+        margin-left: 8px;
+        margin-right: 0px;
+    }
+    QTabWidget::pane:right {
+        margin-right: 8px;
+        margin-left: 0px;
+    }
     QTabWidget::pane {
         background-color: ${surface_background};
         border: 1px solid ${surface_border};
@@ -1597,13 +1691,14 @@
         qproperty-drawBase: 0;
         background-color: ${surface_alt};
         border-radius: ${geometry_border_radius};
-        padding: ${geometry_padding_loose};
+        padding: 4px;
         outline: none;
     }
 
     QTabBar::tab {
         background-color: transparent;
         color: ${text_muted};
+        border: 1px solid transparent;
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
         outline: none;
@@ -1614,7 +1709,6 @@
     QTabBar::tab:selected {
         background-color: ${surface_background};
         color: ${text_primary};
-        font-weight: 600;
         border: 1px solid ${surface_border};
     }
     QTabBar::tab:disabled {
@@ -1622,23 +1716,21 @@
         color: ${text_disabled};
     }
 
-    QTabBar::tab:bottom {
-        margin-bottom: 8px;
-    }
-    QTabBar::tab:bottom:first {
-        margin-left: 8px;
-    }
-    QTabBar::tab:bottom:last {
-        margin-right: 8px;
+    QTabBar::tab:left,
+    QTabBar::tab:right {
+        padding: 14px 5px; /* swapped for vertical tabs */
     }
 
+
     QTabBar::close-button {
-        image: url(${icon:close:text_muted});
-        border-radius: ${geometry_border_radius_small};
-        padding: 2px;
+        image: url(${icon:x:text_muted});
+        border-radius: ${geometry_border_radius};
+        padding: 3px;
+        min-width: 14px;
+        min-height: 14px;
     }
     QTabBar::close-button:hover {
-        image: url(${icon:close:text_primary});
+        image: url(${icon:x:text_primary});
         background-color: ${surface_alt_hover};
     }
     QTabBar::close-button:pressed {

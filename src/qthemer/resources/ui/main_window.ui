@@ -34,7 +34,7 @@
         <item row="0" column="0">
          <widget class="QToolBox" name="toolBox">
           <property name="currentIndex">
-           <number>14</number>
+           <number>2</number>
           </property>
           <widget class="QWidget" name="page_22">
            <property name="geometry">
@@ -962,6 +962,9 @@
                  <widget class="QCheckBox" name="checkBox_13">
                   <property name="text">
                    <string>Partially Checked and Enabled CheckBox</string>
+                  </property>
+                  <property name="checked">
+                   <bool>false</bool>
                   </property>
                   <property name="tristate">
                    <bool>true</bool>
@@ -1909,7 +1912,7 @@
                 </property>
                 <property name="dateTime">
                  <datetime>
-                  <hour>17</hour>
+                  <hour>20</hour>
                   <minute>0</minute>
                   <second>0</second>
                   <year>1991</year>
@@ -1982,7 +1985,7 @@
                <widget class="QDateEdit" name="dateEdit">
                 <property name="dateTime">
                  <datetime>
-                  <hour>12</hour>
+                  <hour>15</hour>
                   <minute>0</minute>
                   <second>0</second>
                   <year>1991</year>
