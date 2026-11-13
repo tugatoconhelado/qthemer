@@ -8,12 +8,12 @@ binds dynamic vector SVG icons, and handles state persistence via QSettings.
 from __future__ import annotations
 
 import weakref
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Callable, Union
+from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, QSettings, Qt, Signal, Slot
-from PySide6.QtGui import QAction, QGuiApplication, QIcon, QImage, QPalette, QPixmap
+from PySide6.QtGui import QAction, QGuiApplication, QIcon, QPalette
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -719,7 +719,7 @@ class ThemeManager(QObject):
             and isinstance(watched, QWidget)
             and not self._repolishing
         ):
-            prop_name = bytes(event.propertyName())
+            prop_name = bytes(event.propertyName())  # type: ignore
 
             # Ignore internal qthemer state properties to avoid re-triggering
             if not prop_name.startswith(b"_qthemer_"):

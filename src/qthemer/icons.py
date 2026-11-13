@@ -133,7 +133,7 @@ def get_colored_icon_path(icon: str | Path, hex_color: str) -> str:
 
 STANDARD_ICON_MAP: dict[QStyle.StandardPixmap, dict[str, str]] = {
     # Title bar, dock and tab controls
-    QStyle.StandardPixmap.SP_TitleBarCloseButton: {"id": "close"},
+    QStyle.StandardPixmap.SP_TitleBarCloseButton: {"id": "x"},
     QStyle.StandardPixmap.SP_TitleBarNormalButton: {"id": "float"},
     QStyle.StandardPixmap.SP_TitleBarMinButton: {"id": "minus"},
     QStyle.StandardPixmap.SP_TitleBarMenuButton: {"id": "menu"},
@@ -141,8 +141,8 @@ STANDARD_ICON_MAP: dict[QStyle.StandardPixmap, dict[str, str]] = {
     QStyle.StandardPixmap.SP_TitleBarShadeButton: {"id": "panel_top_close"},
     QStyle.StandardPixmap.SP_TitleBarUnshadeButton: {"id": "panel_top_open"},
     QStyle.StandardPixmap.SP_TitleBarContextHelpButton: {"id": "question_mark"},
-    QStyle.StandardPixmap.SP_DockWidgetCloseButton: {"id": "close"},
-    QStyle.StandardPixmap.SP_TabCloseButton: {"id": "close"},
+    QStyle.StandardPixmap.SP_DockWidgetCloseButton: {"id": "x"},
+    QStyle.StandardPixmap.SP_TabCloseButton: {"id": "x"},
     QStyle.StandardPixmap.SP_TabScrollLeftButton: {"id": "chevron_left"},
     QStyle.StandardPixmap.SP_TabScrollRightButton: {"id": "chevron_right"},
     QStyle.StandardPixmap.SP_TabScrollUpButton: {"id": "chevron_up"},
@@ -168,10 +168,10 @@ STANDARD_ICON_MAP: dict[QStyle.StandardPixmap, dict[str, str]] = {
     QStyle.StandardPixmap.SP_ToolBarHorizontalExtensionButton: {"id": "chevrons_right"},
     QStyle.StandardPixmap.SP_ToolBarVerticalExtensionButton: {"id": "chevrons_down"},
     QStyle.StandardPixmap.SP_BrowserReload: {"id": "refresh_cw"},
-    QStyle.StandardPixmap.SP_BrowserStop: {"id": "close"},
+    QStyle.StandardPixmap.SP_BrowserStop: {"id": "x"},
     # Media Controls
     QStyle.StandardPixmap.SP_MediaPlay: {"id": "play"},
-    QStyle.StandardPixmap.SP_MediaStop: {"id": "stop"},
+    QStyle.StandardPixmap.SP_MediaStop: {"id": "square"},
     QStyle.StandardPixmap.SP_MediaPause: {"id": "pause"},
     QStyle.StandardPixmap.SP_MediaSkipForward: {"id": "skip_forward"},
     QStyle.StandardPixmap.SP_MediaSkipBackward: {"id": "skip_back"},
@@ -227,6 +227,6 @@ STANDARD_ICON_MAP: dict[QStyle.StandardPixmap, dict[str, str]] = {
     QStyle.StandardPixmap.SP_FileDialogContentsView: {"id": "layout_grid"},
     QStyle.StandardPixmap.SP_FileDialogInfoView: {"id": "info"},
     # Miscellaneous
-    QStyle.StandardPixmap.SP_LineEditClearButton: {"id": "close"},
+    QStyle.StandardPixmap.SP_LineEditClearButton: {"id": "x"},
     QStyle.StandardPixmap.SP_VistaShield: {"id": "shield_exclamation_point"},
 }
