@@ -53,7 +53,7 @@
         color: ${accent_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
-        padding: 4px;
+        padding: ${geometry_padding_container};
     }
     QLCDNumber:disabled {
         background-color: ${surface_background};
@@ -79,7 +79,7 @@
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
-        min-height: 18px;
+        min-height: ${geometry_control_min_height};
         outline: none;
     }
     QPushButton:hover {
@@ -199,7 +199,7 @@
         background-color: transparent;
         border: none;
         color: ${accent_primary};
-        padding: 0px 4px;
+        padding: 0px ${geometry_spacing_s};
         min-height: 0px;
     }
     QPushButton[variant="link"]:hover {
@@ -213,11 +213,11 @@
     /* Icon Button (Square 1:1 aspect ratio) */
     QPushButton[variant="icon"],
     QPushButton[size="icon"] {
-        min-width: 28px;
-        max-width: 28px;
-        min-height: 28px;
-        max-height: 28px;
-        padding: 4px;
+        min-width: ${geometry_row_height};
+        max-width: ${geometry_row_height};
+        min-height: ${geometry_row_height};
+        max-height: ${geometry_row_height};
+        padding: ${geometry_padding_container};
     }
 
     QPushButton[variant="danger"] {
@@ -405,7 +405,7 @@
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
-        min-height: 18px;
+        min-height: ${geometry_control_min_height};
         selection-background-color: ${accent_selection};
         selection-color: ${text_primary};
     }
@@ -462,7 +462,7 @@
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
-        min-height: 18px;
+        min-height: ${geometry_control_min_height};
     }
     QKeySequenceEdit:focus {
         border: 1px solid ${surface_border_focus};
@@ -513,7 +513,7 @@
     QRadioButton {
         background-color: transparent;
         color: ${text_primary};
-        spacing: 8px;
+        spacing: ${geometry_spacing_m};
         font-size: ${font_size_m};
         outline: none;
     }
@@ -526,8 +526,8 @@
     QGroupBox::indicator,
     QAbstractItemView::indicator,
     QCheckBox::indicator {
-        width: 14px;
-        height: 14px;
+        width: ${geometry_indicator_size};
+        height: ${geometry_indicator_size};
         background-color: ${surface_base};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius_small};
@@ -581,11 +581,11 @@
     /* --- RadioButton Indicator  --- */
 
     QRadioButton::indicator {
-        width: 14px;
-        height: 14px;
+        width: ${geometry_indicator_size};
+        height: ${geometry_indicator_size};
         background-color: ${surface_base};
         border: 1px solid ${surface_border};
-        border-radius: 8px;
+        border-radius: ${geometry_indicator_radius};
     }
     QRadioButton::indicator:hover {
         border: 1px solid ${surface_border_hover};
@@ -629,7 +629,7 @@
         border: 1px solid ${surface_border};
         padding: ${geometry_padding_loose};
         border-radius: ${geometry_border_radius};
-        min-height: 18px;
+        min-height: ${geometry_control_min_height};
         selection-background-color: ${accent_selection};
         selection-color: ${text_primary};
     }
@@ -659,10 +659,10 @@
     QTimeEdit::up-button {
         subcontrol-origin: border;
         subcontrol-position: top right;
-        right: 4px;
-        top: 3px;
+        right: ${geometry_spacing_s};
+        top: 2px;
         width: 20px;
-        height: 11px;
+        height: ${geometry_spin_button_height};
         border: none;
         background: transparent;
         border-radius: ${geometry_border_radius_small};
@@ -675,10 +675,10 @@
     QTimeEdit::down-button {
         subcontrol-origin: border;
         subcontrol-position: bottom right;
-        right: 4px;
-        bottom: 3px;
+        right: ${geometry_spacing_s};
+        bottom: 2px;
         width: 20px;
-        height: 11px;
+        height: ${geometry_spin_button_height};
         border: none;
         background: transparent;
         border-radius: ${geometry_border_radius_small};
@@ -715,8 +715,8 @@
     QDateEdit::up-arrow,
     QTimeEdit::up-arrow {
         image: url(${icon:chevron_up:text_muted});
-        width: 10px;
-        height: 10px;
+        width: ${geometry_spin_arrow_size};
+        height: ${geometry_spin_arrow_size};
     }
 
     QSpinBox::down-arrow,
@@ -725,8 +725,8 @@
     QDateEdit::down-arrow,
     QTimeEdit::down-arrow {
         image: url(${icon:chevron_down:text_muted});
-        width: 10px;
-        height: 10px;
+        width: ${geometry_spin_arrow_size};
+        height: ${geometry_spin_arrow_size};
     }
 
     /* Calendar dropdown button when setCalendarPopup(True) is enabled */
@@ -736,7 +736,7 @@
         subcontrol-position: center right;
         width: 20px;
         height: 20px;
-        right: 4px;
+        right: ${geometry_spacing_s};
         border: none;
         background: transparent;
         border-radius: ${geometry_border_radius_small};
@@ -765,16 +765,16 @@
         border-bottom: 1px solid ${surface_border};
         border-top-left-radius: ${geometry_border_radius};
         border-top-right-radius: ${geometry_border_radius};
-        padding: 4px;
+        padding: ${geometry_padding_container};
     }
 
     /* Previous / Next Month Chevron Buttons */
     QCalendarWidget QToolButton#qt_calendar_prevmonth {
         qproperty-icon: none;
         image: url(${icon:chevron_left:text_primary});
-        width: 14px;
-        height: 14px;
-        padding: 4px;
+        width: ${geometry_indicator_size};
+        height: ${geometry_indicator_size};
+        padding: ${geometry_padding_container};
         border-radius: ${geometry_border_radius_small};
         background: transparent;
     }
@@ -782,9 +782,9 @@
     QCalendarWidget QToolButton#qt_calendar_nextmonth {
         qproperty-icon: none;
         image: url(${icon:chevron_right:text_primary});
-        width: 14px;
-        height: 14px;
-        padding: 4px;
+        width: ${geometry_indicator_size};
+        height: ${geometry_indicator_size};
+        padding: ${geometry_padding_container};
         border-radius: ${geometry_border_radius_small};
         background: transparent;
     }
@@ -849,7 +849,7 @@
         font-weight: 600;
         border: none;
         border-bottom: 1px solid ${surface_border};
-        padding: 4px 0px;
+        padding: ${geometry_padding_container} 0px;
         text-align: center;
     }
 
@@ -866,7 +866,7 @@
     QCalendarWidget QTableView#qt_calendar_calendarview::item {
         border: none;
         border-radius: ${geometry_border_radius_small};
-        padding: 4px;
+        padding: ${geometry_padding_container};
     }
 
     QCalendarWidget QTableView#qt_calendar_calendarview::item:hover {
@@ -888,7 +888,7 @@
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
-        min-height: 18px;
+        min-height: ${geometry_control_min_height};
         selection-background-color: ${accent_selection};
         selection-color: ${text_primary};
     }
@@ -929,7 +929,7 @@
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
-        padding: 4px;
+        padding: ${geometry_padding_container};
         selection-background-color: ${accent_selection};
         selection-color: ${text_primary};
         outline: none;
@@ -941,7 +941,7 @@
         subcontrol-position: center right;
         width: 20px;
         height: 20px;
-        right: 4px;
+        right: ${geometry_spacing_s};
         border: none;
         background: transparent;
         border-radius: ${geometry_border_radius};
@@ -958,8 +958,8 @@
 
     QComboBox::down-arrow {
         image: url(${icon:chevron_down:text_muted});
-        width: 12px;
-        height: 12px;
+        width: ${geometry_icon_size_s};
+        height: ${geometry_icon_size_s};
     }
 
 /* -----QToolTip----- */
@@ -979,11 +979,11 @@
         background-color: ${surface_base};
         border: 1px solid transparent;
         height: 6px;
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
     }
     QSlider::sub-page:horizontal {
         background-color: ${accent_primary};
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
     }
     QSlider::handle:horizontal {
         background-color: ${accent_primary};
@@ -1011,11 +1011,11 @@
         background-color: ${surface_base};
         border: 1px solid transparent;
         width: 6px;
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
     }
     QSlider::add-page:vertical{
         background-color: ${accent_primary};
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
     }
     QSlider::handle:vertical{
         background-color: ${accent_primary};
@@ -1048,15 +1048,15 @@
 
     QScrollBar:vertical {
         background-color: transparent;
-        width: 10px;
+        width: ${geometry_scrollbar_width};
         margin: 2px 0px;
         border: none;
     }
 
     QScrollBar::handle:vertical {
         background-color: ${surface_border};
-        min-height: 24px;
-        border-radius: 3px;
+        min-height: ${geometry_scrollbar_min_length};
+        border-radius: ${geometry_border_radius_xs};
         margin: 2px;
     }
 
@@ -1082,15 +1082,15 @@
 
     QScrollBar:horizontal {
         background-color: transparent;
-        height: 10px;
+        height: ${geometry_scrollbar_width};
         margin: 0px 2px;
         border: none;
     }
 
     QScrollBar::handle:horizontal {
         background-color: ${surface_border};
-        min-width: 24px;
-        border-radius: 3px;
+        min-width: ${geometry_scrollbar_min_length};
+        border-radius: ${geometry_border_radius_xs};
         margin: 2px;
     }
 
@@ -1144,19 +1144,19 @@
     }
     QProgressBar::chunk {
         background-color: ${accent_primary};
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
     }
 
     QProgressBar[variant="thin"],
     QProgressBar[variant="sleek"] {
         min-height: 6px;
         max-height: 6px;
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
         color: transparent;
     }
     QProgressBar[variant="thin"]::chunk,
     QProgressBar[variant="sleek"]::chunk {
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
     }
 
     QProgressBar:disabled {
@@ -1167,7 +1167,7 @@
 
     QProgressBar::chunk:disabled {
         background-color: ${surface_border};
-        border-radius: 3px;
+        border-radius: ${geometry_border_radius_xs};
     }
     QProgressBar[variant="thin"]:disabled,
     QProgressBar[variant="sleek"]:disabled {
@@ -1180,7 +1180,7 @@
         background-color: transparent;
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
-        margin-top: 12px;
+        margin-top: ${geometry_spacing_l};
         padding-top: 10px;
         font-size: ${font_size_l};
         font-weight: 600;
@@ -1189,7 +1189,7 @@
     QGroupBox::title {
         subcontrol-origin: margin;
         subcontrol-position: top left;
-        left: 12px;
+        left: ${geometry_spacing_l};
         padding: 2px 6px;
         color: ${text_primary};
         background-color: ${surface_background};
@@ -1214,7 +1214,7 @@
         gridline-color: transparent;
         selection-background-color: ${accent_selection};
         selection-color: ${text_primary};
-        padding: 4px;
+        padding: ${geometry_padding_container};
         outline: none;
     }
 
@@ -1235,22 +1235,22 @@
     }
 
     QTableView::item {
-        padding: 0px 4px;
+        padding: 0px ${geometry_spacing_s};
         border: none;
         border-bottom: 1px solid ${surface_border};
         border-right: 1px solid ${surface_border};
     }
 
     QTreeView::item {
-        height: 28px;
-        padding: 0px 4px;
+        height: ${geometry_row_height};
+        padding: 0px ${geometry_spacing_s};
         border-bottom: 1px solid ${surface_border};
         border-right: 1px solid ${surface_border};
     }
 
     QListView::item {
         border-radius: ${geometry_border_radius};
-        padding: 4px;
+        padding: ${geometry_padding_container};
     }
 
     QTableView::item:last,
@@ -1289,7 +1289,7 @@
         color: ${text_primary};
         border: 1px solid ${surface_border_focus};
         border-radius: ${geometry_border_radius};
-        padding: 0px 4px;
+        padding: 0px ${geometry_spacing_s};
         min-height: 0px;
     }
 
@@ -1303,7 +1303,7 @@
     QHeaderView::section:horizontal {
         background-color: ${surface_base};
         color: ${text_primary};
-        padding: 4px 8px;
+        padding: ${geometry_padding_compact};
         font-size: ${font_size_m};
         font-weight: 600;
         border: none;
@@ -1325,14 +1325,14 @@
         background-color: ${surface_base};
         color: ${text_muted};
         font-size: ${font_size_s};
-        padding: 0px 8px;
+        padding: 0px ${geometry_spacing_m};
         border: none;
         border-right: 1px solid ${surface_border};
     }
 
     QTableCornerButton::section {
         background-color: ${surface_base};
-        padding: 0px 8px;
+        padding: 0px ${geometry_spacing_m};
         border: none;
         border-right: 1px solid ${surface_border};
         border-bottom: 1px solid ${surface_border};
@@ -1344,16 +1344,16 @@
         background-color: ${surface_base};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
-        padding: 4px;
-        spacing: 4px;
-        qproperty-iconSize: 16px 16px;
+        padding: ${geometry_padding_container};
+        spacing: ${geometry_spacing_s};
+        qproperty-iconSize: ${geometry_icon_size_m} ${geometry_icon_size_m};
     }
 
     QToolBar::separator {
         background-color: ${surface_border};
         width: 1px;
         height: 1px;
-        margin: 4px 2px;
+        margin: ${geometry_spacing_s} 2px;
     }
 
     QToolButton {
@@ -1362,7 +1362,7 @@
         border: 1px solid transparent;
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_loose};
-        min-height: 18px;
+        min-height: ${geometry_control_min_height};
     }
 
     QToolButton:hover {
@@ -1474,7 +1474,7 @@
         background-color: ${surface_background};
         color: ${text_primary};
         border-bottom: 1px solid ${surface_border};
-        padding: 2px 4px;
+        padding: 2px ${geometry_spacing_s};
         font-size: ${font_size_m};
     }
 
@@ -1499,7 +1499,7 @@
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
-        padding: 4px;
+        padding: ${geometry_padding_container};
     }
 
     QMenu::item {
@@ -1518,7 +1518,7 @@
     QMenu::separator {
         height: 1px;
         background-color: ${surface_border};
-        margin: 4px 8px;
+        margin: ${geometry_spacing_s} ${geometry_spacing_m};
     }
 
     QMenu::indicator {
@@ -1526,7 +1526,7 @@
         height: 13px;
         background-color: transparent;
         border: none;
-        margin-left: 4px;
+        margin-left: ${geometry_spacing_s};
     }
     QMenu::indicator:checked {
         background-color: transparent;
@@ -1566,11 +1566,11 @@
         border-top-right-radius: ${geometry_border_radius};
         border-bottom-left-radius: 0px;
         border-bottom-right-radius: 0px;
-        padding: 4px 8px;
+        padding: ${geometry_padding_compact};
         text-align: left;
-        margin-top: 8px;
-        margin-left: 8px;
-        margin-right: 8px;
+        margin-top: ${geometry_spacing_m};
+        margin-left: ${geometry_spacing_m};
+        margin-right: ${geometry_spacing_m};
     }
 
     QDockWidget::close-button {
@@ -1617,28 +1617,28 @@
         border-top: none;
         border-bottom-left-radius: ${geometry_border_radius};
         border-bottom-right-radius: ${geometry_border_radius};
-        margin-bottom: 8px;
-        margin-left: 8px;
-        margin-right: 8px;
+        margin-bottom: ${geometry_spacing_m};
+        margin-left: ${geometry_spacing_m};
+        margin-right: ${geometry_spacing_m};
     }
 
     /* Standalone tab bar used by QMainWindow for tabified QDockWidgets */
     QMainWindow > QTabBar {
         border: none;
-        margin-bottom: 8px;
-        margin-left: 8px;
-        margin-right: 8px;
+        margin-bottom: ${geometry_spacing_m};
+        margin-left: ${geometry_spacing_m};
+        margin-right: ${geometry_spacing_m};
         qproperty-expanding: 1;
     }
 
     QMainWindow > QTabBar::tab:bottom {
-        margin-bottom: 8px;
+        margin-bottom: ${geometry_spacing_m};
     }
     QMainWindow > QTabBar::tab:bottom:first {
-        margin-left: 8px;
+        margin-left: ${geometry_spacing_m};
     }
     QMainWindow > QTabBar::tab:bottom:last {
-        margin-right: 8px;
+        margin-right: ${geometry_spacing_m};
     }
 
 /* -----QMdiArea & QMdiSubWindow ----- */
@@ -1680,19 +1680,19 @@
     }
 
     QTabWidget::pane:top {
-        margin-top: 8px;
+        margin-top: ${geometry_spacing_m};
         margin-bottom: 0px;
     }
     QTabWidget::pane:bottom {
-        margin-bottom: 8px;
+        margin-bottom: ${geometry_spacing_m};
         margin-top: 0px;
     }
     QTabWidget::pane:left {
-        margin-left: 8px;
+        margin-left: ${geometry_spacing_m};
         margin-right: 0px;
     }
     QTabWidget::pane:right {
-        margin-right: 8px;
+        margin-right: ${geometry_spacing_m};
         margin-left: 0px;
     }
     QTabWidget::pane {
@@ -1709,7 +1709,7 @@
         qproperty-drawBase: 0;
         background-color: ${surface_alt};
         border-radius: ${geometry_border_radius};
-        padding: 4px;
+        padding: ${geometry_padding_container};
         outline: none;
     }
 
@@ -1736,7 +1736,7 @@
 
     QTabBar::tab:left,
     QTabBar::tab:right {
-        padding: 14px 5px; /* swapped for vertical tabs */
+        padding: ${geometry_padding_loose_vertical}; /* swapped for vertical tabs */
     }
 
 
@@ -1800,7 +1800,7 @@
     }
 
     QToolBox QAbstractButton {
-        min-height: 28px;
+        min-height: ${geometry_row_height};
     }
 
     /* The Accordion Section Headers */
@@ -1888,15 +1888,15 @@
     QMessageBox QLabel#qt_msgbox_informativelabel {
         color: ${text_muted};
         font-size: ${font_size_m};
-        padding-bottom: 4px;
+        padding-bottom: ${geometry_spacing_s};
     }
 
 /* -----QSizeGrip----- */
 
     QSizeGrip {
         background-color: transparent;
-        width: 12px;
-        height: 12px;
+        width: ${geometry_icon_size_s};
+        height: ${geometry_icon_size_s};
     }
 
 /* -----QMainWindow::separator & QSplitter----- */

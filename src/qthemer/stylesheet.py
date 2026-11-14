@@ -14,6 +14,7 @@ from typing import Any
 
 from PySide6.QtGui import QColor
 
+from qthemer.density import Density, get_density_tokens
 from qthemer.icons import get_colored_icon_path
 from qthemer.theme import Theme
 from qthemer.tokens import ColorTokens
@@ -104,7 +105,9 @@ def _resolve_color(name: str, tokens: dict[str, Any], is_dark: bool) -> str:
     raise KeyError(f"Unknown QSS token: {name!r}")
 
 
-def parse_stylesheet(stylesheet: str, theme: Theme) -> str:
+def parse_stylesheet(
+    stylesheet: str, theme: Theme, *, density: Density | str = Density.NORMAL
+) -> str:
     """Interpolate theme color tokens and dynamic icons into a QSS stylesheet template.
 
     Replaces ``$token``, ``${token}``, and ``${icon:name:color_token}`` placeholders
@@ -149,21 +152,14 @@ def parse_stylesheet(stylesheet: str, theme: Theme) -> str:
     >>> "background-color: #" in qss
     True
     """
-    geometry_tokens = {
-        "geometry_border_radius": "8px",
-        "geometry_border_radius_small": "4px",
-        "geometry_padding_loose": "5px 14px",
-        "geometry_padding_tight": "6px 8px",
-        "geometry_margin_top": "10px",
-        "geometry_margin_bottom": "10px",
-        "geometry_margin_left": "2px",
-        "geometry_margin_right": "2px",
-        "font_size_xs": "11px",  # Status bar, tiny badges, axis/unit hints
-        "font_size_s": "12px",  # Subheadings, muted helper text, table headers
-        "font_size_m": "13px",  # Default for everything (buttons, inputs, labels, tables)
-        "font_size_l": "15px",  # QGroupBox titles, section headers
-        "font_size_xl": "18px",  # Top-level dialog or panel titles
-        "font_size_xxl": "24px",  # Big live sensor readouts (e.g. "532.04 nm", "12.4 mW")
+    static_tokens = {
+        **get_density_tokens(density),
+        "font_size_xs": "11px",
+        "font_size_s": "12px",
+        "font_size_m": "13px",
+        "font_size_l": "15px",
+        "font_size_xl": "18px",
+        "font_size_xxl": "24px",
         "icons_dir": (Path(__file__).parent / "resources" / "icons").as_posix(),
     }
 
@@ -171,7 +167,7 @@ def parse_stylesheet(stylesheet: str, theme: Theme) -> str:
     tokens = theme.tokens.model_dump()
 
     flat_tokens: dict = _flatten_dict(tokens, separator="_")
-    flat_tokens.update(geometry_tokens)
+    flat_tokens.update(static_tokens)
 
     def _replace(match: re.Match[str]) -> str:
         icon_name = match.group(1)
@@ -237,8 +233,13 @@ class StyleSheetBuilder:
     True
     """
 
-    def __init__(self, style_mode: StyleMode | str = StyleMode.FULL) -> None:
+    def __init__(
+        self,
+        style_mode: StyleMode | str = StyleMode.FULL,
+        density: Density | str = Density.NORMAL,
+    ) -> None:
         self.style_mode: StyleMode = StyleMode(style_mode)
+        self.density: Density = Density(density)
         self._qss_path: Path = (
             Path(__file__).parent / "resources" / "qss" / "template.qss"
         )
@@ -292,6 +293,7 @@ class StyleSheetBuilder:
             return parse_stylesheet(
                 self.qss,
                 theme=theme,
+                density=self.density,
             )
 
         elif self.style_mode == StyleMode.MINIMAL:

@@ -43,6 +43,7 @@ Examples
 
 from __future__ import annotations
 
+from qthemer.density import Density
 from qthemer.icons import clear_icon_cache
 from qthemer.manager import IconSource, ThemeManager
 from qthemer.stylesheet import StyleMode
@@ -56,6 +57,7 @@ from qthemer.widgets import (
 
 __all__ = [
     "ColorTokens",
+    "Density",
     "IconSource",
     "StyleMode",
     "Theme",

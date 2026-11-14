@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from qthemer.density import Density
 from qthemer.icons import get_colored_icon_path
 from qthemer.palette import build_palette
 from qthemer.style import ThemedProxyStyle
@@ -130,6 +131,7 @@ class ThemeManager(QObject):
         auto_save: bool = True,
         apply_on_init: bool = True,
         style_mode: StyleMode | str = StyleMode.FULL,
+        density: Density | str = Density.NORMAL,
         settings: QSettings | None = None,
         parent: QObject | None = None,
     ) -> None:
@@ -143,7 +145,9 @@ class ThemeManager(QObject):
                 "ThemeManager requires a running Qt application."
             )
 
-        self._stylesheet_builder = StyleSheetBuilder(style_mode=style_mode)
+        self._stylesheet_builder = StyleSheetBuilder(
+            style_mode=style_mode, density=density
+        )
 
         self._settings = QSettings() if settings is None else settings
         self._settings_key = settings_key
@@ -248,6 +252,20 @@ class ThemeManager(QObject):
             self._stylesheet_builder.style_mode = previous_mode
             raise
 
+        self.theme_changed.emit(self.theme.name)
+        return True
+
+    def set_density(self, density: Density | str) -> bool:
+        resolved = Density(density) if isinstance(density, str) else density
+        if resolved == self._stylesheet_builder.density:
+            return False
+        previous_density = self._stylesheet_builder.density
+        self._stylesheet_builder.density = resolved
+        try:
+            self._apply_theme()
+        except Exception:
+            self._stylesheet_builder.density = previous_density
+            raise
         self.theme_changed.emit(self.theme.name)
         return True
 
