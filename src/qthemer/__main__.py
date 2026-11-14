@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QToolBar,
 )
 
-from qthemer import StyleMode, create_dialog_action, create_toggle_action
+from qthemer import Density, StyleMode, create_dialog_action, create_toggle_action
 from qthemer.manager import ThemeManager
 from qthemer.preview import StandardPixmapGallery
 from qthemer.resources.ui.main_window import Ui_MainWindow
@@ -214,7 +214,9 @@ def main() -> None:
     """Launch the qthemer demonstration workbench application."""
     app = QApplication(sys.argv)
 
-    manager = ThemeManager(style_mode=StyleMode.FULL, apply_on_init=False)
+    manager = ThemeManager(
+        style_mode=StyleMode.FULL, density=Density.NORMAL, apply_on_init=False
+    )
     manager.restore_state()
     window = DemoMainWindow(manager=manager)
     window.show()

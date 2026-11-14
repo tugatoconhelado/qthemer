@@ -20,3 +20,9 @@ dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0", "pytest-qt>=4.5.0"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 qt_api = "pyside6"
+
+[tool.coverage.run]
+source = ["qthemer"]
+
+[tool.coverage.report]
+show_missing = true

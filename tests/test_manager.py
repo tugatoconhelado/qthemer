@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
+from qthemer.density import Density, get_density_tokens
 from qthemer.manager import ThemeManager
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import StyleMode, build_minimal_stylesheet
@@ -226,6 +227,60 @@ def test_set_style_mode_switches_and_emits_signal(
     # Invalid mode raises ValueError
     with pytest.raises(ValueError):
         manager.set_style_mode("invalid_mode")
+
+
+def test_set_density_switches_emits_signal_and_rolls_back(
+    qapp: QApplication,
+    qtbot: QtBot,
+    temp_settings: QSettings,
+) -> None:
+    """ThemeManager density init and set_density() should update QSS, emit theme_changed, and roll back on failure."""
+    compact_tokens = get_density_tokens(Density.COMPACT)
+    comfortable_tokens = get_density_tokens(Density.COMFORTABLE)
+
+    manager = ThemeManager(settings=temp_settings, density="compact")
+    assert manager._stylesheet_builder.density == Density.COMPACT
+    assert f"padding: {compact_tokens['geometry_padding_loose']};" in manager.stylesheet
+    assert (
+        f"height: {compact_tokens['geometry_spin_button_height']};"
+        in qapp.styleSheet()
+    )
+
+    # Invalid init density raises ValueError
+    with pytest.raises(ValueError):
+        ThemeManager(settings=temp_settings, density="invalid_density")
+
+    # Setting active density is a no-op returning False
+    assert manager.set_density(Density.COMPACT) is False
+
+    # Switch to COMFORTABLE via string
+    with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
+        changed = manager.set_density("comfortable")
+
+    assert changed is True
+    assert blocker.args == [DEFAULT_DARK_THEME]
+    assert manager._stylesheet_builder.density == Density.COMFORTABLE
+    assert (
+        f"padding: {comfortable_tokens['geometry_padding_loose']};"
+        in qapp.styleSheet()
+    )
+    assert (
+        f"height: {comfortable_tokens['geometry_spin_button_height']};"
+        in qapp.styleSheet()
+    )
+
+    # Invalid density raises ValueError without changing current density
+    with pytest.raises(ValueError):
+        manager.set_density("invalid_density")
+    assert manager._stylesheet_builder.density == Density.COMFORTABLE
+
+    # Rollback to COMFORTABLE if stylesheet compilation fails during set_density()
+    previous_qss = qapp.styleSheet()
+    manager._stylesheet_builder.qss = "QWidget { color: $bad_token_xyz; }"
+    with pytest.raises(KeyError, match="Unknown QSS token"):
+        manager.set_density(Density.NORMAL)
+    assert manager._stylesheet_builder.density == Density.COMFORTABLE
+    assert qapp.styleSheet() == previous_qss
 
 
 def test_register_theme_sources_and_rollback_on_failure(

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtGui import QColor, QPalette
 
+from qthemer.density import Density, get_density_tokens
 from qthemer.palette import build_palette
 from qthemer.stylesheet import (
     StyleMode,
@@ -265,3 +266,44 @@ def test_template_qss_contains_composite_widget_lineedit_reset_rules(
     assert "QAbstractSpinBox QLineEdit," in compiled_qss
     assert "QComboBox QLineEdit {" in compiled_qss
     assert "background-color: transparent;" in compiled_qss
+
+
+@pytest.mark.parametrize("density", list(Density))
+def test_stylesheet_builder_and_parse_respect_density_presets(
+    dark_theme: Theme, density: Density
+) -> None:
+    """parse_stylesheet() and StyleSheetBuilder should apply every Density preset cleanly."""
+    expected_tokens = get_density_tokens(density)
+    snippet = (
+        "QPushButton { "
+        "border-radius: ${geometry_border_radius}; "
+        "padding: ${geometry_padding_loose}; "
+        "min-height: ${geometry_control_min_height}; "
+        "}"
+    )
+
+    parsed_snippet = parse_stylesheet(snippet, dark_theme, density=density.value)
+    assert f"border-radius: {expected_tokens['geometry_border_radius']};" in parsed_snippet
+    assert f"padding: {expected_tokens['geometry_padding_loose']};" in parsed_snippet
+    assert (
+        f"min-height: {expected_tokens['geometry_control_min_height']};"
+        in parsed_snippet
+    )
+
+    builder = StyleSheetBuilder(StyleMode.FULL, density=density)
+    full_qss = builder.build(dark_theme)
+    assert "$" not in full_qss
+    assert f"border-radius: {expected_tokens['geometry_border_radius']};" in full_qss
+    assert (
+        f"height: {expected_tokens['geometry_spin_button_height']};" in full_qss
+    )
+    assert f"min-height: {expected_tokens['geometry_row_height']};" in full_qss
+
+
+def test_stylesheet_density_rejects_invalid_preset(dark_theme: Theme) -> None:
+    """Invalid density names should raise ValueError in parse_stylesheet() and StyleSheetBuilder."""
+    with pytest.raises(ValueError):
+        parse_stylesheet("QWidget { padding: ${geometry_padding_container}; }", dark_theme, density="invalid")
+
+    with pytest.raises(ValueError):
+        StyleSheetBuilder(StyleMode.FULL, density="invalid")
