@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from PySide6.QtGui import QColor
 
 from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
-from qthemer.tokens import DEFAULT_TRACE_COLORS, ColorTokens
+from qthemer.tokens import DEFAULT_TRACE_COLORS, ColorTokens, PlotTokens
 
 
 @pytest.fixture(scope="module")
@@ -95,6 +95,15 @@ def test_dotted_token_and_palette_lookups(dark_theme: Theme) -> None:
     assert isinstance(qcolor_palette, QColor)
     assert qcolor_palette.name() == "#cba6f7"
 
+    # Theme.get_trace_color() and Theme.get_trace_qcolor() wrap modulo trace palette length
+    n_traces = len(dark_theme.tokens.plot.trace_colors)
+    assert dark_theme.get_trace_color(0) == dark_theme.tokens.plot.trace_colors[0]
+    assert dark_theme.get_trace_color(n_traces + 2) == dark_theme.tokens.plot.trace_colors[2]
+    trace_qcolor = dark_theme.get_trace_qcolor(1)
+    assert isinstance(trace_qcolor, QColor)
+    assert trace_qcolor.isValid()
+    assert trace_qcolor.name() == dark_theme.tokens.plot.trace_colors[1]
+
 
 def test_token_lookup_errors(dark_theme: Theme) -> None:
     """Looking up unknown tokens, bare names, dunders, or non-string fields should raise KeyError."""
@@ -161,8 +170,11 @@ def test_default_fallbacks_for_status_plot_surface_and_accent() -> None:
     assert tokens.plot.bg == "#181825"  # surface.base
     assert tokens.plot.fg == "#cdd6f4"  # text.primary
     assert tokens.plot.grid == "#313244"  # surface.alt
+    assert tokens.plot.axis == "#a6adc8"  # text.muted
     assert tokens.plot.trace_colors == DEFAULT_TRACE_COLORS
     assert tokens.trace_colors == DEFAULT_TRACE_COLORS
+    assert tokens.plot.trace_color(0) == DEFAULT_TRACE_COLORS[0]
+    assert tokens.plot.trace_color(len(DEFAULT_TRACE_COLORS) + 1) == DEFAULT_TRACE_COLORS[1]
 
 
 def test_smart_defaults_from_minimal_toml(tmp_path: Path) -> None:
@@ -201,6 +213,7 @@ error = "#f38ba8"
     assert loaded.tokens.plot.bg == "#181825"
     assert loaded.tokens.plot.fg == "#cdd6f4"
     assert loaded.tokens.plot.grid == "#313244"
+    assert loaded.tokens.plot.axis == "#a6adc8"
     assert loaded.tokens.status.trace == "#6c7086"
     assert loaded.tokens.status.debug == "#a6adc8"
     assert loaded.tokens.status.info == "#89b4fa"
@@ -283,6 +296,14 @@ def test_invalid_color_and_unknown_fields_raise_validation_error(
     raw_bad_focus["surface"]["border_focus"] = ""
     with pytest.raises(ValidationError):
         ColorTokens.model_validate(raw_bad_focus)
+
+    raw_bad_axis = dark_theme.to_dict()["tokens"]
+    raw_bad_axis["plot"]["axis"] = ""
+    with pytest.raises(ValidationError):
+        ColorTokens.model_validate(raw_bad_axis)
+
+    standalone_plot = PlotTokens(bg="#111111", fg="#eeeeee", grid="#222222")
+    assert standalone_plot.axis == "#eeeeee"
 
     raw_null_plot = dark_theme.to_dict()["tokens"]
     raw_null_plot["plot"] = None

@@ -265,9 +265,13 @@ class PlotTokens(BaseModel):
     bg : str
         Background color for plot canvases.
     fg : str
-        Foreground color for plot axes, tick marks, and labels.
+        Foreground color for plot text, tick labels, axis titles, and legends.
     grid : str
         Grid line color for scientific plots.
+    axis : str, default=""
+        Color for plot axis spines and tick marks. When constructed via
+        ``ColorTokens``, defaults to ``text.muted``; when constructed directly,
+        defaults to ``fg``.
     trace_colors : tuple[str, ...], default=DEFAULT_TRACE_COLORS
         Ordered sequence of distinct data trace colors for multi-curve plots.
 
@@ -276,9 +280,11 @@ class PlotTokens(BaseModel):
     bg : str
         Background color for plot canvases.
     fg : str
-        Foreground color for plot axes, tick marks, and labels.
+        Foreground color for plot text, tick labels, axis titles, and legends.
     grid : str
         Grid line color for scientific plots.
+    axis : str
+        Color for plot axis spines and tick marks.
     trace_colors : tuple[str, ...]
         Ordered sequence of distinct data trace colors for multi-curve plots.
     """
@@ -288,9 +294,33 @@ class PlotTokens(BaseModel):
     bg: ColorStr
     fg: ColorStr
     grid: ColorStr
+    axis: ColorStr = ""
     trace_colors: tuple[ColorStr, ...] = Field(
         default=DEFAULT_TRACE_COLORS, min_length=1
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_axis(cls, data: Any) -> Any:
+        """Default ``axis`` to ``fg`` when constructed standalone without ``axis``."""
+        if isinstance(data, dict) and "axis" not in data and "fg" in data:
+            data = {**data, "axis": data["fg"]}
+        return data
+
+    def trace_color(self, index: int) -> str:
+        """Return the trace hex color at ``index``, wrapping modulo palette length.
+
+        Parameters
+        ----------
+        index : int
+            Zero-based series index.
+
+        Returns
+        -------
+        str
+            Hex color string from ``trace_colors``.
+        """
+        return self.trace_colors[index % len(self.trace_colors)]
 
 
 class ColorTokens(BaseModel):
@@ -334,6 +364,7 @@ class ColorTokens(BaseModel):
     - ``plot.bg`` defaults to ``surface.base``
     - ``plot.fg`` defaults to ``text.primary``
     - ``plot.grid`` defaults to ``surface.alt``
+    - ``plot.axis`` defaults to ``text.muted``
 
     Examples
     --------
@@ -424,6 +455,7 @@ class ColorTokens(BaseModel):
                 ("bg", _val(surface, "base")),
                 ("fg", _val(text, "primary")),
                 ("grid", _val(surface, "alt")),
+                ("axis", _val(text, "muted")),
             ):
                 if fallback is not None:
                     merged_plot.setdefault(key, fallback)

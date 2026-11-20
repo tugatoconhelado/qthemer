@@ -328,6 +328,52 @@ class Theme(BaseModel):
         """
         return QColor(self.get_color(token_name))
 
+    def get_trace_color(self, index: int) -> str:
+        """Return the hex color string for a plot trace at ``index``.
+
+        Wraps modulo the length of ``tokens.plot.trace_colors``, making it safe
+        to call for arbitrary zero-based series indices.
+
+        Parameters
+        ----------
+        index : int
+            Zero-based data series index.
+
+        Returns
+        -------
+        str
+            Hex color string from ``tokens.plot.trace_colors``.
+
+        Examples
+        --------
+        >>> theme.get_trace_color(0)
+        '#89b4fa'
+        """
+        return self.tokens.plot.trace_color(index)
+
+    def get_trace_qcolor(self, index: int) -> QColor:
+        """Return a PySide6 ``QColor`` for a plot trace at ``index``.
+
+        Wraps modulo the length of ``tokens.plot.trace_colors``.
+
+        Parameters
+        ----------
+        index : int
+            Zero-based data series index.
+
+        Returns
+        -------
+        PySide6.QtGui.QColor
+            Constructed ``QColor`` matching ``get_trace_color(index)``.
+
+        Examples
+        --------
+        >>> qcolor = theme.get_trace_qcolor(0)
+        >>> qcolor.isValid()
+        True
+        """
+        return QColor(self.get_trace_color(index))
+
     @classmethod
     def get_builtin_themes(cls) -> dict[str, Theme]:
         """Return a mapping of all bundled built-in themes.

@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
 from qthemer.density import Density
 from qthemer.icons import get_colored_icon_path
 from qthemer.palette import build_palette
+from qthemer.plots import apply_plot_theme
+from qthemer.plots import sync_plot_defaults as _sync_plot_defaults
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import StyleMode, StyleSheetBuilder
 from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
@@ -70,6 +72,12 @@ class ThemeManager(QObject):
     style_mode : StyleMode or str, default=StyleMode.FULL
         Styling level to configure on the internal ``StyleSheetBuilder``
         (``"full"``, ``"minimal"``, or ``"palette"``).
+    density : Density or str, default=Density.NORMAL
+        UI density preset applied to the QSS stylesheet.
+    sync_plot_defaults : bool, default=False
+        If ``True``, automatically updates global defaults for already-imported
+        plotting libraries (``pyqtgraph.setConfigOptions`` / ``matplotlib.rcParams``)
+        whenever a theme is applied.
     settings : PySide6.QtCore.QSettings or None, default=None
         Custom ``QSettings`` instance for persistence. If ``None``, defaults
         to a standard application-level ``QSettings()``.
@@ -132,6 +140,7 @@ class ThemeManager(QObject):
         apply_on_init: bool = True,
         style_mode: StyleMode | str = StyleMode.FULL,
         density: Density | str = Density.NORMAL,
+        sync_plot_defaults: bool = False,
         settings: QSettings | None = None,
         parent: QObject | None = None,
     ) -> None:
@@ -152,11 +161,15 @@ class ThemeManager(QObject):
         self._settings = QSettings() if settings is None else settings
         self._settings_key = settings_key
         self._auto_save = auto_save
+        self._sync_plot_defaults = sync_plot_defaults
         self._repolishing: bool = False
         self._bound_icons: weakref.WeakKeyDictionary[
             QAction | QAbstractButton | QSystemTrayIcon,
             IconSource | tuple[QIcon, QIcon] | tuple[IconSource, str],
         ] = weakref.WeakKeyDictionary()
+        self._bound_plots: weakref.WeakKeyDictionary[Any, dict[str, Any]] = (
+            weakref.WeakKeyDictionary()
+        )
         self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
         app.setStyle(self._proxy_style)
 
@@ -492,6 +505,10 @@ class ThemeManager(QObject):
         target_app.setPalette(palette)
         target_app.setStyleSheet(stylesheet)
         self._applied_stylesheet = stylesheet
+
+        if self._sync_plot_defaults:
+            _sync_plot_defaults(self._theme)
+        self._refresh_bound_plots()
 
         for widget in target_app.allWidgets():
             if isinstance(widget, QAbstractItemView):
@@ -973,3 +990,104 @@ class ThemeManager(QObject):
             return self._proxy_style.standardIcon(spec)
 
         return QIcon()
+
+    # =========================================================================
+    # Plot binding & global plot defaults
+    # =========================================================================
+
+    def bind_plot(
+        self,
+        target: Any,
+        *,
+        recolor_traces: bool = False,
+        **options: Any,
+    ) -> None:
+        """Bind a PyQtGraph, Matplotlib, or custom-adapted plot for auto-retheming.
+
+        Immediately applies the active theme to ``target`` and automatically
+        re-applies it on every subsequent theme change (including dark/light
+        toggles and OS color scheme switches).
+
+        Uses a weak-reference dictionary so closed or deleted plots are cleaned
+        up automatically without leaking memory.
+
+        Parameters
+        ----------
+        target : Any
+            Live plot target such as a ``pyqtgraph.PlotWidget``,
+            ``pyqtgraph.GraphicsLayoutWidget``, ``pyqtgraph.PlotItem``,
+            ``FigureCanvasQTAgg``, ``matplotlib.figure.Figure``,
+            ``matplotlib.axes.Axes``, ``NavigationToolbar2QT``, or any object
+            handled by a registered :class:`~qthemer.plots.PlotAdapter`.
+        recolor_traces : bool, default=False
+            Whether to update existing curve/line colors to follow
+            ``theme.tokens.plot.trace_colors`` when themes switch.
+        **options : Any
+            Additional backend-specific keyword arguments forwarded to the
+            matching plot adapter (e.g., ``match_window_bg=False`` for Matplotlib).
+
+        Raises
+        ------
+        TypeError
+            If no plot adapter recognizes ``target``.
+
+        Examples
+        --------
+        >>> manager.bind_plot(plot_widget)
+        >>> manager.bind_plot(mpl_canvas, recolor_traces=True)
+        """
+        opts: dict[str, Any] = {"recolor_traces": recolor_traces, **options}
+        apply_plot_theme(target, self.theme, **opts)
+        self._bound_plots[target] = opts
+
+    def unbind_plot(self, target: Any) -> None:
+        """Unbind a previously bound plot target from automatic theme updates.
+
+        Parameters
+        ----------
+        target : Any
+            Plot object previously passed to :meth:`bind_plot`.
+        """
+        self._bound_plots.pop(target, None)
+
+    def sync_plot_defaults(
+        self,
+        *,
+        pyqtgraph: bool | None = None,
+        matplotlib: bool | None = None,
+        match_window_bg: bool = True,
+        theme_savefig: bool = False,
+    ) -> None:
+        """Synchronize global PyQtGraph and/or Matplotlib defaults with the active theme.
+
+        By default (``None``), only libraries already imported in the current
+        process are updated. Pass ``True`` to explicitly import and configure a
+        library, or ``False`` to skip it.
+
+        Parameters
+        ----------
+        pyqtgraph : bool or None, default=None
+            Whether to configure ``pyqtgraph.setConfigOptions``.
+        matplotlib : bool or None, default=None
+            Whether to update ``matplotlib.rcParams``.
+        match_window_bg : bool, default=True
+            Passed to Matplotlib ``rcParams`` generation.
+        theme_savefig : bool, default=False
+            Passed to Matplotlib ``rcParams`` generation.
+        """
+        _sync_plot_defaults(
+            self.theme,
+            pyqtgraph=pyqtgraph,
+            matplotlib=matplotlib,
+            match_window_bg=match_window_bg,
+            theme_savefig=theme_savefig,
+        )
+
+    def _refresh_bound_plots(self) -> None:
+        """Re-apply the active theme to all bound plots, dropping deleted Qt objects."""
+        for target, opts in list(self._bound_plots.items()):
+            try:
+                apply_plot_theme(target, self.theme, **opts)
+            except RuntimeError:
+                # Underlying C++ Qt widget was deleted
+                self._bound_plots.pop(target, None)

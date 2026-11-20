@@ -22,7 +22,7 @@
   - `ThemeSelectorDialog`: Modal theme manager with live isolated widget preview, theme switcher, and custom TOML/JSON theme import.
   - `create_toggle_action`: Menu or toolbar action with auto-syncing sun/moon icons for dark/light toggling.
   - `create_dialog_action`: One-line action to launch the theme selector dialog.
-- 📈 **Scientific Plot Tokens**: Pre-configured background, foreground, grid, and multi-curve trace color palettes ready for `pyqtgraph` and `matplotlib`.
+- 📈 **Live Scientific Plot Theming**: Built-in, optional adapters for **`pyqtgraph`** and **`matplotlib`** with `manager.bind_plot(...)`, `rcParams` generation, and an extensible `PlotAdapter` protocol.
 
 ---
 
@@ -34,12 +34,18 @@ Install via `pip`:
 
 ```bash
 pip install qthemer
+
+# With optional plotting support:
+pip install "qthemer[pyqtgraph]"
+pip install "qthemer[matplotlib]"
+pip install "qthemer[plots]"       # both pyqtgraph and matplotlib
 ```
 
 Or using `uv`:
 
 ```bash
 uv add qthemer
+uv add qthemer --extra plots
 ```
 
 ---
@@ -195,8 +201,9 @@ tokens
 │   └── critical      # Interlock / critical trip (defaults to error)
 └── plot
     ├── bg            # Scientific plot canvas background (defaults to surface.base)
-    ├── fg            # Axis labels, ticks, and text (defaults to text.primary)
+    ├── fg            # Axis labels, titles, tick labels, and legend text (defaults to text.primary)
     ├── grid          # Coordinate grid lines (defaults to surface.alt)
+    ├── axis          # Axis spines and tick marks (defaults to text.muted)
     └── trace_colors  # Sequence of distinct curve colors for multi-curve plotting
 ```
 
@@ -377,33 +384,63 @@ helper.setProperty("variant", "muted")
 
 ## Scientific Plotting Integration
 
-`qthemer` themes provide `tokens.plot` designed for scientific plotting libraries such as **`pyqtgraph`** and **`matplotlib`**:
+`qthemer` includes optional, zero-overhead plot adapters for **`pyqtgraph`** and **`matplotlib`**. Both libraries are imported lazily, so core `qthemer` stays lightweight when neither is installed.
 
-### pyqtgraph Integration
+Bind any live plot widget, canvas, figure, axes, or toolbar via `manager.bind_plot(...)` (backed by weak references, mirroring `bind_icon`):
+
+### PyQtGraph Integration
+
+Supports `PlotWidget`, `GraphicsLayoutWidget`, `PlotItem`, and `GraphicsView`:
 
 ```python
 import pyqtgraph as pg
+from qthemer.plots.pyqtgraph import trace_pen
 
+plot_widget = pg.PlotWidget(title="Sensor Drift")
+plot_widget.showGrid(x=True, y=True, alpha=0.35)
+plot_widget.addLegend()
 
-def apply_theme_to_plot(plot_widget: pg.PlotWidget, manager: ThemeManager) -> None:
-    plot_tokens = manager.theme.tokens.plot
+# Auto-cycle through theme trace colors (or pass an explicit int index)
+plot_widget.plot(x, y1, pen=trace_pen(manager.theme, plot_widget, width=2), name="Ch 1")
+plot_widget.plot(x, y2, pen=trace_pen(manager.theme, plot_widget, width=2), name="Ch 2")
 
-    # Canvas & axes
-    plot_widget.setBackground(plot_tokens.bg)
-    plot_widget.getAxis("bottom").setTextPen(plot_tokens.fg)
-    plot_widget.getAxis("left").setTextPen(plot_tokens.fg)
-    plot_widget.showGrid(x=True, y=True, alpha=0.3)
-
-    # Plot curves using trace_colors palette
-    trace_colors = plot_tokens.trace_colors  # Tuple of hex colors
-    for idx, (x_data, y_data) in enumerate(data_series):
-        color = trace_colors[idx % len(trace_colors)]
-        plot_widget.plot(x_data, y_data, pen=pg.mkPen(color=color, width=2))
-
-
-# Listen for theme changes to update plots dynamically
-manager.theme_changed.connect(lambda _: apply_theme_to_plot(my_plot, manager))
+# Auto-retheme background, axes, title, legend, and (optionally) existing curves
+manager.bind_plot(plot_widget, recolor_traces=True)
 ```
+
+### Matplotlib Integration
+
+Supports `FigureCanvasQTAgg` / `FigureCanvasBase`, `Figure`, `Axes`, and `NavigationToolbar2QT`:
+
+```python
+import matplotlib as mpl
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from matplotlib.figure import Figure
+from qthemer.plots.matplotlib import build_matplotlib_rcparams
+
+fig = Figure(figsize=(5, 4), tight_layout=True)
+canvas = FigureCanvasQTAgg(fig)
+toolbar = NavigationToolbar2QT(canvas, parent=window)
+
+ax = fig.add_subplot(111)
+ax.plot(x, y1, label="Ch 1")
+ax.plot(x, y2, label="Ch 2")
+ax.grid(True)
+ax.legend()
+
+# Live runtime retheming (uses non-blocking canvas.draw_idle())
+manager.bind_plot(canvas, recolor_traces=True)
+manager.bind_plot(toolbar)
+
+# Or use rc_context for one-shot offscreen / static figures:
+with mpl.rc_context(build_matplotlib_rcparams(manager.theme)):
+    ...
+```
+
+### Global Defaults & Custom Backends
+
+- Pass `sync_plot_defaults=True` to `ThemeManager(...)` (or call `manager.sync_plot_defaults()`) to keep `pyqtgraph.setConfigOptions` and `matplotlib.rcParams` synced with theme changes for newly created plots.
+- Implement the `PlotAdapter` protocol (`can_handle(target)` + `apply(target, theme, **options)`) and register it with `register_plot_adapter(adapter)` to support additional plotting libraries.
 
 ---
 
@@ -438,6 +475,8 @@ class ThemeManager(QObject):
         auto_save: bool = True,
         apply_on_init: bool = True,
         style_mode: StyleMode | str = StyleMode.FULL,
+        density: Density | str = Density.NORMAL,
+        sync_plot_defaults: bool = False,
         settings: QSettings | None = None,
         parent: QObject | None = None,
     ) -> None: ...
@@ -459,8 +498,11 @@ class ThemeManager(QObject):
 - **`register_theme(theme, *, overwrite: bool = True) -> Theme`**: Register a theme from a file path, dict, or `Theme` object.
 - **`get_theme(name: str) -> Theme`**: Look up registered `Theme` by name.
 - **`apply_theme_to_widget(widget: QWidget, theme_name: str | None = None) -> None`**: Apply a theme locally to a specific widget tree.
-- **`bind_icon(target: QAction | QAbstractButton, icon: QStyle.StandardPixmap) -> None`**: Auto-updating vector icon binding.
-- **`unbind_icon(target: QAction | QAbstractButton) -> None`**: Unbind previously tracked icon.
+- **`bind_icon(target: QAction | QAbstractButton | QSystemTrayIcon, source, *, color="text.primary", dark=None, light=None) -> None`**: Auto-updating vector icon binding.
+- **`unbind_icon(target: QAction | QAbstractButton | QSystemTrayIcon) -> None`**: Unbind previously tracked icon.
+- **`bind_plot(target, *, recolor_traces: bool = False, **options) -> None`**: Bind a PyQtGraph, Matplotlib, or custom-adapted plot for live retheming.
+- **`unbind_plot(target) -> None`**: Unbind previously tracked plot.
+- **`sync_plot_defaults(*, pyqtgraph=None, matplotlib=None, match_window_bg=True, theme_savefig=False) -> None`**: Sync global PyQtGraph / Matplotlib defaults with the active theme.
 - **`save_state() -> None`**: Save active theme name to `QSettings`.
 - **`restore_state(default_theme: str = "catppuccin_mocha") -> str`**: Restore and apply theme from `QSettings`.
 - **`detect_system_dark_mode(default: bool = True) -> bool`**: Static method checking OS dark mode preference.
@@ -485,6 +527,18 @@ class Theme(BaseModel):
 - **`to_dict() -> dict[str, Any]`**: Serialize to dictionary.
 - **`get_color(token_name: str) -> str`**: Look up hex color string by token path or palette key.
 - **`get_qcolor(token_name: str) -> QColor`**: Look up `QColor` by token path or palette key.
+- **`get_trace_color(index: int) -> str`**: Look up trace hex color at `index` (wraps modulo palette length).
+- **`get_trace_qcolor(index: int) -> QColor`**: Look up trace `QColor` at `index` (wraps modulo palette length).
+
+---
+
+### Plot Functions & Adapters
+
+- **`apply_plot_theme(target, theme, *, recolor_traces=False, **options) -> None`**: Stateless plot theming dispatcher.
+- **`PlotAdapter`**: Runtime-checkable `Protocol` (`can_handle`, `apply`) for custom plot backends.
+- **`register_plot_adapter(adapter) -> None`** / **`unregister_plot_adapter(adapter) -> None`**: Manage custom plot adapters.
+- **`qthemer.plots.pyqtgraph`**: `apply_pyqtgraph_theme`, `configure_pyqtgraph`, `trace_pen`.
+- **`qthemer.plots.matplotlib`**: `apply_matplotlib_theme`, `build_matplotlib_rcparams`, `configure_matplotlib`.
 
 ---
 
