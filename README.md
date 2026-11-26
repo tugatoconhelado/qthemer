@@ -6,6 +6,14 @@
 
 ---
 
+## New features coming
+
+1. `ThemeManager.trace_pen(self, target, **pen_kwargs)` in manager.py: delegates to qthemer.trace_pen(self.theme, target, **pen_kwargs) so callers can write get_theme_manager().trace_pen(0) instead of trace_pen(get_theme(), 0).
+
+2. antialias: bool = True option in configure_pyqtgraph() (pyqtgraph.py): currently configure_pyqtgraph only sets background and foreground, whereas plot.py also enabled antialias=True (you can either add antialias: bool = True there or set pg.setConfigOptions(antialias=True) once in QuestPlotWidget / init_theme).
+
+---
+
 ## Key Features
 
 - ⚡ **Zero-Restart Runtime Switching**: Switch themes instantly across the entire application or target individual widgets and sub-trees in isolation.
