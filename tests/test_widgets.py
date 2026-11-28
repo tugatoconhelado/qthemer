@@ -355,3 +355,43 @@ def test_standard_pixmap_gallery_population_filter_and_clipboard(
     clipboard = QGuiApplication.clipboard()
     assert clipboard is not None
     assert clipboard.text() == "QStyle.StandardPixmap.SP_MediaPlay"
+
+
+def test_demo_main_window_navigation_and_live_controls(
+    qtbot: QtBot, manager: ThemeManager
+) -> None:
+    """DemoMainWindow should switch pages exclusively and stay synced with theme, mode, and density changes."""
+    from qthemer import Density, StyleMode
+    from qthemer.__main__ import DemoMainWindow
+
+    win = DemoMainWindow(manager=manager)
+    qtbot.addWidget(win)
+
+    # Exclusive navigation QActionGroup switches stacked pages cleanly
+    assert win._stack.currentIndex() == 0
+    assert win._nav_actions[0].isChecked()
+    for idx, action in enumerate(win._nav_actions):
+        action.trigger()
+        assert win._stack.currentIndex() == idx
+        assert [a.isChecked() for a in win._nav_actions] == [
+            i == idx for i in range(len(win._nav_actions))
+        ]
+
+    # Toolbar combos drive ThemeManager and keep inspector & menus synced
+    light_idx = win._theme_combo.findData(DEFAULT_LIGHT_THEME)
+    assert light_idx >= 0
+    win._theme_combo.setCurrentIndex(light_idx)
+    assert manager.theme.name == DEFAULT_LIGHT_THEME
+    assert DEFAULT_LIGHT_THEME in win._inspector_labels["theme"].text()
+
+    minimal_idx = win._mode_combo.findData(StyleMode.MINIMAL)
+    assert minimal_idx >= 0
+    win._mode_combo.setCurrentIndex(minimal_idx)
+    assert manager.style_mode == StyleMode.MINIMAL
+    assert win._style_mode_actions[StyleMode.MINIMAL].isChecked()
+
+    compact_idx = win._density_combo.findData(Density.COMPACT)
+    assert compact_idx >= 0
+    win._density_combo.setCurrentIndex(compact_idx)
+    assert manager._stylesheet_builder.density == Density.COMPACT
+    assert win._density_actions[Density.COMPACT].isChecked()

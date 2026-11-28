@@ -20,14 +20,81 @@ requires = ["uv_build>=0.11.8,<0.12.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
-dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0", "pytest-qt>=4.5.0"]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-qt>=4.5.0",
+    "ruff>=0.17.6",
+    "ty>=0.0.112",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 qt_api = "pyside6"
 
+[tool.ty.environment]
+python = ".venv"
+python-version = "3.14"
+root = ["./src"]
+extra-paths = ["./tests", "./"]
+
+[tool.ty.src]
+respect-ignore-files = false
+exclude = [
+  "./tests",
+  "./.venv",
+  "./.mypy_cache",
+  "./.ruff_cache",
+  "./.pytest_cache",
+  "./build",
+  "./dist",
+  ".ipynb_checkpoints",
+  "*.ipynb",
+]
+
+[tool.ty.rules]
+invalid-assignment = "error"
+invalid-argument-type = "error"
+unused-ignore-comment = "warn"
+
+[tool.ruff]
+line-length = 80
+extend-exclude = ["**/ui_**.py", "**/qt_imports.py"]
+
+[tool.ruff.format]
+quote-style = "preserve"
+indent-style = "space"
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # isort
+  "UP",  # pyupgrade
+  "B",   # flake8-bugbear
+  "D",   # pydocstyle
+  "RUF",
+  # "ANN",
+]
+
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Typer defaults + excepthook before typer import
+"src/quest/cli.py" = ["B008", "E402"]
+"tests/**" = ["D", "RUF012"]
+
 [tool.coverage.run]
 source = ["qthemer"]
 
 [tool.coverage.report]
+exclude_lines = [
+  'if __name__ == .__main__.:',
+  'if TYPE_CHECKING:',
+  'pragma: no cover',
+  '[.]{3}',
+]
 show_missing = true
