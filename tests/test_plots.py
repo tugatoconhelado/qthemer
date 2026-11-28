@@ -420,8 +420,51 @@ def test_matplotlib_rcparams_and_live_canvas_retheming(
         assert mpl.rcParams["axes.facecolor"] == light_theme.tokens.plot.bg
         sync_manager.set_theme(DEFAULT_DARK_THEME)
         assert mpl.rcParams["axes.facecolor"] == dark_theme.tokens.plot.bg
+
+        # Explicit ThemeManager.sync_plot_defaults() invocation
+        manual_manager = ThemeManager(
+            initial_theme=DEFAULT_LIGHT_THEME,
+            settings=temp_settings,
+            auto_save=False,
+            sync_plot_defaults=False,
+        )
+        manual_manager.sync_plot_defaults(matplotlib=True, pyqtgraph=False)
+        assert mpl.rcParams["axes.facecolor"] == light_theme.tokens.plot.bg
     finally:
         mpl.rcParams.update(saved_rc)
 
+    # 3D Axes styling covers z-axis labels and offset text
+    fig_3d = Figure(figsize=(4, 3))
+    ax_3d = fig_3d.add_subplot(111, projection="3d")
+    ax_3d.set_zlabel("Height")
+    apply_matplotlib_theme(ax_3d, dark_theme)
+    assert to_hex(ax_3d.zaxis.label.get_color()) == dark_theme.tokens.plot.fg
+    assert to_hex(ax_3d.zaxis.get_offset_text().get_color()) == dark_theme.tokens.plot.fg
+
     with pytest.raises(TypeError, match="Unsupported Matplotlib target type"):
         apply_matplotlib_theme(object(), dark_theme)
+
+
+def test_optional_plot_backend_missing_dependency_errors(
+    monkeypatch: pytest.MonkeyPatch, dark_theme: Theme
+) -> None:
+    """Plot helpers should raise helpful ImportError messages when optional backends are unavailable."""
+    import builtins
+
+    from qthemer.plots.matplotlib import build_matplotlib_rcparams
+    from qthemer.plots.pyqtgraph import configure_pyqtgraph
+
+    real_import = builtins.__import__
+
+    def block_imports(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name in ("matplotlib", "pyqtgraph") or name.startswith(("matplotlib.", "pyqtgraph.")):
+            raise ImportError(f"Blocked optional dependency: {name}")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", block_imports)
+
+    with pytest.raises(ImportError, match="qthemer\\[matplotlib\\]"):
+        build_matplotlib_rcparams(dark_theme)
+
+    with pytest.raises(ImportError, match="qthemer\\[pyqtgraph\\]"):
+        configure_pyqtgraph(dark_theme)

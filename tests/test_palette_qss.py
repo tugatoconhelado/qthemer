@@ -177,7 +177,10 @@ def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
     parsed_dark = parse_stylesheet(template, dark_theme)
     assert dark_theme.tokens.surface.background in parsed_dark
     assert dark_theme.tokens.text.primary in parsed_dark
-    assert "border-radius: 8px;" in parsed_dark
+    assert (
+        f"border-radius: {get_density_tokens(Density.NORMAL)['geometry_border_radius']};"
+        in parsed_dark
+    )
     assert "font-size: 13px;" in parsed_dark
 
     # Dark theme _hover lightens by 118%, _pressed darkens by 120%
@@ -188,7 +191,7 @@ def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
 
     # Icon placeholder resolves to a real cached SVG file on disk
     expected_icon_suffix = (
-        f"check_{QColor(dark_theme.tokens.accent.text).name().lstrip('#')}.svg"
+        f"qthemer_check_{QColor(dark_theme.tokens.accent.text).name().lstrip('#')}.svg"
     )
     assert expected_icon_suffix in parsed_dark
 

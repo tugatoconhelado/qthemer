@@ -9,7 +9,8 @@ from PySide6.QtCore import QMargins, QSettings, Qt
 from PySide6.QtWidgets import QApplication, QPushButton, QSpinBox, QStyle
 from pytestqt.qtbot import QtBot
 
-from qthemer.icons import STANDARD_ICON_MAP, get_colored_icon_path
+from qthemer import clear_icon_cache as exported_clear_icon_cache
+from qthemer.icons import STANDARD_ICON_MAP, clear_icon_cache, get_colored_icon_path
 from qthemer.manager import ThemeManager
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import StyleMode
@@ -32,7 +33,7 @@ def test_get_colored_icon_path_tinting_and_cache(
     path_upper = get_colored_icon_path("check", "#CBA6F7")
     path_lower = get_colored_icon_path("check", "#cba6f7")
     assert path_upper == path_lower
-    assert path_lower.endswith("check_cba6f7.svg")
+    assert path_lower.endswith("qthemer_check_cba6f7.svg")
 
     svg_file = Path(path_lower)
     assert svg_file.is_file()
@@ -62,6 +63,54 @@ def test_get_colored_icon_path_tinting_and_cache(
         get_colored_icon_path("nonexistent_icon_xyz", "#ffffff")
 
 
+def test_get_colored_icon_path_external_path_and_clear_cache(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """External SVG Paths should use collision-free hashed cache keys and clear_icon_cache() should purge cached SVGs."""
+    assert exported_clear_icon_cache is clear_icon_cache
+
+    cache_dir = tmp_path / "icon_cache"
+    monkeypatch.setattr("qthemer.icons._ICONS_CACHE_DIR", cache_dir)
+
+    # Empty / missing cache dir returns 0 safely
+    assert clear_icon_cache() == 0
+
+    svg_template = '<svg viewBox="0 0 16 16"><path stroke="currentColor" d="M0 0h16"/></svg>'
+    dir_a = tmp_path / "set_a"
+    dir_b = tmp_path / "set_b"
+    dir_a.mkdir()
+    dir_b.mkdir()
+    icon_a = dir_a / "reload.svg"
+    icon_b = dir_b / "reload.svg"
+    icon_a.write_text(svg_template, encoding="utf-8")
+    icon_b.write_text(svg_template.replace("M0 0h16", "M1 1h14"), encoding="utf-8")
+
+    # Same stem in different directories must produce distinct hashed cache filenames
+    cached_a = Path(get_colored_icon_path(icon_a, "#f38ba8"))
+    cached_b = Path(get_colored_icon_path(icon_b, "#f38ba8"))
+    assert cached_a != cached_b
+    assert cached_a.name.startswith("reload_")
+    assert cached_a.name.endswith("_f38ba8.svg")
+    assert cached_b.name.startswith("reload_")
+    assert cached_b.name.endswith("_f38ba8.svg")
+    assert "#f38ba8" in cached_a.read_text(encoding="utf-8")
+    assert "M1 1h14" in cached_b.read_text(encoding="utf-8")
+
+    # Missing external Path raises FileNotFoundError
+    with pytest.raises(FileNotFoundError, match="SVG icon template not found"):
+        get_colored_icon_path(tmp_path / "missing_icon.svg", "#ffffff")
+
+    # Non-SVG files in cache dir are untouched; cached SVGs are deleted and counted
+    keep_file = cache_dir / "keep.txt"
+    keep_file.write_text("keep", encoding="utf-8")
+    deleted = clear_icon_cache()
+    assert deleted == 2
+    assert not cached_a.exists()
+    assert not cached_b.exists()
+    assert keep_file.exists()
+    assert clear_icon_cache() == 0
+
+
 def test_themed_proxy_style_standard_icon_and_local_override(
     qapp: QApplication,
     temp_settings: QSettings,
@@ -70,6 +119,14 @@ def test_themed_proxy_style_standard_icon_and_local_override(
     """ThemedProxyStyle.standardIcon() should return themed SVGs for mapped pixmaps and support set_theme()."""
     manager = ThemeManager(settings=temp_settings)
     proxy = ThemedProxyStyle(manager=manager)
+
+    # Every standard Qt pixmap (except SP_CustomBase) is mapped and resolves to a non-null SVG icon
+    expected_pixmaps = {
+        getattr(QStyle.StandardPixmap, name)
+        for name in dir(QStyle.StandardPixmap)
+        if name.startswith("SP_") and name != "SP_CustomBase"
+    }
+    assert expected_pixmaps.issubset(STANDARD_ICON_MAP.keys())
 
     for sp in STANDARD_ICON_MAP:
         icon = proxy.standardIcon(sp)
@@ -86,7 +143,8 @@ def test_themed_proxy_style_standard_icon_and_local_override(
     proxy.set_theme(None)
     assert proxy._theme is None
 
-    # Unmapped standard pixmap delegates to base Fusion style cleanly
+    # Unmapped standard pixmap genuinely delegates to base Fusion style cleanly
+    monkeypatch.delitem(STANDARD_ICON_MAP, QStyle.StandardPixmap.SP_DesktopIcon)
     unmapped_icon = proxy.standardIcon(QStyle.StandardPixmap.SP_DesktopIcon)
     assert not unmapped_icon.isNull()
 

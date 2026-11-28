@@ -6,7 +6,10 @@ dist/
 wheels/
 *.egg-info
 
+RELEASE_CHECKLIST.md
 # Virtual environments
 .venv
+
+.coverage
 
 *.DS_Store

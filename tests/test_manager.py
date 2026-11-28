@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QEvent, QSettings, Qt
-from PySide6.QtGui import QAction, QPalette
+from PySide6.QtGui import QAction, QIcon, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QPushButton,
@@ -451,6 +451,81 @@ def test_bind_and_unbind_icon_weakref_and_refresh(
     monkeypatch.setattr(action, "setIcon", raise_runtime_error)
     manager.set_theme(DEFAULT_LIGHT_THEME)
     assert action not in manager._bound_icons
+
+
+def test_get_icon_and_bind_icon_sources(
+    qapp: QApplication,
+    qtbot: QtBot,
+    tmp_path: Path,
+    temp_settings: QSettings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """get_icon() and bind_icon() should support StandardPixmap, bundled str, external Path, (dark, light) pairs, and factories."""
+    monkeypatch.setattr("qthemer.icons._ICONS_CACHE_DIR", tmp_path / "icon_cache")
+
+    manager = ThemeManager(settings=temp_settings)
+
+    custom_svg = tmp_path / "custom_sensor.svg"
+    custom_svg.write_text(
+        '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg>',
+        encoding="utf-8",
+    )
+
+    dark_pix = QPixmap(8, 8)
+    dark_pix.fill(Qt.GlobalColor.black)
+    light_pix = QPixmap(8, 8)
+    light_pix.fill(Qt.GlobalColor.white)
+    dark_icon = QIcon(dark_pix)
+    light_icon = QIcon(light_pix)
+
+    # 1. get_icon() across all supported IconSource forms
+    assert not manager.get_icon(QStyle.StandardPixmap.SP_MediaPlay).isNull()
+    assert not manager.get_icon("sun", color="accent.primary").isNull()
+    assert not manager.get_icon(custom_svg, color="status.error").isNull()
+    assert manager.get_icon((dark_icon, light_icon)) is dark_icon
+
+    factory_seen: list[str] = []
+
+    def icon_factory(theme: Theme) -> QIcon:
+        factory_seen.append(theme.name)
+        return dark_icon if theme.is_dark else light_icon
+
+    assert manager.get_icon(icon_factory) is dark_icon
+    assert factory_seen == [DEFAULT_DARK_THEME]
+
+    # 2. bind_icon() with bundled name, external Path, dark/light kwargs, and callable factory
+    btn_bundled = QPushButton("Bundled")
+    btn_path = QPushButton("External")
+    btn_pair = QPushButton("Pair")
+    btn_factory = QPushButton("Factory")
+    for w in (btn_bundled, btn_path, btn_pair, btn_factory):
+        qtbot.addWidget(w)
+
+    manager.bind_icon(btn_bundled, "palette", color="accent.primary")
+    manager.bind_icon(btn_path, custom_svg, color="status.error")
+    manager.bind_icon(btn_pair, dark=dark_icon, light=light_icon)
+    manager.bind_icon(btn_factory, icon_factory)
+
+    assert not btn_bundled.icon().isNull()
+    assert not btn_path.icon().isNull()
+    assert btn_pair.icon().cacheKey() == dark_icon.cacheKey()
+    assert btn_factory.icon().cacheKey() == dark_icon.cacheKey()
+    assert factory_seen == [DEFAULT_DARK_THEME, DEFAULT_DARK_THEME]
+
+    # Switching to light theme updates all bound icon sources
+    manager.set_theme(DEFAULT_LIGHT_THEME)
+    assert btn_pair.icon().cacheKey() == light_icon.cacheKey()
+    assert btn_factory.icon().cacheKey() == light_icon.cacheKey()
+    assert factory_seen[-1] == DEFAULT_LIGHT_THEME
+    assert manager.get_icon((dark_icon, light_icon)) is light_icon
+
+    # 3. Validation & fallback for invalid specs
+    with pytest.raises(ValueError, match="Must provide either 'source' or both 'dark' and 'light'"):
+        manager.bind_icon(btn_bundled)
+    with pytest.raises(ValueError, match="Must provide either 'source' or both 'dark' and 'light'"):
+        manager.bind_icon(btn_bundled, dark=dark_icon)
+
+    assert manager._resolve_icon(object()).isNull()
 
 
 def test_event_filter_dynamic_property_repolish_and_treeview_layout(

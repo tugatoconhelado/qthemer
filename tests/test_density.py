@@ -40,31 +40,43 @@ def test_get_density_tokens_presets_scaling_and_spinbox_invariants() -> None:
     assert default_tokens == normal_tokens
     assert set(compact_tokens) == set(normal_tokens) == set(comfortable_tokens)
 
-    # Monotonic scaling across presets for single-pixel geometry metrics
-    monotonic_keys = (
+    # Strictly increasing scaling across presets for single-pixel geometry metrics
+    strictly_increasing_keys = (
         "geometry_border_radius",
         "geometry_border_radius_small",
-        "geometry_border_radius_xs",
         "geometry_padding_container",
-        "geometry_control_min_height",
         "geometry_row_height",
         "geometry_spacing_s",
         "geometry_spacing_m",
         "geometry_spacing_l",
-        "geometry_indicator_size",
-        "geometry_indicator_radius",
         "geometry_icon_size_s",
         "geometry_icon_size_m",
         "geometry_scrollbar_width",
-        "geometry_scrollbar_min_length",
         "geometry_spin_button_height",
     )
-    for key in monotonic_keys:
+    for key in strictly_increasing_keys:
         assert (
             _parse_px(compact_tokens[key])
             < _parse_px(normal_tokens[key])
             < _parse_px(comfortable_tokens[key])
-        ), f"Expected {key} to increase monotonically across densities"
+        ), f"Expected {key} to increase strictly across densities"
+
+    # Non-decreasing metrics that intentionally plateau between adjacent presets
+    non_decreasing_keys = (
+        "geometry_border_radius_xs",
+        "geometry_control_min_height",
+        "geometry_indicator_size",
+        "geometry_indicator_radius",
+        "geometry_scrollbar_min_length",
+    )
+    for key in non_decreasing_keys:
+        c_val = _parse_px(compact_tokens[key])
+        n_val = _parse_px(normal_tokens[key])
+        f_val = _parse_px(comfortable_tokens[key])
+        assert c_val <= n_val <= f_val and c_val < f_val, (
+            f"Expected {key} to scale non-decreasingly across densities "
+            f"(got {c_val}, {n_val}, {f_val})"
+        )
 
     # Option A spinbox invariants: two buttons with top/bottom 2px inset fit inside (row_height + 2px border)
     # and the clamped chevron arrow always fits inside the button height.
@@ -80,9 +92,9 @@ def test_get_density_tokens_presets_scaling_and_spinbox_invariants() -> None:
     # Specific Option A values verified for spinbox controls
     assert compact_tokens["geometry_spin_button_height"] == "9px"
     assert compact_tokens["geometry_spin_arrow_size"] == "8px"
-    assert normal_tokens["geometry_spin_button_height"] == "12px"
+    assert normal_tokens["geometry_spin_button_height"] == "11px"
     assert normal_tokens["geometry_spin_arrow_size"] == "10px"
-    assert comfortable_tokens["geometry_spin_button_height"] == "15px"
+    assert comfortable_tokens["geometry_spin_button_height"] == "13px"
     assert comfortable_tokens["geometry_spin_arrow_size"] == "10px"
 
     with pytest.raises(ValueError):

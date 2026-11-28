@@ -8,13 +8,14 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, QSettings, QTimer
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QGuiApplication, QPalette
 from PySide6.QtWidgets import (
     QDialogButtonBox,
     QLineEdit,
     QMainWindow,
     QMenu,
     QMessageBox,
+    QStyle,
 )
 from pytestqt.qtbot import QtBot
 
@@ -25,7 +26,7 @@ from qthemer import (
     create_dialog_action,
     create_toggle_action,
 )
-from qthemer.preview import ThemePreviewWidget
+from qthemer.preview import StandardPixmapGallery, ThemePreviewWidget
 from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME
 
 
@@ -314,3 +315,43 @@ def test_preview_widget_context_menu_cleanup(qtbot: QtBot) -> None:
         lambda: len([c for c in preview.children() if isinstance(c, QMenu)]) == 0,
         timeout=1000,
     )
+
+
+def test_standard_pixmap_gallery_population_filter_and_clipboard(
+    qtbot: QtBot, manager: ThemeManager
+) -> None:
+    """StandardPixmapGallery should populate SP_ buttons, filter by query, refresh icons, and copy enum names."""
+    gallery = StandardPixmapGallery()
+    qtbot.addWidget(gallery)
+
+    expected_sp_names = sorted(
+        name for name in dir(QStyle.StandardPixmap) if name.startswith("SP_")
+    )
+    assert [name for name, _, _ in gallery._items] == expected_sp_names
+    assert all(
+        btn.text() == name.removeprefix("SP_") for name, _, btn in gallery._items
+    )
+
+    # Refreshing icons after a theme switch keeps mapped icons non-null
+    manager.set_theme(DEFAULT_LIGHT_THEME)
+    gallery.refresh_icons()
+    play_btn = next(
+        btn for name, _, btn in gallery._items if name == "SP_MediaPlay"
+    )
+    assert not play_btn.icon().isNull()
+
+    # Search filter hides non-matching items and restores visibility when cleared
+    gallery.search_box.setText("mediaplay")
+    visible_names = [
+        name for name, _, btn in gallery._items if not btn.isHidden()
+    ]
+    assert visible_names == ["SP_MediaPlay"]
+
+    gallery.search_box.setText("")
+    assert all(not btn.isHidden() for _, _, btn in gallery._items)
+
+    # Clicking copies the fully-qualified enum name to the clipboard
+    gallery._copy_to_clipboard("SP_MediaPlay")
+    clipboard = QGuiApplication.clipboard()
+    assert clipboard is not None
+    assert clipboard.text() == "QStyle.StandardPixmap.SP_MediaPlay"
