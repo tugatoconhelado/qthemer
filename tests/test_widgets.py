@@ -223,6 +223,161 @@ def test_dialog_import_toml_json_cancel_and_unsupported_warning(
     )
 
 
+def test_dialog_import_errors_and_import_dir_options(
+    qtbot: QtBot,
+    manager: ThemeManager,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    dark_theme: Theme,
+) -> None:
+    """Import errors warn gracefully; import_dir and copy_imported work end to end."""
+    from PySide6.QtWidgets import QFileDialog
+
+    # 1. copy_imported=True without import_dir raises ValueError
+    with pytest.raises(ValueError, match="copy_imported=True requires import_dir"):
+        ThemeSelectorDialog(manager=manager, copy_imported=True)
+    with pytest.raises(ValueError, match="copy_imported=True requires import_dir"):
+        create_dialog_action(manager, copy_imported=True)
+
+    # 2. Default _open_file_dialog opens Path.home(); configured import_dir overrides
+    seen_dirs: list[str] = []
+
+    def fake_open_file_name(**kwargs):
+        seen_dirs.append(kwargs["dir"])
+        return "", "TOML Files (*.toml)"
+
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", fake_open_file_name)
+
+    default_dialog = ThemeSelectorDialog(manager=manager)
+    qtbot.addWidget(default_dialog)
+    default_dialog._open_file_dialog()
+    assert seen_dirs[-1] == str(Path.home())
+
+    user_themes_dir = tmp_path / "user_themes"
+    configured_dialog = ThemeSelectorDialog(
+        manager=manager, import_dir=user_themes_dir, copy_imported=True
+    )
+    qtbot.addWidget(configured_dialog)
+    configured_dialog._open_file_dialog()
+    assert seen_dirs[-1] == str(user_themes_dir)
+
+    # 3. Invalid TOML, invalid JSON, and reserved 'system' name warn without crashing
+    warnings_shown: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "warning",
+        lambda _parent, title, text: warnings_shown.append((title, text)),
+    )
+
+    bad_toml = tmp_path / "broken.toml"
+    bad_toml.write_text("name = [unclosed", encoding="utf-8")
+    monkeypatch.setattr(
+        configured_dialog,
+        "_open_file_dialog",
+        lambda directory=None: (bad_toml, "TOML Files (*.toml)"),
+    )
+    configured_dialog._on_import_clicked()
+    assert len(warnings_shown) == 1
+    assert warnings_shown[-1][0] == "Failed to Import Theme"
+    assert not user_themes_dir.exists()  # Invalid theme must not be copied
+
+    bad_json = tmp_path / "broken.json"
+    bad_json.write_text("{not valid json", encoding="utf-8")
+    monkeypatch.setattr(
+        configured_dialog,
+        "_open_file_dialog",
+        lambda directory=None: (bad_json, "JSON Files (*.json)"),
+    )
+    configured_dialog._on_import_clicked()
+    assert len(warnings_shown) == 2
+    assert warnings_shown[-1][0] == "Failed to Import Theme"
+
+    reserved_json = tmp_path / "reserved.json"
+    reserved_payload = dark_theme.to_dict()
+    reserved_payload["name"] = "system"
+    reserved_json.write_text(json.dumps(reserved_payload), encoding="utf-8")
+    monkeypatch.setattr(
+        configured_dialog,
+        "_open_file_dialog",
+        lambda directory=None: (reserved_json, "JSON Files (*.json)"),
+    )
+    configured_dialog._on_import_clicked()
+    assert len(warnings_shown) == 3
+    assert "reserved" in warnings_shown[-1][1].lower()
+    assert not user_themes_dir.exists()
+
+    # 4. Valid theme with copy_imported=True copies file into import_dir
+    valid_json = tmp_path / "my_custom.json"
+    valid_payload = dark_theme.to_dict()
+    valid_payload["name"] = "my_custom"
+    valid_payload["display_name"] = "My Custom"
+    valid_json.write_text(json.dumps(valid_payload), encoding="utf-8")
+
+    monkeypatch.setattr(
+        configured_dialog,
+        "_open_file_dialog",
+        lambda directory=None: (valid_json, "JSON Files (*.json)"),
+    )
+    configured_dialog._on_import_clicked()
+    copied_file = user_themes_dir / "my_custom.json"
+    assert copied_file.is_file()
+    assert "my_custom" in manager.available_themes
+    assert configured_dialog.selected_theme_name == "my_custom"
+
+    # 5. Re-importing a file already inside import_dir skips self-copy cleanly
+    monkeypatch.setattr(
+        configured_dialog,
+        "_open_file_dialog",
+        lambda directory=None: (copied_file, "JSON Files (*.json)"),
+    )
+    warnings_before = len(warnings_shown)
+    configured_dialog._on_import_clicked()
+    assert len(warnings_shown) == warnings_before
+
+    # 6. Disk copy failure warns gracefully while still registering theme in memory
+    def fail_copy(_src, _dst):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("qthemer.widgets.shutil.copy2", fail_copy)
+    second_json = tmp_path / "second_custom.json"
+    second_payload = dark_theme.to_dict()
+    second_payload["name"] = "second_custom"
+    second_payload["display_name"] = "Second Custom"
+    second_json.write_text(json.dumps(second_payload), encoding="utf-8")
+    monkeypatch.setattr(
+        configured_dialog,
+        "_open_file_dialog",
+        lambda directory=None: (second_json, "JSON Files (*.json)"),
+    )
+    configured_dialog._on_import_clicked()
+    assert warnings_shown[-1][0] == "Failed to Save Theme Copy"
+    assert "second_custom" in manager.available_themes
+
+    # 7. create_dialog_action forwards import_dir and copy_imported
+    win = QMainWindow()
+    qtbot.addWidget(win)
+    captured_dirs: list[Path | None] = []
+    captured_copy: list[bool] = []
+    action = create_dialog_action(
+        manager,
+        parent=win,
+        import_dir=user_themes_dir,
+        copy_imported=True,
+    )
+
+    def inspect_and_close() -> None:
+        for child in win.children():
+            if isinstance(child, ThemeSelectorDialog):
+                captured_dirs.append(child._import_dir)
+                captured_copy.append(child._copy_imported)
+                child.reject()
+
+    QTimer.singleShot(20, inspect_and_close)
+    action.trigger()
+    assert captured_dirs == [user_themes_dir]
+    assert captured_copy == [True]
+
+
 def test_create_toggle_action_icon_sync_and_clean_destruction(
     qtbot: QtBot,
     manager: ThemeManager,

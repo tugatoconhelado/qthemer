@@ -608,8 +608,8 @@ class Theme(BaseModel):
 ### UI & Icon Helpers
 
 - **`create_toggle_action(manager, parent=None, text="Toggle Dark/Light Theme", shortcut="Ctrl+Shift+T") -> QAction`**
-- **`create_dialog_action(manager, parent=None, text="Select Theme...", shortcut=None) -> QAction`**
-- **`ThemeSelectorDialog(parent=None, manager=None)`**
+- **`create_dialog_action(manager, parent=None, text="Select Theme...", shortcut=None, import_dir=None, copy_imported=False) -> QAction`**
+- **`ThemeSelectorDialog(parent=None, manager=None, import_dir=None, copy_imported=False)`**
 - **`clear_icon_cache() -> int`**: Remove cached recolored SVG icons from the temporary cache directory.
 
 ---
