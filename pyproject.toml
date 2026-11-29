@@ -3,9 +3,40 @@ name = "qthemer"
 version = "0.1.0"
 description = "Runtime dynamic PySide6 theme manager for custom apps."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/qthemer/resources/icons/LICENSE"]
 authors = [{ name = "Nicolás Vera Castillo", email = "nicolas.vera@uc.cl" }]
 requires-python = ">=3.11"
+keywords = [
+    "pyside6",
+    "qt",
+    "qt6",
+    "theme",
+    "dark-mode",
+    "qss",
+    "pyqtgraph",
+    "matplotlib",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: User Interfaces",
+    "Typing :: Typed",
+]
 dependencies = ["pydantic>=2.14.2", "pyside6>=6.12.0"]
+
+[project.urls]
+Homepage = "https://github.com/tugatoconhelado/qthemer"
+Repository = "https://github.com/tugatoconhelado/qthemer"
+Issues = "https://github.com/tugatoconhelado/qthemer/issues"
+Changelog = "https://github.com/tugatoconhelado/qthemer/blob/main/CHANGELOG.md"
 
 [project.scripts]
 qthemer-demo = "qthemer.__main__:main"

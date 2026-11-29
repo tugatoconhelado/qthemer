@@ -6,10 +6,17 @@ dist/
 wheels/
 *.egg-info
 
-RELEASE_CHECKLIST.md
 # Virtual environments
 .venv
 
+# Test, lint, and coverage artifacts
 .coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
+# Local notes & OS files
+RELEASE_CHECKLIST.md
 *.DS_Store
