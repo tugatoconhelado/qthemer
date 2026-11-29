@@ -1,0 +1,61 @@
+name: Bug Report
+description: Report a visual glitch, theme bug, or crash in qthemer.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of what happened and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal Reproduction
+      description: Paste a minimal runnable PySide6 snippet (or steps in `qthemer-demo`) that reproduces the issue.
+      render: python
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, PySide6 version, and qthemer version.
+      placeholder: "e.g., macOS 15, Python 3.12, PySide6 6.12.0, qthemer 0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: style-mode
+    attributes:
+      label: StyleMode
+      options:
+        - FULL
+        - MINIMAL
+        - PALETTE
+        - Not applicable
+    validations:
+      required: false
+
+  - type: dropdown
+    id: density
+    attributes:
+      label: Density
+      options:
+        - NORMAL
+        - COMPACT
+        - COMFORTABLE
+        - Not applicable
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Additional Context
+      description: Drag and drop screenshots or paste tracebacks here if applicable.
+    validations:
+      required: false
