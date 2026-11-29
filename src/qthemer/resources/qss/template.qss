@@ -1362,6 +1362,23 @@
         border-left: 1px solid ${surface_border};
     }
 
+    QToolBar::handle:horizontal {
+        image: url(${icon:grip_vertical:text_muted});
+        width: 12px;
+        padding: 0px 2px;
+    }
+    QToolBar::handle:horizontal:hover {
+        image: url(${icon:grip_vertical:text_primary});
+    }
+    QToolBar::handle:vertical {
+        image: url(${icon:grip_horizontal:text_muted});
+        height: 12px;
+        padding: 2px 0px;
+    }
+    QToolBar::handle:vertical:hover {
+        image: url(${icon:grip_horizontal:text_primary});
+    }
+
     QToolBar::separator {
         background-color: ${surface_border};
         width: 1px;
@@ -1609,9 +1626,9 @@
         border-bottom-right-radius: 0px;
         padding: ${geometry_padding_compact};
         text-align: left;
-        margin-top: ${geometry_spacing_m};
-        margin-left: ${geometry_spacing_m};
-        margin-right: ${geometry_spacing_m};
+        margin-top: ${geometry_spacing_s};
+        margin-left: ${geometry_spacing_s};
+        margin-right: ${geometry_spacing_s};
     }
 
     QDockWidget::close-button {
@@ -1658,9 +1675,9 @@
         border-top: none;
         border-bottom-left-radius: ${geometry_border_radius};
         border-bottom-right-radius: ${geometry_border_radius};
-        margin-bottom: ${geometry_spacing_m};
-        margin-left: ${geometry_spacing_m};
-        margin-right: ${geometry_spacing_m};
+        margin-bottom: ${geometry_spacing_s};
+        margin-left: ${geometry_spacing_s};
+        margin-right: ${geometry_spacing_s};
     }
 
     /* Standalone tab bar used by QMainWindow for tabified QDockWidgets */
@@ -1943,27 +1960,43 @@
 /* -----QMainWindow::separator & QSplitter----- */
 
     QMainWindow::separator {
-        background-color: ${surface_border};
-        width: 3px;
-        height: 3px;
+        background-color: transparent;
+        padding: 0px;
+        margin: 0px;
+        width: 5px;
+        height: 5px;
     }
-    QMainWindow::separator:hover {
-        background-color: ${accent_primary};
+    QMainWindow::separator:vertical {
+        image: url(${icon:handle_pill_vertical:surface_border});
+    }
+    QMainWindow::separator:vertical:hover {
+        image: url(${icon:handle_pill_vertical:accent_primary});
+    }
+    QMainWindow::separator:horizontal {
+        image: url(${icon:handle_pill_horizontal:surface_border});
+    }
+    QMainWindow::separator:horizontal:hover {
+        image: url(${icon:handle_pill_horizontal:accent_primary});
     }
 
     QSplitter::handle {
-        background-color: ${surface_border};
-        margin: 1px;
-        border-radius: 1px;
+        background-color: transparent;
     }
     QSplitter::handle:horizontal {
-        width: 1px;
+        width: 5px;
+        image: url(${icon:handle_pill_vertical:surface_border});
+    }
+    QSplitter::handle:horizontal:hover,
+    QSplitter::handle:horizontal:pressed {
+        image: url(${icon:handle_pill_vertical:accent_primary});
     }
     QSplitter::handle:vertical {
-        height: 1px;
+        height: 5px;
+        image: url(${icon:handle_pill_horizontal:surface_border});
     }
-    QSplitter::handle:hover {
-        background-color: ${accent_primary};
+    QSplitter::handle:vertical:hover,
+    QSplitter::handle:vertical:pressed {
+        image: url(${icon:handle_pill_horizontal:accent_primary});
     }
 
 /* -----QStatusBar----- */

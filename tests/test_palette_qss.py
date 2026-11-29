@@ -304,7 +304,11 @@ def test_stylesheet_builder_and_parse_respect_density_presets(
     assert f"min-height: {expected_tokens['geometry_row_height']};" in full_qss
     assert "QToolBar:top {" in full_qss
     assert "QToolBar:left {" in full_qss
+    assert "QToolBar::handle:horizontal {" in full_qss
     assert "QToolButton#qt_toolbar_ext_button {" in full_qss
+    assert "qthemer_grip_vertical_" in full_qss
+    assert "qthemer_handle_pill_vertical_" in full_qss
+    assert "qthemer_handle_pill_horizontal_" in full_qss
     assert (
         f"qproperty-iconSize: {expected_tokens['geometry_icon_size_s']} "
         f"{expected_tokens['geometry_icon_size_s']};" in full_qss

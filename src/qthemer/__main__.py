@@ -455,7 +455,9 @@ class DemoMainWindow(QMainWindow):
         dock = QDockWidget("Theme Inspector", self)
         dock.setObjectName("ThemeInspectorDock")
         dock.setAllowedAreas(
-            Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea
+            Qt.DockWidgetArea.LeftDockWidgetArea
+            | Qt.DockWidgetArea.RightDockWidgetArea
+            | Qt.DockWidgetArea.BottomDockWidgetArea
         )
 
         body = QWidget(dock)
