@@ -39,7 +39,7 @@ Screenshots placeholder — drop images into docs/assets/ and uncomment:
 
 ## Installation
 
-`qthemer` requires **Python >= 3.11** and **PySide6 >= 6.12.0**.
+`qthemer` requires **Python >= 3.11** and **PySide6 >= 6.6.0**.
 
 Install from GitHub via `pip`:
 

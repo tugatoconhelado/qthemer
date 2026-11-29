@@ -87,13 +87,13 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           uv sync --locked --group dev
-          xvfb-run -a uv run --no-sync pytest -vv -s
+          xvfb-run -a uv run --no-sync pytest -v
 
       - name: Test full package with [plots] (Linux / Xvfb)
         if: runner.os == 'Linux'
         run: |
           uv sync --locked --group dev --extra plots
-          xvfb-run -a uv run --no-sync pytest -vv -s --cov --cov-report=term-missing
+          xvfb-run -a uv run --no-sync pytest -v --cov --cov-report=term-missing
 
       - name: Test core package (macOS / Windows)
         if: runner.os != 'Linux'
