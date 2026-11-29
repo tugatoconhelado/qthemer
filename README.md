@@ -4,15 +4,11 @@
 
 `qthemer` enables seamless, instantaneous theme switching in PySide6 applications without requiring application restarts or widget reconstruction. It combines native `QPalette` configuration, modern Qt Style Sheet (QSS) generation, and a dynamic vector SVG proxy style that recolors standard Qt icons on the fly.
 
-<!--
-Screenshots placeholder — drop images into docs/assets/ and uncomment:
-
 | Dark (Catppuccin Mocha) | Light (Catppuccin Latte) |
 | :---: | :---: |
-| ![Dark Workbench](docs/assets/demo-dark.png) | ![Light Workbench](docs/assets/demo-light.png) |
+| ![Dark Workbench](https://raw.githubusercontent.com/tugatoconhelado/qthemer/main/docs/assets/demo-dark.png) | ![Light Workbench](https://raw.githubusercontent.com/tugatoconhelado/qthemer/main/docs/assets/demo-light.png) |
 
-![Live Plot Theming](docs/assets/plots-demo.png)
--->
+![Live Plot Theming](https://raw.githubusercontent.com/tugatoconhelado/qthemer/main/docs/assets/plots-demo.png)
 
 ---
 
@@ -518,8 +514,8 @@ python -m qthemer
 ```
 
 Additional runnable examples are included under `examples/`:
-- [`examples/quickstart.py`](examples/quickstart.py) — minimal application with theme toggle and selector dialog.
-- [`examples/plots_demo.py`](examples/plots_demo.py) — side-by-side live PyQtGraph and Matplotlib theme preview.
+- [`examples/quickstart.py`](https://github.com/tugatoconhelado/qthemer/blob/main/examples/quickstart.py) — minimal application with theme toggle and selector dialog.
+- [`examples/plots_demo.py`](https://github.com/tugatoconhelado/qthemer/blob/main/examples/plots_demo.py) — side-by-side live PyQtGraph and Matplotlib theme preview.
 
 ---
 
@@ -555,6 +551,7 @@ class ThemeManager(QObject):
 - **`available_themes -> list[str]`**: List of all registered theme identifiers (including `"system"`).
 - **`stylesheet -> str`**: Currently applied QSS stylesheet string.
 - **`style_mode -> StyleMode`**: Currently active styling mode (`FULL`, `MINIMAL`, or `PALETTE`).
+- **`density -> Density`**: Currently active UI density preset (`COMPACT`, `NORMAL`, or `COMFORTABLE`).
 
 #### Core Methods
 - **`set_theme(name: str, *, force: bool = False) -> bool`**: Switch active theme.
@@ -621,11 +618,11 @@ class Theme(BaseModel):
 
 ## Credits
 
-- **Icons**: Bundled SVG icons are sourced from [Lucide](https://lucide.dev/) (ISC License; portions derived from [Feather](https://feathericons.com/), MIT License). See [`src/qthemer/resources/icons/LICENSE`](src/qthemer/resources/icons/LICENSE).
+- **Icons**: Bundled SVG icons are sourced from [Lucide](https://lucide.dev/) (ISC License; portions derived from [Feather](https://feathericons.com/), MIT License). See [`src/qthemer/resources/icons/LICENSE`](https://github.com/tugatoconhelado/qthemer/blob/main/src/qthemer/resources/icons/LICENSE).
 - **Color Palettes**: Built-in themes are inspired by [Catppuccin](https://catppuccin.com/), [Dracula](https://draculatheme.com/), [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com/), [One Dark](https://github.com/atom/atom/tree/master/packages/one-dark-ui), [Solarized](https://ethanschoonover.com/solarized/), and [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme).
 
 ---
 
 ## License
 
-This project is licensed under the MIT License. See [`LICENSE`](LICENSE) for details.
+This project is licensed under the MIT License. See [`LICENSE`](https://github.com/tugatoconhelado/qthemer/blob/main/LICENSE) for details.

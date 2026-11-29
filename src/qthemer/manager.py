@@ -97,6 +97,8 @@ class ThemeManager(QObject):
         Currently applied QSS stylesheet string.
     style_mode : StyleMode
         Currently configured stylesheet rendering mode.
+    density : Density
+        Currently configured UI density preset.
 
     Raises
     ------
@@ -226,6 +228,11 @@ class ThemeManager(QObject):
     def style_mode(self) -> StyleMode:
         """StyleMode : Active QSS mode (``FULL``, ``MINIMAL``, or ``PALETTE``)."""
         return self._stylesheet_builder.style_mode
+
+    @property
+    def density(self) -> Density:
+        """Density : Active UI density preset (``COMPACT``, ``NORMAL``, etc.)."""
+        return self._stylesheet_builder.density
 
     def set_style_mode(self, mode: StyleMode | str) -> bool:
         """Change the QSS styling mode for the application and re-apply styling.

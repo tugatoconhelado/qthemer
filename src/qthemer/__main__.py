@@ -206,7 +206,7 @@ class DemoMainWindow(QMainWindow):
         nav_specs = (
             ("Widgets", 0, QStyle.StandardPixmap.SP_DesktopIcon),
             (
-                "Controls & Dialogs",
+                "Controls && Dialogs",
                 1,
                 QStyle.StandardPixmap.SP_FileDialogDetailedView,
             ),
@@ -460,6 +460,8 @@ class DemoMainWindow(QMainWindow):
 
         body = QWidget(dock)
         layout = QVBoxLayout(body)
+        layout.setContentsMargins(12, 10, 12, 12)
+        layout.setSpacing(8)
 
         heading = QLabel("Active Configuration")
         heading.setProperty("variant", "heading")
@@ -501,7 +503,7 @@ class DemoMainWindow(QMainWindow):
         """Synchronize toolbars, menus, and inspector labels with manager state."""
         theme = self.manager.theme
         style_mode = self.manager.style_mode
-        density = self.manager._stylesheet_builder.density
+        density = self.manager.density
 
         with QSignalBlocker(self._theme_combo):
             idx = self._theme_combo.findData(theme.name)

@@ -239,7 +239,7 @@ def test_set_density_switches_emits_signal_and_rolls_back(
     comfortable_tokens = get_density_tokens(Density.COMFORTABLE)
 
     manager = ThemeManager(settings=temp_settings, density="compact")
-    assert manager._stylesheet_builder.density == Density.COMPACT
+    assert manager.density == Density.COMPACT
     assert f"padding: {compact_tokens['geometry_padding_loose']};" in manager.stylesheet
     assert (
         f"height: {compact_tokens['geometry_spin_button_height']};" in qapp.styleSheet()
@@ -258,7 +258,7 @@ def test_set_density_switches_emits_signal_and_rolls_back(
 
     assert changed is True
     assert blocker.args == [DEFAULT_DARK_THEME]
-    assert manager._stylesheet_builder.density == Density.COMFORTABLE
+    assert manager.density == Density.COMFORTABLE
     assert (
         f"padding: {comfortable_tokens['geometry_padding_loose']};" in qapp.styleSheet()
     )
@@ -270,14 +270,14 @@ def test_set_density_switches_emits_signal_and_rolls_back(
     # Invalid density raises ValueError without changing current density
     with pytest.raises(ValueError):
         manager.set_density("invalid_density")
-    assert manager._stylesheet_builder.density == Density.COMFORTABLE
+    assert manager.density == Density.COMFORTABLE
 
     # Rollback to COMFORTABLE if stylesheet compilation fails during set_density()
     previous_qss = qapp.styleSheet()
     manager._stylesheet_builder.qss = "QWidget { color: $bad_token_xyz; }"
     with pytest.raises(KeyError, match="Unknown QSS token"):
         manager.set_density(Density.NORMAL)
-    assert manager._stylesheet_builder.density == Density.COMFORTABLE
+    assert manager.density == Density.COMFORTABLE
     assert qapp.styleSheet() == previous_qss
 
 

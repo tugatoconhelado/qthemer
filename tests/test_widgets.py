@@ -392,5 +392,5 @@ def test_demo_main_window_navigation_and_live_controls(
     compact_idx = win._density_combo.findData(Density.COMPACT)
     assert compact_idx >= 0
     win._density_combo.setCurrentIndex(compact_idx)
-    assert manager._stylesheet_builder.density == Density.COMPACT
+    assert manager.density == Density.COMPACT
     assert win._density_actions[Density.COMPACT].isChecked()
