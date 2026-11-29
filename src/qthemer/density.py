@@ -58,10 +58,18 @@ class _DensitySpec:
             "geometry_border_radius": f"{self.border_radius}px",
             "geometry_border_radius_small": f"{self.border_radius_small}px",
             "geometry_border_radius_xs": f"{self.border_radius_xs}px",
-            "geometry_padding_loose": f"{self.padding_control_v}px {self.padding_control_h}px",
-            "geometry_padding_loose_vertical": f"{self.padding_control_h}px {self.padding_control_v}px",
-            "geometry_padding_tight": f"{self.padding_tight_v}px {self.padding_tight_h}px",
-            "geometry_padding_compact": f"{self.padding_compact_v}px {self.padding_compact_h}px",
+            "geometry_padding_loose": (
+                f"{self.padding_control_v}px {self.padding_control_h}px"
+            ),
+            "geometry_padding_loose_vertical": (
+                f"{self.padding_control_h}px {self.padding_control_v}px"
+            ),
+            "geometry_padding_tight": (
+                f"{self.padding_tight_v}px {self.padding_tight_h}px"
+            ),
+            "geometry_padding_compact": (
+                f"{self.padding_compact_v}px {self.padding_compact_h}px"
+            ),
             "geometry_padding_container": f"{self.padding_container}px",
             "geometry_control_min_height": f"{self.control_min_height}px",
             "geometry_row_height": f"{row_height}px",
@@ -146,7 +154,9 @@ _DENSITY_PRESETS: dict[Density, _DensitySpec] = {
 }
 
 
-def get_density_tokens(density: Density | str = Density.NORMAL) -> dict[str, str]:
+def get_density_tokens(
+    density: Density | str = Density.NORMAL,
+) -> dict[str, str]:
     """Return the QSS geometry token mapping for a given density preset."""
     resolved = Density(density)
     return _DENSITY_PRESETS[resolved].to_qss_tokens()

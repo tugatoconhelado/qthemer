@@ -1,3 +1,5 @@
+"""Minimal quickstart example demonstrating qthemer in a PySide6 application."""
+
 import sys
 
 from PySide6.QtWidgets import (
@@ -12,6 +14,7 @@ from qthemer import ThemeManager, create_dialog_action, create_toggle_action
 
 
 def main() -> None:
+    """Launch the minimal qthemer quickstart window."""
     app = QApplication(sys.argv)
 
     # 1. Initialize ThemeManager (automatically installs proxy style and themes app)

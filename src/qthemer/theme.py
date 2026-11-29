@@ -298,7 +298,7 @@ class Theme(BaseModel):
         except KeyError:
             if token_name in self.palette:
                 return self.palette[token_name]
-            raise KeyError(f"Unknown token or palette color: {token_name!r}")
+            raise KeyError(f"Unknown token or palette color: {token_name!r}") from None
 
     def get_qcolor(self, token_name: str) -> QColor:
         """Return a PySide6 ``QColor`` object for a semantic token or palette entry.

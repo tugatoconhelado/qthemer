@@ -51,7 +51,7 @@ class ThemeManager(QObject):
     ----------
     initial_theme : str, default=DEFAULT_DARK_THEME
         Identifier of the theme to activate upon initialization.
-    themes : collections.abc.Iterable[Theme | dict[str, Any] | str | pathlib.Path] or None, default=None
+    themes : Iterable[Theme | dict[str, Any] | str | Path] or None, default=None
         Optional collection of custom themes to register during setup. Each item
         may be a ``Theme`` instance, a dictionary matching the theme schema,
         or a file path to a ``.toml`` or ``.json`` theme file.
@@ -214,17 +214,17 @@ class ThemeManager(QObject):
 
     @property
     def available_themes(self) -> list[str]:
-        """list[str] : List of all registered theme identifiers (including ``"system"``)."""
+        """list[str] : All registered theme identifiers (including ``"system"``)."""
         return list(self._themes.keys())
 
     @property
     def stylesheet(self) -> str:
-        """str : Currently applied QSS stylesheet string."""
+        """Currently applied QSS stylesheet string."""
         return self._applied_stylesheet
 
     @property
     def style_mode(self) -> StyleMode:
-        """StyleMode : Current QSS template mode (``FULL``, ``MINIMAL``, or ``PALETTE``)."""
+        """StyleMode : Active QSS mode (``FULL``, ``MINIMAL``, or ``PALETTE``)."""
         return self._stylesheet_builder.style_mode
 
     def set_style_mode(self, mode: StyleMode | str) -> bool:
@@ -269,6 +269,24 @@ class ThemeManager(QObject):
         return True
 
     def set_density(self, density: Density | str) -> bool:
+        """Change the UI density preset for the application and re-apply styling.
+
+        Parameters
+        ----------
+        density : Density or str
+            New density preset (``"compact"``, ``"normal"``, or ``"comfortable"``).
+
+        Returns
+        -------
+        bool
+            ``True`` if the density preset was changed and applied; ``False`` if
+            ``density`` is already active.
+
+        Raises
+        ------
+        ValueError
+            If ``density`` is not a valid ``Density`` value.
+        """
         resolved = Density(density) if isinstance(density, str) else density
         if resolved == self._stylesheet_builder.density:
             return False
@@ -327,10 +345,27 @@ class ThemeManager(QObject):
         ...     "display_name": "Dark Slate",
         ...     "is_dark": True,
         ...     "tokens": {
-        ...         "surface": {"background": "#1e222a", "base": "#1b1f27", "alt": "#282c34", "border": "#3b4048"},
-        ...         "text": {"primary": "#abb2bf", "muted": "#5c6370", "disabled": "#4b5263"},
-        ...         "accent": {"primary": "#61afef", "text": "#ffffff", "selection": "#3e4451"},
-        ...         "status": {"success": "#98c379", "warning": "#e5c07b", "error": "#e06c75"},
+        ...         "surface": {
+        ...             "background": "#1e222a",
+        ...             "base": "#1b1f27",
+        ...             "alt": "#282c34",
+        ...             "border": "#3b4048",
+        ...         },
+        ...         "text": {
+        ...             "primary": "#abb2bf",
+        ...             "muted": "#5c6370",
+        ...             "disabled": "#4b5263",
+        ...         },
+        ...         "accent": {
+        ...             "primary": "#61afef",
+        ...             "text": "#ffffff",
+        ...             "selection": "#3e4451",
+        ...         },
+        ...         "status": {
+        ...             "success": "#98c379",
+        ...             "warning": "#e5c07b",
+        ...             "error": "#e06c75",
+        ...         },
         ...     },
         ... })
         >>> "dark_slate" in manager.available_themes
@@ -730,7 +765,7 @@ class ThemeManager(QObject):
             self._themes["system"] = system_theme
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Filter events on ``QApplication`` to handle repolishing and tree view layouts.
+        """Filter ``QApplication`` events for repolishing and tree view layouts.
 
         - Catches ``DynamicPropertyChange`` on widgets to re-polish them when
           custom QSS properties change (ignoring internal ``_qthemer_`` flags).
@@ -863,7 +898,7 @@ class ThemeManager(QObject):
 
         Parameters
         ----------
-        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton or PySide6.QtWidgets.QSystemTrayIcon
+        target : QAction or QAbstractButton or QSystemTrayIcon
             UI control receiving the icon.
         source : IconSource or None, default=None
             Icon specification to bind:
@@ -875,9 +910,11 @@ class ThemeManager(QObject):
         color : str, default="text.primary"
             Semantic color token used when tinting SVG templates.
         dark : PySide6.QtGui.QIcon or None, optional
-            Icon to display when the active theme is dark (used together with ``light``).
+            Icon to display when the active theme is dark (used together with
+            ``light``).
         light : PySide6.QtGui.QIcon or None, optional
-            Icon to display when the active theme is light (used together with ``dark``).
+            Icon to display when the active theme is light (used together with
+            ``dark``).
 
         Raises
         ------
@@ -930,7 +967,7 @@ class ThemeManager(QObject):
 
         Parameters
         ----------
-        target : PySide6.QtGui.QAction or PySide6.QtWidgets.QAbstractButton or PySide6.QtWidgets.QSystemTrayIcon
+        target : QAction or QAbstractButton or QSystemTrayIcon
             Target previously passed to ``bind_icon()``.
 
         Examples
@@ -960,14 +997,14 @@ class ThemeManager(QObject):
         Parameters
         ----------
         spec : Any
-            Specification tuple, callable, ``StandardPixmap``, or ``(dark, light)`` pair.
+            Specification tuple, callable, ``StandardPixmap``, or
+            ``(dark, light)`` pair.
 
         Returns
         -------
         PySide6.QtGui.QIcon
             Constructed vector ``QIcon`` matching the theme.
         """
-
         # 1. Custom callable factory: lambda theme: QIcon(...)
         if callable(spec):
             return spec(self.theme)
@@ -1058,7 +1095,7 @@ class ThemeManager(QObject):
         match_window_bg: bool = True,
         theme_savefig: bool = False,
     ) -> None:
-        """Synchronize global PyQtGraph and/or Matplotlib defaults with the active theme.
+        """Synchronize global PyQtGraph and Matplotlib defaults with the active theme.
 
         By default (``None``), only libraries already imported in the current
         process are updated. Pass ``True`` to explicitly import and configure a

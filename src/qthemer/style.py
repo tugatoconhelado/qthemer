@@ -159,7 +159,7 @@ class ThemedProxyStyle(QProxyStyle):
 
         Parameters
         ----------
-        target : PySide6.QtWidgets.QApplication or PySide6.QtWidgets.QWidget or PySide6.QtGui.QPalette or PySide6.QtGui.QColor or PySide6.QtCore.Qt.GlobalColor
+        target : QApplication or QWidget or QPalette or QColor or Qt.GlobalColor
             Object being polished by the Qt style engine.
         """
         super().polish(target)

@@ -64,7 +64,13 @@ Here is a minimal, complete application featuring dynamic theme switching:
 
 ```python
 import sys
-from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QMainWindow,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 from qthemer import ThemeManager, create_dialog_action, create_toggle_action
 
 
@@ -219,8 +225,8 @@ tokens
 
 ```python
 # Hex string lookup
-bg_hex = manager.theme.get_color("surface.background")      # '#1e1e2e'
-accent_hex = manager.theme.tokens.accent.primary            # '#cba6f7'
+bg_hex = manager.theme.get_color("surface.background")  # '#1e1e2e'
+accent_hex = manager.theme.tokens.accent.primary  # '#cba6f7'
 
 # QColor lookup
 qcolor = manager.theme.get_qcolor("accent.primary")
@@ -288,17 +294,36 @@ You can register themes from file paths, dictionaries, or `Theme` instances:
 manager.register_theme("path/to/custom_theme.toml")
 
 # 2. From a dictionary
-manager.register_theme({
-    "name": "simple_dark",
-    "display_name": "Simple Dark",
-    "is_dark": True,
-    "tokens": {
-        "surface": {"background": "#1e1e1e", "base": "#121212", "alt": "#252525", "border": "#333333"},
-        "text": {"primary": "#ffffff", "muted": "#aaaaaa", "disabled": "#555555"},
-        "accent": {"primary": "#3399ff", "text": "#ffffff", "selection": "#1a4066"},
-        "status": {"success": "#00ff00", "warning": "#ffaa00", "error": "#ff0000"},
+manager.register_theme(
+    {
+        "name": "simple_dark",
+        "display_name": "Simple Dark",
+        "is_dark": True,
+        "tokens": {
+            "surface": {
+                "background": "#1e1e1e",
+                "base": "#121212",
+                "alt": "#252525",
+                "border": "#333333",
+            },
+            "text": {
+                "primary": "#ffffff",
+                "muted": "#aaaaaa",
+                "disabled": "#555555",
+            },
+            "accent": {
+                "primary": "#3399ff",
+                "text": "#ffffff",
+                "selection": "#1a4066",
+            },
+            "status": {
+                "success": "#00ff00",
+                "warning": "#ffaa00",
+                "error": "#ff0000",
+            },
+        },
     }
-})
+)
 
 # 3. Switch to it immediately
 manager.set_theme("cyberpunk_dark")
@@ -422,7 +447,10 @@ Supports `FigureCanvasQTAgg` / `FigureCanvasBase`, `Figure`, `Axes`, and `Naviga
 
 ```python
 import matplotlib as mpl
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from matplotlib.backends.backend_qtagg import (
+    FigureCanvasQTAgg,
+    NavigationToolbar2QT,
+)
 from matplotlib.figure import Figure
 from qthemer.plots.matplotlib import build_matplotlib_rcparams
 

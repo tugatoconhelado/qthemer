@@ -67,7 +67,7 @@ def test_custom_adapter_registration_and_manager_lifecycle(
     temp_settings: QSettings,
     dark_theme: Theme,
 ) -> None:
-    """Custom PlotAdapter should integrate with apply_plot_theme and ThemeManager.bind_plot."""
+    """Custom PlotAdapter integrates with apply_plot_theme and manager.bind_plot."""
     with pytest.raises(TypeError):
         register_plot_adapter(object())  # type: ignore[arg-type]
 
@@ -134,7 +134,7 @@ def test_pyqtgraph_plot_widget_live_retheming(
     dark_theme: Theme,
     light_theme: Theme,
 ) -> None:
-    """bind_plot() should restyle PlotWidget background, axes, title, legend, and traces."""
+    """bind_plot() restyles PlotWidget background, axes, title, legend, and traces."""
     pg = pytest.importorskip("pyqtgraph")
     from qthemer.plots.pyqtgraph import (
         apply_pyqtgraph_theme,
@@ -179,7 +179,9 @@ def test_pyqtgraph_plot_widget_live_retheming(
     assert bottom_axis.textPen().color().name() == dark_theme.tokens.plot.fg
     # Axis label HTML color must stay plot.fg (not overwritten by axis.setPen)
     assert bottom_axis.labelStyle["color"] == dark_theme.tokens.plot.fg
-    assert dark_theme.tokens.plot.fg in plot_widget.getPlotItem().titleLabel.item.toHtml()
+    assert (
+        dark_theme.tokens.plot.fg in plot_widget.getPlotItem().titleLabel.item.toHtml()
+    )
     # Legend frame + regenerated label HTML
     assert legend.brush().color().name() == dark_theme.tokens.surface.alt
     assert legend.pen().color().name() == dark_theme.tokens.surface.border
@@ -213,10 +215,9 @@ def test_pyqtgraph_plot_widget_live_retheming(
 
     # Scatter-only curve keeps pen=None and recolors symbol brush/pen
     assert scatter_curve.opts["pen"] is None
-    assert (
-        pg.mkBrush(scatter_curve.opts["symbolBrush"]).color().name()
-        == light_theme.tokens.plot.trace_color(1)
-    )
+    assert pg.mkBrush(
+        scatter_curve.opts["symbolBrush"]
+    ).color().name() == light_theme.tokens.plot.trace_color(1)
 
     # 3. GraphicsLayoutWidget, standalone PlotItem, GraphicsView
     layout_widget = pg.GraphicsLayoutWidget()
@@ -228,17 +229,24 @@ def test_pyqtgraph_plot_widget_live_retheming(
         QColor(layout_widget.backgroundBrush().color()).name()
         == dark_theme.tokens.plot.bg
     )
-    assert sub_plot.getAxis("left").textPen().color().name() == dark_theme.tokens.plot.fg
+    assert (
+        sub_plot.getAxis("left").textPen().color().name() == dark_theme.tokens.plot.fg
+    )
     assert dark_theme.tokens.plot.fg in header_label.item.toHtml()
 
     standalone_item = pg.PlotItem()
     apply_pyqtgraph_theme(standalone_item, light_theme)
-    assert standalone_item.getAxis("bottom").textPen().color().name() == light_theme.tokens.plot.fg
+    assert (
+        standalone_item.getAxis("bottom").textPen().color().name()
+        == light_theme.tokens.plot.fg
+    )
 
     gfx_view = pg.GraphicsView()
     qtbot.addWidget(gfx_view)
     apply_pyqtgraph_theme(gfx_view, dark_theme)
-    assert QColor(gfx_view.backgroundBrush().color()).name() == dark_theme.tokens.plot.bg
+    assert (
+        QColor(gfx_view.backgroundBrush().color()).name() == dark_theme.tokens.plot.bg
+    )
 
     # 4. Global defaults helper (restore afterwards)
     prev_bg = pg.getConfigOption("background")
@@ -286,7 +294,7 @@ def test_matplotlib_rcparams_and_live_canvas_retheming(
     dark_theme: Theme,
     light_theme: Theme,
 ) -> None:
-    """Matplotlib rcParams builder and live FigureCanvasQTAgg retheming should work end to end."""
+    """Matplotlib rcParams builder and live canvas retheming work end to end."""
     mpl = pytest.importorskip("matplotlib")
     from matplotlib.backends.backend_qtagg import (
         FigureCanvasQTAgg,
@@ -355,7 +363,9 @@ def test_matplotlib_rcparams_and_live_canvas_retheming(
     assert to_hex(ax.title.get_color()) == dark_theme.tokens.plot.fg
     assert to_hex(fig._suptitle.get_color()) == dark_theme.tokens.plot.fg
     assert to_hex(legend.get_frame().get_facecolor()) == dark_theme.tokens.surface.alt
-    assert to_hex(legend.get_frame().get_edgecolor()) == dark_theme.tokens.surface.border
+    assert (
+        to_hex(legend.get_frame().get_edgecolor()) == dark_theme.tokens.surface.border
+    )
     assert all(
         to_hex(t.get_color()) == dark_theme.tokens.plot.fg for t in legend.get_texts()
     )
@@ -379,8 +389,12 @@ def test_matplotlib_rcparams_and_live_canvas_retheming(
     # Existing lines and legend handles recolored
     assert to_hex(line1.get_color()) == light_theme.tokens.plot.trace_color(0)
     assert to_hex(line2.get_color()) == light_theme.tokens.plot.trace_color(1)
-    assert to_hex(legend.legend_handles[0].get_color()) == light_theme.tokens.plot.trace_color(0)
-    assert to_hex(legend.legend_handles[1].get_color()) == light_theme.tokens.plot.trace_color(1)
+    assert to_hex(
+        legend.legend_handles[0].get_color()
+    ) == light_theme.tokens.plot.trace_color(0)
+    assert to_hex(
+        legend.legend_handles[1].get_color()
+    ) == light_theme.tokens.plot.trace_color(1)
 
     # Next plotted line should pick up trace index 2 (not reset to 0!)
     (line3,) = ax.plot([0, 1, 2], [2, 2, 2], label="Channel C")
@@ -403,9 +417,11 @@ def test_matplotlib_rcparams_and_live_canvas_retheming(
     apply_matplotlib_theme(standalone_ax, dark_theme)
     assert to_hex(standalone_ax.get_facecolor()) == dark_theme.tokens.plot.bg
     apply_matplotlib_theme(standalone_fig, light_theme)
-    assert to_hex(standalone_fig.get_facecolor()) == light_theme.tokens.surface.background
+    assert (
+        to_hex(standalone_fig.get_facecolor()) == light_theme.tokens.surface.background
+    )
 
-    # Global rcParams sync via configure_matplotlib & ThemeManager(sync_plot_defaults=True)
+    # Global rcParams sync via configure_matplotlib & sync_plot_defaults=True
     saved_rc = mpl.rcParams.copy()
     try:
         configure_matplotlib(dark_theme)
@@ -439,7 +455,9 @@ def test_matplotlib_rcparams_and_live_canvas_retheming(
     ax_3d.set_zlabel("Height")
     apply_matplotlib_theme(ax_3d, dark_theme)
     assert to_hex(ax_3d.zaxis.label.get_color()) == dark_theme.tokens.plot.fg
-    assert to_hex(ax_3d.zaxis.get_offset_text().get_color()) == dark_theme.tokens.plot.fg
+    assert (
+        to_hex(ax_3d.zaxis.get_offset_text().get_color()) == dark_theme.tokens.plot.fg
+    )
 
     with pytest.raises(TypeError, match="Unsupported Matplotlib target type"):
         apply_matplotlib_theme(object(), dark_theme)
@@ -448,7 +466,7 @@ def test_matplotlib_rcparams_and_live_canvas_retheming(
 def test_optional_plot_backend_missing_dependency_errors(
     monkeypatch: pytest.MonkeyPatch, dark_theme: Theme
 ) -> None:
-    """Plot helpers should raise helpful ImportError messages when optional backends are unavailable."""
+    """Plot helpers raise helpful ImportError when optional backends are missing."""
     import builtins
 
     from qthemer.plots.matplotlib import build_matplotlib_rcparams
@@ -457,7 +475,9 @@ def test_optional_plot_backend_missing_dependency_errors(
     real_import = builtins.__import__
 
     def block_imports(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name in ("matplotlib", "pyqtgraph") or name.startswith(("matplotlib.", "pyqtgraph.")):
+        if name in ("matplotlib", "pyqtgraph") or name.startswith(
+            ("matplotlib.", "pyqtgraph.")
+        ):
             raise ImportError(f"Blocked optional dependency: {name}")
         return real_import(name, *args, **kwargs)
 

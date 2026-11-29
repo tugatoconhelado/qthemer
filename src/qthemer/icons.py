@@ -227,6 +227,9 @@ STANDARD_ICON_MAP: dict[QStyle.StandardPixmap, dict[str, str]] = {
     QStyle.StandardPixmap.SP_FileDialogContentsView: {"id": "layout_grid"},
     QStyle.StandardPixmap.SP_FileDialogInfoView: {"id": "info"},
     # Miscellaneous
-    QStyle.StandardPixmap.SP_LineEditClearButton: {"id": "x", "color": "text.muted"},
+    QStyle.StandardPixmap.SP_LineEditClearButton: {
+        "id": "x",
+        "color": "text.muted",
+    },
     QStyle.StandardPixmap.SP_VistaShield: {"id": "shield_exclamation_point"},
 }

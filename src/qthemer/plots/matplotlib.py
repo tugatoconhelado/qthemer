@@ -23,7 +23,8 @@ def _require_matplotlib() -> tuple[Any, Any]:
     except ImportError as exc:
         raise ImportError(
             "matplotlib is required for Matplotlib plot theming. "
-            "Install it with `pip install qthemer[matplotlib]` or `pip install matplotlib`."
+            "Install it with `pip install qthemer[matplotlib]` "
+            "or `pip install matplotlib`."
         ) from exc
     return mpl, cycler
 
@@ -151,14 +152,14 @@ def _sync_legend_handles(ax: Any, legend: Any) -> None:
     handles = getattr(legend, "legend_handles", None)
     if handles is None:
         handles = getattr(legend, "legendHandles", ())
-    for handle, text in zip(handles, legend.get_texts()):
+    for handle, text in zip(handles, legend.get_texts(), strict=False):
         label = text.get_text()
         if label in label_to_color and hasattr(handle, "set_color"):
             handle.set_color(label_to_color[label])
 
 
 def _style_axes(ax: Any, theme: Theme, *, recolor_traces: bool = False) -> None:
-    """Apply theme colors to a single Matplotlib ``Axes`` (including colorbars and 3D)."""
+    """Apply theme colors to a Matplotlib ``Axes`` (including colorbars and 3D)."""
     plot = theme.tokens.plot
 
     ax.set_facecolor(plot.bg)
@@ -234,7 +235,7 @@ def _style_figure(
 
 
 def _style_navigation_toolbar(toolbar: Any) -> None:
-    """Force a Matplotlib ``NavigationToolbar2QT`` to repaint its palette-aware icons."""
+    """Force a ``NavigationToolbar2QT`` to repaint its palette-aware icons."""
     from PySide6.QtWidgets import QToolButton
 
     for action in toolbar.actions():
@@ -255,7 +256,7 @@ def _style_navigation_toolbar(toolbar: Any) -> None:
 
 
 def _is_navigation_toolbar(target: Any) -> bool:
-    """Check whether ``target`` is a ``NavigationToolbar2QT`` without forcing Qt backend import."""
+    """Check whether ``target`` is a ``NavigationToolbar2QT`` without Qt imports."""
     backend_qt = sys.modules.get("matplotlib.backends.backend_qt")
     if backend_qt is None:
         return False
@@ -336,7 +337,7 @@ def apply_matplotlib_theme(
 
 
 class MatplotlibAdapter:
-    """``PlotAdapter`` implementation for Matplotlib canvases, figures, axes, and toolbars."""
+    """``PlotAdapter`` for Matplotlib canvases, figures, axes, and toolbars."""
 
     def can_handle(self, target: Any) -> bool:
         """Return ``True`` if ``matplotlib`` is loaded and ``target`` is supported."""

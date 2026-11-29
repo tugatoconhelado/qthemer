@@ -144,11 +144,11 @@ class ThemePreviewWidget(QWidget, _TabMixin):
 
         text_edit = QTextEdit()
         text_edit.setPlainText(
-            "QTextEdit – Rich text editor widget.\nSecond line for testing."
+            "QTextEdit — Rich text editor widget.\nSecond line for testing."
         )
 
         plain = QPlainTextEdit()
-        plain.setPlainText("QPlainTextEdit – Plain text editor.\nLine two.")
+        plain.setPlainText("QPlainTextEdit — Plain text editor.\nLine two.")
 
         layout.addWidget(normal)
         layout.addWidget(disabled)
@@ -483,7 +483,10 @@ class ThemePreviewWidget(QWidget, _TabMixin):
             ("status.debug", "DEBUG — Connected to controller on port"),
             ("status.info", "INFO — Experiment sequence initialized"),
             ("status.success", "SUCCESS — Laser locked and stabilized"),
-            ("status.warning", "WARNING — Temperature approaching upper threshold"),
+            (
+                "status.warning",
+                "WARNING — Temperature approaching upper threshold",
+            ),
             ("status.error", "ERROR — Timeout waiting for trigger pulse"),
             ("status.critical", "CRITICAL — Safety interlock tripped!"),
         ]
@@ -796,7 +799,8 @@ class StandardPixmapGallery(QWidget):
             btn.setText(clean_name)
             btn.setToolTip(f"QStyle.StandardPixmap.{name}\n(Click to copy)")
             btn.setSizePolicy(
-                btn.sizePolicy().horizontalPolicy(), btn.sizePolicy().verticalPolicy()
+                btn.sizePolicy().horizontalPolicy(),
+                btn.sizePolicy().verticalPolicy(),
             )
 
             # Click to copy
@@ -811,7 +815,7 @@ class StandardPixmapGallery(QWidget):
     def refresh_icons(self) -> None:
         """Refresh icon pixmaps from the current active QStyle."""
         style = self.style()
-        for name, sp_enum, btn in self._items:
+        for _name, sp_enum, btn in self._items:
             btn.setIcon(style.standardIcon(sp_enum))
 
     def _filter_items(self, text: str) -> None:

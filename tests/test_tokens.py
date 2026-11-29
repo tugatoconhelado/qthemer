@@ -70,7 +70,7 @@ def test_builtin_tokens_are_valid_and_immutable(
 
 
 def test_dotted_token_and_palette_lookups(dark_theme: Theme) -> None:
-    """ColorTokens.get(), Theme.get_color(), and Theme.get_qcolor() should resolve tokens and palette keys."""
+    """ColorTokens.get(), Theme.get_color(), and get_qcolor() resolve tokens/palette."""
     tokens = dark_theme.tokens
 
     # Dotted token lookups via ColorTokens.get()
@@ -95,10 +95,13 @@ def test_dotted_token_and_palette_lookups(dark_theme: Theme) -> None:
     assert isinstance(qcolor_palette, QColor)
     assert qcolor_palette.name() == "#cba6f7"
 
-    # Theme.get_trace_color() and Theme.get_trace_qcolor() wrap modulo trace palette length
+    # Theme.get_trace_color() and get_trace_qcolor() wrap modulo trace palette length
     n_traces = len(dark_theme.tokens.plot.trace_colors)
     assert dark_theme.get_trace_color(0) == dark_theme.tokens.plot.trace_colors[0]
-    assert dark_theme.get_trace_color(n_traces + 2) == dark_theme.tokens.plot.trace_colors[2]
+    assert (
+        dark_theme.get_trace_color(n_traces + 2)
+        == dark_theme.tokens.plot.trace_colors[2]
+    )
     trace_qcolor = dark_theme.get_trace_qcolor(1)
     assert isinstance(trace_qcolor, QColor)
     assert trace_qcolor.isValid()
@@ -106,7 +109,7 @@ def test_dotted_token_and_palette_lookups(dark_theme: Theme) -> None:
 
 
 def test_token_lookup_errors(dark_theme: Theme) -> None:
-    """Looking up unknown tokens, bare names, dunders, or non-string fields should raise KeyError."""
+    """Unknown tokens, bare names, dunders, or non-string fields raise KeyError."""
     tokens = dark_theme.tokens
 
     for invalid_key in (
@@ -130,7 +133,7 @@ def test_token_lookup_errors(dark_theme: Theme) -> None:
 
 
 def test_default_fallbacks_for_status_plot_surface_and_accent() -> None:
-    """Omitting optional status, plot, border_focus, and hover tokens should populate smart defaults."""
+    """Omitting optional status, plot, border_focus, and hover populates defaults."""
     minimal_data = {
         "surface": {
             "background": "#1e1e2e",
@@ -174,11 +177,14 @@ def test_default_fallbacks_for_status_plot_surface_and_accent() -> None:
     assert tokens.plot.trace_colors == DEFAULT_TRACE_COLORS
     assert tokens.trace_colors == DEFAULT_TRACE_COLORS
     assert tokens.plot.trace_color(0) == DEFAULT_TRACE_COLORS[0]
-    assert tokens.plot.trace_color(len(DEFAULT_TRACE_COLORS) + 1) == DEFAULT_TRACE_COLORS[1]
+    assert (
+        tokens.plot.trace_color(len(DEFAULT_TRACE_COLORS) + 1)
+        == DEFAULT_TRACE_COLORS[1]
+    )
 
 
 def test_smart_defaults_from_minimal_toml(tmp_path: Path) -> None:
-    """Loading a minimal TOML file without [tokens.plot] or optional status fields should use defaults."""
+    """Minimal TOML without [tokens.plot] or optional status fields uses defaults."""
     toml_content = """
 name = "minimal_dark"
 display_name = "Minimal Dark"
@@ -251,7 +257,7 @@ def test_theme_serialization_and_deserialization(
 
 
 def test_palette_reference_resolution_and_errors(dark_theme: Theme) -> None:
-    """Theme.from_dict() should resolve $palette references in tokens and fail on undefined refs."""
+    """Theme.from_dict() resolves $palette refs and fails on undefined references."""
     base = dark_theme.to_dict()
     base["palette"] = {"brand_bg": "#121314", "brand_trace": "#abcdef"}
     base["tokens"]["surface"]["background"] = "$brand_bg"
@@ -275,7 +281,7 @@ def test_palette_reference_resolution_and_errors(dark_theme: Theme) -> None:
 def test_invalid_color_and_unknown_fields_raise_validation_error(
     dark_theme: Theme,
 ) -> None:
-    """Invalid hex strings, empty trace_colors, or extra fields should raise ValidationError."""
+    """Invalid colors, empty trace_colors, or extra fields raise ValidationError."""
     raw = dark_theme.to_dict()["tokens"]
     raw["accent"]["primary"] = "not_a_valid_color_123"
     with pytest.raises(ValidationError):
@@ -311,9 +317,7 @@ def test_invalid_color_and_unknown_fields_raise_validation_error(
         ColorTokens.model_validate(raw_null_plot)
 
 
-def test_theme_validation_and_file_errors(
-    tmp_path: Path, dark_theme: Theme
-) -> None:
+def test_theme_validation_and_file_errors(tmp_path: Path, dark_theme: Theme) -> None:
     """Theme should validate empty names and missing or unsupported files."""
     with pytest.raises(ValidationError):
         Theme(

@@ -18,7 +18,7 @@ def _parse_px(value: str) -> int:
 
 
 def test_density_enum_values_and_reexport() -> None:
-    """Density enum should expose COMPACT, NORMAL, COMFORTABLE and be re-exported at top level."""
+    """Density enum exposes COMPACT, NORMAL, COMFORTABLE and top-level re-export."""
     assert ExportedDensity is Density
     assert list(Density) == [
         Density.COMPACT,
@@ -31,7 +31,7 @@ def test_density_enum_values_and_reexport() -> None:
 
 
 def test_get_density_tokens_presets_scaling_and_spinbox_invariants() -> None:
-    """get_density_tokens() should return consistent keys that scale monotonically and keep spinbox buttons non-overlapping."""
+    """get_density_tokens() scales consistently and preserves spinbox invariants."""
     default_tokens = get_density_tokens()
     normal_tokens = get_density_tokens(Density.NORMAL)
     compact_tokens = get_density_tokens("compact")
@@ -78,8 +78,9 @@ def test_get_density_tokens_presets_scaling_and_spinbox_invariants() -> None:
             f"(got {c_val}, {n_val}, {f_val})"
         )
 
-    # Option A spinbox invariants: two buttons with top/bottom 2px inset fit inside (row_height + 2px border)
-    # and the clamped chevron arrow always fits inside the button height.
+    # Option A spinbox invariants: two buttons with top/bottom 2px inset fit
+    # inside (row_height + 2px border) and the clamped chevron arrow always fits
+    # inside the button height.
     for density in Density:
         tokens = get_density_tokens(density)
         row_height = _parse_px(tokens["geometry_row_height"])
@@ -102,7 +103,7 @@ def test_get_density_tokens_presets_scaling_and_spinbox_invariants() -> None:
 
 
 def test_template_qss_geometry_tokens_match_density_tokens() -> None:
-    """Every ${geometry_*} placeholder in template.qss should match the keys returned by get_density_tokens()."""
+    """Every ${geometry_*} key in template.qss matches get_density_tokens()."""
     template_path = (
         Path(__file__).resolve().parent.parent
         / "src"

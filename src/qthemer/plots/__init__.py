@@ -78,7 +78,7 @@ def unregister_plot_adapter(adapter: PlotAdapter) -> None:
 
 
 def resolve_plot_adapter(target: Any) -> PlotAdapter | None:
-    """Return the highest-priority :class:`PlotAdapter` matching ``target``, or ``None``."""
+    """Return the highest-priority :class:`PlotAdapter` for ``target``, or ``None``."""
     for adapter in reversed(_CUSTOM_ADAPTERS):
         if adapter.can_handle(target):
             return adapter

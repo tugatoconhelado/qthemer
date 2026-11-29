@@ -200,7 +200,10 @@ class AccentTokens(BaseModel):
         if isinstance(data, dict) and "hover" not in data and "primary" in data:
             primary_str = data["primary"]
             if isinstance(primary_str, str) and QColor.isValidColorName(primary_str):
-                data = {**data, "hover": QColor(primary_str).lighter(115).name()}
+                data = {
+                    **data,
+                    "hover": QColor(primary_str).lighter(115).name(),
+                }
         return data
 
 

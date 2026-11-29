@@ -22,7 +22,8 @@ def _require_pyqtgraph() -> Any:
     except ImportError as exc:
         raise ImportError(
             "pyqtgraph is required for PyQtGraph plot theming. "
-            "Install it with `pip install qthemer[pyqtgraph]` or `pip install pyqtgraph`."
+            "Install it with `pip install qthemer[pyqtgraph]` "
+            "or `pip install pyqtgraph`."
         ) from exc
     return pg
 
@@ -236,7 +237,12 @@ class PyQtGraphAdapter:
             return False
         return isinstance(
             target,
-            (pg.PlotWidget, pg.GraphicsLayoutWidget, pg.PlotItem, pg.GraphicsView),
+            (
+                pg.PlotWidget,
+                pg.GraphicsLayoutWidget,
+                pg.PlotItem,
+                pg.GraphicsView,
+            ),
         )
 
     def apply(

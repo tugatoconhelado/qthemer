@@ -10,7 +10,11 @@ from PySide6.QtWidgets import QApplication, QPushButton, QSpinBox, QStyle
 from pytestqt.qtbot import QtBot
 
 from qthemer import clear_icon_cache as exported_clear_icon_cache
-from qthemer.icons import STANDARD_ICON_MAP, clear_icon_cache, get_colored_icon_path
+from qthemer.icons import (
+    STANDARD_ICON_MAP,
+    clear_icon_cache,
+    get_colored_icon_path,
+)
 from qthemer.manager import ThemeManager
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import StyleMode
@@ -26,7 +30,7 @@ def temp_settings(tmp_path: Path) -> QSettings:
 def test_get_colored_icon_path_tinting_and_cache(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """get_colored_icon_path() should normalize hex colors, replace currentColor, handle alpha, and cache on disk."""
+    """get_colored_icon_path() normalizes hex, tints SVGs, handles alpha, and caches."""
     monkeypatch.setattr("qthemer.icons._ICONS_CACHE_DIR", tmp_path / "icon_cache")
 
     # 1. Case-insensitive hex normalization and currentColor substitution
@@ -48,7 +52,7 @@ def test_get_colored_icon_path_tinting_and_cache(
     cached_again = get_colored_icon_path("check", "#CBA6F7")
     assert Path(cached_again).read_text(encoding="utf-8").endswith(sentinel)
 
-    # 3. Alpha channel and transparent colors use ARGB cache key and inject opacity attribute
+    # 3. Alpha channel and transparent colors use ARGB cache key and inject opacity
     opaque_path = get_colored_icon_path("check", "#ffff0000")
     translucent_path = get_colored_icon_path("check", "#80ff0000")
     transparent_path = get_colored_icon_path("check", "transparent")
@@ -66,7 +70,7 @@ def test_get_colored_icon_path_tinting_and_cache(
 def test_get_colored_icon_path_external_path_and_clear_cache(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """External SVG Paths should use collision-free hashed cache keys and clear_icon_cache() should purge cached SVGs."""
+    """External SVG Paths use hashed cache keys and clear_icon_cache() purges them."""
     assert exported_clear_icon_cache is clear_icon_cache
 
     cache_dir = tmp_path / "icon_cache"
@@ -75,7 +79,9 @@ def test_get_colored_icon_path_external_path_and_clear_cache(
     # Empty / missing cache dir returns 0 safely
     assert clear_icon_cache() == 0
 
-    svg_template = '<svg viewBox="0 0 16 16"><path stroke="currentColor" d="M0 0h16"/></svg>'
+    svg_template = (
+        '<svg viewBox="0 0 16 16"><path stroke="currentColor" d="M0 0h16"/></svg>'
+    )
     dir_a = tmp_path / "set_a"
     dir_b = tmp_path / "set_b"
     dir_a.mkdir()
@@ -116,11 +122,11 @@ def test_themed_proxy_style_standard_icon_and_local_override(
     temp_settings: QSettings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """ThemedProxyStyle.standardIcon() should return themed SVGs for mapped pixmaps and support set_theme()."""
+    """ThemedProxyStyle.standardIcon() returns themed SVGs and supports set_theme()."""
     manager = ThemeManager(settings=temp_settings)
     proxy = ThemedProxyStyle(manager=manager)
 
-    # Every standard Qt pixmap (except SP_CustomBase) is mapped and resolves to a non-null SVG icon
+    # Every standard Qt pixmap (except SP_CustomBase) is mapped and resolves cleanly
     expected_pixmaps = {
         getattr(QStyle.StandardPixmap, name)
         for name in dir(QStyle.StandardPixmap)
@@ -148,7 +154,7 @@ def test_themed_proxy_style_standard_icon_and_local_override(
     unmapped_icon = proxy.standardIcon(QStyle.StandardPixmap.SP_DesktopIcon)
     assert not unmapped_icon.isNull()
 
-    # Fallbacks when STANDARD_ICON_MAP entry has invalid color token, missing file, or id=None
+    # Fallbacks when STANDARD_ICON_MAP entry has invalid color, missing file, or no id
     monkeypatch.setitem(
         STANDARD_ICON_MAP,
         QStyle.StandardPixmap.SP_MessageBoxInformation,
@@ -180,11 +186,11 @@ def test_themed_proxy_style_standard_icon_and_local_override(
 def test_themed_proxy_style_polish_and_unpolish_spinbox_margins(
     qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
 ) -> None:
-    """ThemedProxyStyle.polish() should adjust null spinbox margins in FULL mode, preserve custom margins, and restore on unpolish()."""
+    """ThemedProxyStyle.polish() adjusts null spinbox margins and restores them."""
     manager = ThemeManager(settings=temp_settings, style_mode=StyleMode.FULL)
     proxy = manager._proxy_style
 
-    # 1. Spinbox with default null margins gets 6px left margin in FULL mode and restores to 0 on unpolish
+    # 1. Spinbox with null margins gets 6px left margin in FULL mode and restores to 0
     spin_default = QSpinBox()
     qtbot.addWidget(spin_default)
     proxy.unpolish(spin_default)
@@ -200,7 +206,7 @@ def test_themed_proxy_style_polish_and_unpolish_spinbox_margins(
     assert spin_default.lineEdit().textMargins() == QMargins(0, 0, 0, 0)
     assert spin_default.property("_qthemer_spin_margins") is None
 
-    # 2. Spinbox with pre-existing non-null margins is preserved during polish() and unpolish()
+    # 2. Spinbox with non-null margins is preserved during polish() and unpolish()
     spin_custom = QSpinBox()
     qtbot.addWidget(spin_custom)
     proxy.unpolish(spin_custom)
@@ -219,7 +225,7 @@ def test_themed_proxy_style_polish_and_unpolish_spinbox_margins(
 def test_themed_proxy_style_polish_and_unpolish_button_focus_and_style_mode(
     qapp: QApplication, qtbot: QtBot, temp_settings: QSettings
 ) -> None:
-    """ThemedProxyStyle.polish() should convert StrongFocus buttons to TabFocus in FULL mode and ignore in MINIMAL/PALETTE."""
+    """ThemedProxyStyle.polish() adjusts StrongFocus buttons only in FULL mode."""
     manager = ThemeManager(settings=temp_settings, style_mode=StyleMode.FULL)
     proxy = manager._proxy_style
 
@@ -248,7 +254,7 @@ def test_themed_proxy_style_polish_and_unpolish_button_focus_and_style_mode(
     assert btn_nofocus.focusPolicy() == Qt.FocusPolicy.NoFocus
     assert btn_nofocus.property("_qthemer_tab_focus") is None
 
-    # In StyleMode.MINIMAL, polish() does not modify button focus policy or spinbox margins
+    # In StyleMode.MINIMAL, polish() leaves button focus and spinbox margins untouched
     manager.set_style_mode(StyleMode.MINIMAL)
     btn_min = QPushButton("Minimal")
     qtbot.addWidget(btn_min)

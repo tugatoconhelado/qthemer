@@ -1,8 +1,13 @@
+"""Interactive demo showcasing live PyQtGraph and Matplotlib plot theming."""
+
 import sys
 
 import numpy as np
 import pyqtgraph as pg
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from matplotlib.backends.backend_qtagg import (
+    FigureCanvasQTAgg,
+    NavigationToolbar2QT,
+)
 from matplotlib.figure import Figure
 from PySide6.QtWidgets import (
     QApplication,
@@ -18,6 +23,7 @@ from qthemer import ThemeManager, create_dialog_action, create_toggle_action
 
 
 def main() -> None:
+    """Launch the side-by-side PyQtGraph and Matplotlib theme preview window."""
     app = QApplication(sys.argv)
     manager = ThemeManager(initial_theme="catppuccin_mocha", sync_plot_defaults=True)
 

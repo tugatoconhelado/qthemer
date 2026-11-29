@@ -37,7 +37,7 @@ def light_theme(builtin_themes: dict[str, Theme]) -> Theme:
 
 
 def test_build_palette_active_and_inactive_roles(dark_theme: Theme) -> None:
-    """build_palette() should map ColorTokens to expected Active and Inactive QPalette roles."""
+    """build_palette() maps ColorTokens to expected Active and Inactive roles."""
     tokens = dark_theme.tokens
     palette = build_palette(tokens)
 
@@ -128,7 +128,7 @@ def test_build_palette_disabled_group(light_theme: Theme) -> None:
 def test_build_minimal_stylesheet_targets_workbench_chrome(
     dark_theme: Theme, light_theme: Theme
 ) -> None:
-    """build_minimal_stylesheet() should style workbench chrome without restyling basic buttons/inputs."""
+    """build_minimal_stylesheet() styles workbench chrome without basic controls."""
     qss_dark = build_minimal_stylesheet(dark_theme.tokens)
     qss_light = build_minimal_stylesheet(light_theme.tokens)
 
@@ -161,7 +161,7 @@ def test_build_minimal_stylesheet_targets_workbench_chrome(
 def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
     dark_theme: Theme, light_theme: Theme
 ) -> None:
-    """parse_stylesheet() should interpolate $group_field, ${var}, pseudo-modifiers, and ${icon:name:color}."""
+    """parse_stylesheet() interpolates tokens, pseudo-modifiers, and icons."""
     template = (
         "QWidget { "
         "background: $surface_background; "
@@ -177,10 +177,8 @@ def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
     parsed_dark = parse_stylesheet(template, dark_theme)
     assert dark_theme.tokens.surface.background in parsed_dark
     assert dark_theme.tokens.text.primary in parsed_dark
-    assert (
-        f"border-radius: {get_density_tokens(Density.NORMAL)['geometry_border_radius']};"
-        in parsed_dark
-    )
+    normal_radius = get_density_tokens(Density.NORMAL)['geometry_border_radius']
+    assert f"border-radius: {normal_radius};" in parsed_dark
     assert "font-size: 13px;" in parsed_dark
 
     # Dark theme _hover lightens by 118%, _pressed darkens by 120%
@@ -208,7 +206,8 @@ def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
 
     with pytest.raises(KeyError, match="Unknown QSS token"):
         parse_stylesheet(
-            "QWidget { image: url(${icon:check:unknown_color_xyz}); }", dark_theme
+            "QWidget { image: url(${icon:check:unknown_color_xyz}); }",
+            dark_theme,
         )
 
 
@@ -250,7 +249,7 @@ def test_stylesheet_builder_across_style_modes(
 def test_template_qss_contains_composite_widget_lineedit_reset_rules(
     dark_theme: Theme,
 ) -> None:
-    """template.qss must contain composite widget reset rules for QAbstractSpinBox QLineEdit and QComboBox QLineEdit."""
+    """template.qss must reset inner QLineEdit rules on spinboxes and comboboxes."""
     template_path = (
         Path(__file__).resolve().parent.parent
         / "src"
@@ -275,7 +274,7 @@ def test_template_qss_contains_composite_widget_lineedit_reset_rules(
 def test_stylesheet_builder_and_parse_respect_density_presets(
     dark_theme: Theme, density: Density
 ) -> None:
-    """parse_stylesheet() and StyleSheetBuilder should apply every Density preset cleanly."""
+    """parse_stylesheet() and StyleSheetBuilder apply every Density preset cleanly."""
     expected_tokens = get_density_tokens(density)
     snippet = (
         "QPushButton { "
@@ -286,7 +285,9 @@ def test_stylesheet_builder_and_parse_respect_density_presets(
     )
 
     parsed_snippet = parse_stylesheet(snippet, dark_theme, density=density.value)
-    assert f"border-radius: {expected_tokens['geometry_border_radius']};" in parsed_snippet
+    assert (
+        f"border-radius: {expected_tokens['geometry_border_radius']};" in parsed_snippet
+    )
     assert f"padding: {expected_tokens['geometry_padding_loose']};" in parsed_snippet
     assert (
         f"min-height: {expected_tokens['geometry_control_min_height']};"
@@ -297,16 +298,18 @@ def test_stylesheet_builder_and_parse_respect_density_presets(
     full_qss = builder.build(dark_theme)
     assert "$" not in full_qss
     assert f"border-radius: {expected_tokens['geometry_border_radius']};" in full_qss
-    assert (
-        f"height: {expected_tokens['geometry_spin_button_height']};" in full_qss
-    )
+    assert f"height: {expected_tokens['geometry_spin_button_height']};" in full_qss
     assert f"min-height: {expected_tokens['geometry_row_height']};" in full_qss
 
 
 def test_stylesheet_density_rejects_invalid_preset(dark_theme: Theme) -> None:
-    """Invalid density names should raise ValueError in parse_stylesheet() and StyleSheetBuilder."""
+    """Invalid density names raise ValueError in parse_stylesheet and builder."""
     with pytest.raises(ValueError):
-        parse_stylesheet("QWidget { padding: ${geometry_padding_container}; }", dark_theme, density="invalid")
+        parse_stylesheet(
+            "QWidget { padding: ${geometry_padding_container}; }",
+            dark_theme,
+            density="invalid",
+        )
 
     with pytest.raises(ValueError):
         StyleSheetBuilder(StyleMode.FULL, density="invalid")

@@ -67,7 +67,7 @@ def test_dialog_previews_locally_and_commits_on_apply_or_ok(
     dark_theme: Theme,
     light_theme: Theme,
 ) -> None:
-    """Combo selection in ThemeSelectorDialog should preview locally without leaking global state until Apply/OK."""
+    """Combo selection previews locally without leaking global state until Apply/OK."""
     dialog = ThemeSelectorDialog(manager=manager)
     qtbot.addWidget(dialog)
 
@@ -79,7 +79,7 @@ def test_dialog_previews_locally_and_commits_on_apply_or_ok(
         == dark_theme.tokens.surface.base
     )
 
-    # 1. Select "catppuccin_latte" in combo box -> preview updates to light, manager stays "catppuccin_mocha"
+    # 1. Select "catppuccin_latte" -> preview updates, manager stays "catppuccin_mocha"
     light_idx = dialog._theme_combo.findData(DEFAULT_LIGHT_THEME)
     assert light_idx >= 0
     dialog._theme_combo.setCurrentIndex(light_idx)
@@ -133,7 +133,7 @@ def test_dialog_import_toml_json_cancel_and_unsupported_warning(
     tmp_path: Path,
     dark_theme: Theme,
 ) -> None:
-    """_on_import_clicked() should handle cancel, import .json/.toml themes, and warn on unsupported extensions."""
+    """_on_import_clicked() handles cancel, .json/.toml import, and bad extensions."""
     dialog = ThemeSelectorDialog(manager=manager)
     qtbot.addWidget(dialog)
 
@@ -142,7 +142,7 @@ def test_dialog_import_toml_json_cancel_and_unsupported_warning(
     dialog._on_import_clicked()
     assert dialog.selected_theme_name == DEFAULT_DARK_THEME
 
-    # 2. Import valid .json theme -> registers, refreshes combo, and previews imported theme
+    # 2. Import valid .json theme -> registers, refreshes, and previews imported theme
     json_file = tmp_path / "imported_json.json"
     json_payload = dark_theme.to_dict()
     json_payload["name"] = "imported_json"
@@ -158,7 +158,7 @@ def test_dialog_import_toml_json_cancel_and_unsupported_warning(
     assert "imported_json" in manager.available_themes
     assert dialog.selected_theme_name == "imported_json"
 
-    # 3. Import valid .toml theme -> registers, refreshes combo, and previews imported theme
+    # 3. Import valid .toml theme -> registers, refreshes, and previews imported theme
     toml_src = (
         Path(__file__).resolve().parent.parent
         / "src"
@@ -217,7 +217,10 @@ def test_dialog_import_toml_json_cancel_and_unsupported_warning(
         "getOpenFileName",
         lambda **_kwargs: (str(toml_file), "TOML Files(*.toml)"),
     )
-    assert dialog._open_file_dialog(tmp_path) == (toml_file, "TOML Files(*.toml)")
+    assert dialog._open_file_dialog(tmp_path) == (
+        toml_file,
+        "TOML Files(*.toml)",
+    )
 
 
 def test_create_toggle_action_icon_sync_and_clean_destruction(
@@ -225,7 +228,7 @@ def test_create_toggle_action_icon_sync_and_clean_destruction(
     manager: ThemeManager,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """create_toggle_action() should update Sun/Moon icons, toggle dark/light, and disconnect cleanly on destruction."""
+    """create_toggle_action() syncs icons, toggles dark/light, and disconnects."""
     requested_icons: list[tuple[str, str]] = []
     orig_get_icon = __import__(
         "qthemer.widgets", fromlist=["get_colored_icon_path"]
@@ -243,7 +246,7 @@ def test_create_toggle_action_icon_sync_and_clean_destruction(
     # Dark theme active initially -> shows "sun" icon
     assert requested_icons[-1][0] == "sun"
 
-    # Triggering action calls toggle_dark_light() -> switches to light theme and updates icon to "moon"
+    # Triggering calls toggle_dark_light() -> switches to light theme & "moon" icon
     toggle_act.trigger()
     assert manager.theme.name == DEFAULT_LIGHT_THEME
     assert requested_icons[-1][0] == "moon"
@@ -268,7 +271,7 @@ def test_create_toggle_action_icon_sync_and_clean_destruction(
 def test_create_dialog_action_opens_modal_and_cleans_up(
     qtbot: QtBot, manager: ThemeManager
 ) -> None:
-    """Triggering create_dialog_action() should open a modal ThemeSelectorDialog and delete it on close."""
+    """create_dialog_action() opens a modal ThemeSelectorDialog and deletes on close."""
     win = QMainWindow()
     qtbot.addWidget(win)
 
@@ -298,7 +301,7 @@ def test_create_dialog_action_opens_modal_and_cleans_up(
 
 
 def test_preview_widget_context_menu_cleanup(qtbot: QtBot) -> None:
-    """Opening and closing the context menu in ThemePreviewWidget should not leak QMenu instances."""
+    """Opening and closing the preview context menu should not leak QMenu instances."""
     preview = ThemePreviewWidget()
     qtbot.addWidget(preview)
 
@@ -320,7 +323,7 @@ def test_preview_widget_context_menu_cleanup(qtbot: QtBot) -> None:
 def test_standard_pixmap_gallery_population_filter_and_clipboard(
     qtbot: QtBot, manager: ThemeManager
 ) -> None:
-    """StandardPixmapGallery should populate SP_ buttons, filter by query, refresh icons, and copy enum names."""
+    """StandardPixmapGallery populates SP_ buttons, filters, refreshes, and copies."""
     gallery = StandardPixmapGallery()
     qtbot.addWidget(gallery)
 
@@ -335,16 +338,12 @@ def test_standard_pixmap_gallery_population_filter_and_clipboard(
     # Refreshing icons after a theme switch keeps mapped icons non-null
     manager.set_theme(DEFAULT_LIGHT_THEME)
     gallery.refresh_icons()
-    play_btn = next(
-        btn for name, _, btn in gallery._items if name == "SP_MediaPlay"
-    )
+    play_btn = next(btn for name, _, btn in gallery._items if name == "SP_MediaPlay")
     assert not play_btn.icon().isNull()
 
     # Search filter hides non-matching items and restores visibility when cleared
     gallery.search_box.setText("mediaplay")
-    visible_names = [
-        name for name, _, btn in gallery._items if not btn.isHidden()
-    ]
+    visible_names = [name for name, _, btn in gallery._items if not btn.isHidden()]
     assert visible_names == ["SP_MediaPlay"]
 
     gallery.search_box.setText("")
@@ -360,7 +359,7 @@ def test_standard_pixmap_gallery_population_filter_and_clipboard(
 def test_demo_main_window_navigation_and_live_controls(
     qtbot: QtBot, manager: ThemeManager
 ) -> None:
-    """DemoMainWindow should switch pages exclusively and stay synced with theme, mode, and density changes."""
+    """DemoMainWindow switches pages exclusively and syncs theme, mode, and density."""
     from qthemer import Density, StyleMode
     from qthemer.__main__ import DemoMainWindow
 

@@ -57,8 +57,8 @@ def test_manager_initialization_modes_and_unconditional_proxy_style(
     temp_settings: QSettings,
     dark_theme: Theme,
 ) -> None:
-    """ThemeManager should support apply_on_init=True/False, style_mode options, and unconditionally install ThemedProxyStyle."""
-    # 1. apply_on_init=False should not apply stylesheet on init, but still install ThemedProxyStyle
+    """ThemeManager handles apply_on_init, style_mode, and installs proxy style."""
+    # 1. apply_on_init=False skips stylesheet on init but installs ThemedProxyStyle
     qapp.setStyleSheet("")
     manager_no_apply = ThemeManager(
         settings=temp_settings,
@@ -152,7 +152,7 @@ def test_set_theme_updates_qapp_and_rolls_back_on_compile_failure(
     dark_theme: Theme,
     light_theme: Theme,
 ) -> None:
-    """set_theme() should update QApplication, emit theme_changed, and roll back if stylesheet compilation fails."""
+    """set_theme() updates QApplication, emits signal, and rolls back on error."""
     manager = ThemeManager(settings=temp_settings)
 
     with qtbot.waitSignal(manager.theme_changed, timeout=1000) as blocker:
@@ -197,7 +197,7 @@ def test_set_style_mode_switches_and_emits_signal(
     temp_settings: QSettings,
     dark_theme: Theme,
 ) -> None:
-    """set_style_mode() should update styling, emit theme_changed, and roll back on failure."""
+    """set_style_mode() updates styling, emits theme_changed, and rolls back on fail."""
     manager = ThemeManager(settings=temp_settings, style_mode=StyleMode.FULL)
 
     # Switch to MINIMAL
@@ -234,7 +234,7 @@ def test_set_density_switches_emits_signal_and_rolls_back(
     qtbot: QtBot,
     temp_settings: QSettings,
 ) -> None:
-    """ThemeManager density init and set_density() should update QSS, emit theme_changed, and roll back on failure."""
+    """Density init and set_density() update QSS, emit signal, and roll back on fail."""
     compact_tokens = get_density_tokens(Density.COMPACT)
     comfortable_tokens = get_density_tokens(Density.COMFORTABLE)
 
@@ -242,8 +242,7 @@ def test_set_density_switches_emits_signal_and_rolls_back(
     assert manager._stylesheet_builder.density == Density.COMPACT
     assert f"padding: {compact_tokens['geometry_padding_loose']};" in manager.stylesheet
     assert (
-        f"height: {compact_tokens['geometry_spin_button_height']};"
-        in qapp.styleSheet()
+        f"height: {compact_tokens['geometry_spin_button_height']};" in qapp.styleSheet()
     )
 
     # Invalid init density raises ValueError
@@ -261,8 +260,7 @@ def test_set_density_switches_emits_signal_and_rolls_back(
     assert blocker.args == [DEFAULT_DARK_THEME]
     assert manager._stylesheet_builder.density == Density.COMFORTABLE
     assert (
-        f"padding: {comfortable_tokens['geometry_padding_loose']};"
-        in qapp.styleSheet()
+        f"padding: {comfortable_tokens['geometry_padding_loose']};" in qapp.styleSheet()
     )
     assert (
         f"height: {comfortable_tokens['geometry_spin_button_height']};"
@@ -291,7 +289,7 @@ def test_register_theme_sources_and_rollback_on_failure(
     dark_theme: Theme,
     light_theme: Theme,
 ) -> None:
-    """register_theme() should accept dict, Theme, .json, and .toml paths, and roll back on replacement failure."""
+    """register_theme() accepts dict, Theme, .json, .toml and rolls back on failure."""
     manager = ThemeManager(settings=temp_settings)
 
     # 1. From dictionary
@@ -397,7 +395,7 @@ def test_bind_and_unbind_icon_weakref_and_refresh(
     temp_settings: QSettings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """bind_icon() and unbind_icon() should track targets weakly and refresh icons on _apply_theme()."""
+    """bind_icon() and unbind_icon() track targets weakly and refresh on apply."""
     manager = ThemeManager(settings=temp_settings)
 
     button = QPushButton("Play")
@@ -418,7 +416,10 @@ def test_bind_and_unbind_icon_weakref_and_refresh(
     monkeypatch.setattr(
         button,
         "setIcon",
-        lambda icon: (set_icon_calls.append("button"), orig_button_set_icon(icon)),
+        lambda icon: (
+            set_icon_calls.append("button"),
+            orig_button_set_icon(icon),
+        ),
     )
 
     manager.set_theme(DEFAULT_LIGHT_THEME)
@@ -444,7 +445,7 @@ def test_bind_and_unbind_icon_weakref_and_refresh(
     assert action_ref() is None
     assert len(manager._bound_icons) == 1
 
-    # C++ deleted object raising RuntimeError during _refresh_bound_icons is cleaned up safely
+    # C++ deleted object raising RuntimeError during icon refresh is dropped safely
     def raise_runtime_error(_icon: Any) -> None:
         raise RuntimeError("Internal C++ object already deleted")
 
@@ -460,14 +461,15 @@ def test_get_icon_and_bind_icon_sources(
     temp_settings: QSettings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """get_icon() and bind_icon() should support StandardPixmap, bundled str, external Path, (dark, light) pairs, and factories."""
+    """get_icon() and bind_icon() support all IconSource forms and factories."""
     monkeypatch.setattr("qthemer.icons._ICONS_CACHE_DIR", tmp_path / "icon_cache")
 
     manager = ThemeManager(settings=temp_settings)
 
     custom_svg = tmp_path / "custom_sensor.svg"
     custom_svg.write_text(
-        '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg>',
+        '<svg viewBox="0 0 16 16">'
+        '<circle cx="8" cy="8" r="6" fill="currentColor"/></svg>',
         encoding="utf-8",
     )
 
@@ -493,7 +495,7 @@ def test_get_icon_and_bind_icon_sources(
     assert manager.get_icon(icon_factory) is dark_icon
     assert factory_seen == [DEFAULT_DARK_THEME]
 
-    # 2. bind_icon() with bundled name, external Path, dark/light kwargs, and callable factory
+    # 2. bind_icon() with bundled name, Path, dark/light kwargs, and callable factory
     btn_bundled = QPushButton("Bundled")
     btn_path = QPushButton("External")
     btn_pair = QPushButton("Pair")
@@ -520,9 +522,15 @@ def test_get_icon_and_bind_icon_sources(
     assert manager.get_icon((dark_icon, light_icon)) is light_icon
 
     # 3. Validation & fallback for invalid specs
-    with pytest.raises(ValueError, match="Must provide either 'source' or both 'dark' and 'light'"):
+    with pytest.raises(
+        ValueError,
+        match="Must provide either 'source' or both 'dark' and 'light'",
+    ):
         manager.bind_icon(btn_bundled)
-    with pytest.raises(ValueError, match="Must provide either 'source' or both 'dark' and 'light'"):
+    with pytest.raises(
+        ValueError,
+        match="Must provide either 'source' or both 'dark' and 'light'",
+    ):
         manager.bind_icon(btn_bundled, dark=dark_icon)
 
     assert manager._resolve_icon(object()).isNull()
@@ -534,7 +542,7 @@ def test_event_filter_dynamic_property_repolish_and_treeview_layout(
     temp_settings: QSettings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """eventFilter() should unpolish/polish widgets on DynamicPropertyChange guarded by _repolishing."""
+    """eventFilter() repolishes widgets on DynamicPropertyChange with re-entry guard."""
     manager = ThemeManager(settings=temp_settings)
     btn = QPushButton("Danger")
     qtbot.addWidget(btn)
@@ -557,7 +565,7 @@ def test_event_filter_dynamic_property_repolish_and_treeview_layout(
     monkeypatch.setattr(style, "unpolish", spy_unpolish)
     monkeypatch.setattr(style, "polish", spy_polish)
 
-    # Changing a user dynamic property (e.g. variant="danger") triggers unpolish + polish with _repolishing=True
+    # Changing a user dynamic property triggers unpolish + polish with guard active
     btn.setProperty("variant", "danger")
     assert ("unpolish", True) in events_seen
     assert ("polish", True) in events_seen
@@ -582,10 +590,8 @@ def test_event_filter_dynamic_property_repolish_and_treeview_layout(
     assert layout_called is True
 
 
-def test_toggle_dark_light(
-    qapp: QApplication, temp_settings: QSettings
-) -> None:
-    """toggle_dark_light() should alternate between configured dark_theme and light_theme."""
+def test_toggle_dark_light(qapp: QApplication, temp_settings: QSettings) -> None:
+    """toggle_dark_light() alternates between configured dark and light themes."""
     manager = ThemeManager(
         initial_theme="dracula",
         dark_theme="dracula",
@@ -606,7 +612,7 @@ def test_detect_system_dark_mode_and_os_scheme_change(
     temp_settings: QSettings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """detect_system_dark_mode() should query colorScheme() with fallback, and OS changes should update 'system'."""
+    """detect_system_dark_mode() queries colorScheme() and tracks OS scheme changes."""
     hints = qapp.styleHints()
 
     monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Dark)
@@ -619,7 +625,7 @@ def test_detect_system_dark_mode_and_os_scheme_change(
     assert ThemeManager.detect_system_dark_mode(default=True) is True
     assert ThemeManager.detect_system_dark_mode(default=False) is False
 
-    # When active theme is "system", _on_system_color_scheme_changed updates theme and emits theme_changed
+    # When active theme is "system", OS scheme change updates theme and emits signal
     monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Dark)
     manager = ThemeManager(
         initial_theme="system",
@@ -636,12 +642,9 @@ def test_detect_system_dark_mode_and_os_scheme_change(
 
     assert blocker.args == ["system"]
     assert manager.theme.is_dark is False
-    assert (
-        manager.theme.tokens
-        == manager.get_theme("solarized_light").tokens
-    )
+    assert manager.theme.tokens == manager.get_theme("solarized_light").tokens
 
-    # Switching away from "system" and back to "system", plus OS change while non-system theme is active
+    # Switching away/back to "system", plus OS change while another theme is active
     manager.set_theme("dracula")
     monkeypatch.setattr(hints, "colorScheme", lambda: Qt.ColorScheme.Dark)
     manager._on_system_color_scheme_changed()
@@ -659,7 +662,7 @@ def test_detect_system_dark_mode_and_os_scheme_change(
 def test_save_and_restore_state_via_qsettings(
     qapp: QApplication, temp_settings: QSettings
 ) -> None:
-    """save_state() and restore_state() should persist and recover theme selection via QSettings."""
+    """save_state() and restore_state() persist and recover selection via QSettings."""
     manager1 = ThemeManager(settings=temp_settings)
     manager1.set_theme(DEFAULT_LIGHT_THEME)
 
@@ -686,7 +689,7 @@ def test_apply_theme_to_widget_and_set_stylesheet(
     dark_theme: Theme,
     light_theme: Theme,
 ) -> None:
-    """apply_theme_to_widget() should isolate widget styling and reuse proxy style; set_stylesheet() should override and reset."""
+    """apply_theme_to_widget() isolates styling; set_stylesheet() overrides/resets."""
     manager = ThemeManager(settings=temp_settings)
     widget = QWidget()
     _child = QWidget(widget)

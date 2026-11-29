@@ -19,7 +19,8 @@ from qthemer.icons import get_colored_icon_path
 from qthemer.theme import Theme
 from qthemer.tokens import ColorTokens
 
-# Matches ${icon:name:color_token} (groups 1, 2), ${var_name} (group 3), or $var_name (group 4)
+# Matches ${icon:name:color_token} (groups 1, 2), ${var_name} (group 3),
+# or $var_name (group 4)
 _TOKEN_RE = re.compile(
     r"\$\{icon:([a-zA-Z0-9_-]+):([a-zA-Z_][a-zA-Z0-9_]*)\}"
     r"|\$\{([a-zA-Z_][a-zA-Z0-9_]*)\}"
@@ -112,7 +113,8 @@ def parse_stylesheet(
 
     Replaces ``$token``, ``${token}``, and ``${icon:name:color_token}`` placeholders
     with resolved hex colors and disk paths to dynamically recolored SVGs. Also
-    injects geometry constants (border radius, padding, margins) and standard font sizes.
+    injects geometry constants (border radius, padding, margins) and standard
+    font sizes.
 
     Parameters
     ----------
@@ -330,7 +332,8 @@ def build_minimal_stylesheet(tokens: ColorTokens) -> str:
     Notes
     -----
     Widgets styled by this minimal sheet:
-    - ``QLabel``: Supports ``heading="true"`` and ``variant="muted"`` dynamic properties.
+    - ``QLabel``: Supports ``heading="true"`` and ``variant="muted"`` dynamic
+      properties.
     - ``QToolTip``: Themed background, text, and border.
     - ``QMainWindow::separator`` & ``QSplitter::handle``: Accent hover lines.
     - ``QDockWidget`` & ``QTabBar``: Clean tabs with accent indicator lines.

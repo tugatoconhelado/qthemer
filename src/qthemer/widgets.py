@@ -90,7 +90,8 @@ def create_toggle_action(
     # Keep in sync on theme changes
     manager.theme_changed.connect(_sync_icon)
 
-    # Disconnect cleanly when the action is destroyed (ignore if manager is already dead)
+    # Disconnect cleanly when the action is destroyed
+    # (ignore if manager is already dead)
     def _cleanup(_obj=None) -> None:
         try:
             manager.theme_changed.disconnect(_sync_icon)
@@ -213,7 +214,7 @@ class ThemeSelectorDialog(QDialog):
 
     @property
     def selected_theme_name(self) -> str | None:
-        """str or None : The theme identifier currently selected in the combo box."""
+        """Str or None : The theme identifier currently selected in the combo box."""
         data = self._theme_combo.currentData()
         return data if isinstance(data, str) else None
 
@@ -281,7 +282,7 @@ class ThemeSelectorDialog(QDialog):
     # =========================================================================
 
     def _preview_selected_theme(self) -> None:
-        """Apply the currently selected combo box theme strictly to the preview widget."""
+        """Apply the selected combo box theme strictly to the preview widget."""
         theme_name = self.selected_theme_name
         if theme_name is not None:
             self._manager.apply_theme_to_widget(self._preview, theme_name)

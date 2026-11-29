@@ -90,7 +90,9 @@ def build_palette(tokens: ColorTokens) -> QPalette:
     # 2. Selection / highlight roles
     palette.setColor(QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight, accent)
     palette.setColor(
-        QPalette.ColorGroup.Active, QPalette.ColorRole.HighlightedText, accent_text
+        QPalette.ColorGroup.Active,
+        QPalette.ColorRole.HighlightedText,
+        accent_text,
     )
     palette.setColor(
         QPalette.ColorGroup.Inactive, QPalette.ColorRole.Highlight, selection
@@ -108,13 +110,17 @@ def build_palette(tokens: ColorTokens) -> QPalette:
 
     # 4. Disabled state overrides
     palette.setColor(
-        QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, text_disabled
+        QPalette.ColorGroup.Disabled,
+        QPalette.ColorRole.WindowText,
+        text_disabled,
     )
     palette.setColor(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text, text_disabled
     )
     palette.setColor(
-        QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, text_disabled
+        QPalette.ColorGroup.Disabled,
+        QPalette.ColorRole.ButtonText,
+        text_disabled,
     )
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Button, bg)
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Light, bg)
@@ -126,7 +132,9 @@ def build_palette(tokens: ColorTokens) -> QPalette:
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Highlight, surface_alt
     )
     palette.setColor(
-        QPalette.ColorGroup.Disabled, QPalette.ColorRole.HighlightedText, text_disabled
+        QPalette.ColorGroup.Disabled,
+        QPalette.ColorRole.HighlightedText,
+        text_disabled,
     )
 
     return palette

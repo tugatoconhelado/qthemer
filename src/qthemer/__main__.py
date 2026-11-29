@@ -86,8 +86,7 @@ class _SampleDialog(QDialog):
         layout.addLayout(form)
 
         buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok
-            | QDialogButtonBox.StandardButton.Cancel
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -135,9 +134,7 @@ class DemoMainWindow(QMainWindow):
         self._stack.addWidget(self._plots_page)
 
         self._inspector_dock = self._build_inspector_dock()
-        self.addDockWidget(
-            Qt.DockWidgetArea.RightDockWidgetArea, self._inspector_dock
-        )
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector_dock)
 
         self._build_menus_and_toolbars()
         self._build_status_bar()
@@ -227,9 +224,7 @@ class DemoMainWindow(QMainWindow):
             self.manager.bind_icon(act, sp)
             self._nav_group.addAction(act)
             act.triggered.connect(
-                lambda _checked=False, idx=page_index: (
-                    self._stack.setCurrentIndex(idx)
-                )
+                lambda _checked=False, idx=page_index: self._stack.setCurrentIndex(idx)
             )
             toolbar.addAction(act)
             self._nav_actions.append(act)
@@ -244,9 +239,7 @@ class DemoMainWindow(QMainWindow):
         for name in self.manager.available_themes:
             theme = self.manager.get_theme(name)
             self._theme_combo.addItem(theme.display_name, userData=name)
-        self._theme_combo.currentIndexChanged.connect(
-            self._on_theme_combo_changed
-        )
+        self._theme_combo.currentIndexChanged.connect(self._on_theme_combo_changed)
         toolbar.addWidget(self._theme_combo)
 
         self._mode_combo = QComboBox(self)
@@ -255,9 +248,7 @@ class DemoMainWindow(QMainWindow):
             self._mode_combo.addItem(
                 f"Mode: {mode.value.capitalize()}", userData=mode.value
             )
-        self._mode_combo.currentIndexChanged.connect(
-            self._on_mode_combo_changed
-        )
+        self._mode_combo.currentIndexChanged.connect(self._on_mode_combo_changed)
         toolbar.addWidget(self._mode_combo)
 
         self._density_combo = QComboBox(self)
@@ -266,9 +257,7 @@ class DemoMainWindow(QMainWindow):
             self._density_combo.addItem(
                 f"Density: {density.value.capitalize()}", userData=density.value
             )
-        self._density_combo.currentIndexChanged.connect(
-            self._on_density_combo_changed
-        )
+        self._density_combo.currentIndexChanged.connect(self._on_density_combo_changed)
         toolbar.addWidget(self._density_combo)
 
         toolbar.addSeparator()
@@ -311,20 +300,14 @@ class DemoMainWindow(QMainWindow):
         btn_info.clicked.connect(lambda: self._open_example_messagebox("info"))
 
         btn_question = QPushButton("Question Box")
-        btn_question.clicked.connect(
-            lambda: self._open_example_messagebox("question")
-        )
+        btn_question.clicked.connect(lambda: self._open_example_messagebox("question"))
 
         btn_warning = QPushButton("Warning Box")
-        btn_warning.clicked.connect(
-            lambda: self._open_example_messagebox("warning")
-        )
+        btn_warning.clicked.connect(lambda: self._open_example_messagebox("warning"))
 
         btn_critical = QPushButton("Critical Box")
         btn_critical.setProperty("variant", "danger")
-        btn_critical.clicked.connect(
-            lambda: self._open_example_messagebox("critical")
-        )
+        btn_critical.clicked.connect(lambda: self._open_example_messagebox("critical"))
 
         dialogs_grid.addWidget(btn_dialog, 0, 0)
         dialogs_grid.addWidget(btn_file, 0, 1)
@@ -377,15 +360,9 @@ class DemoMainWindow(QMainWindow):
         toolbox_group = QGroupBox("QToolBox", container)
         tb_layout = QVBoxLayout(toolbox_group)
         toolbox = QToolBox()
-        toolbox.addItem(
-            QLabel("Acquisition timing and trigger settings."), "Timing"
-        )
-        toolbox.addItem(
-            QLabel("Calibration coefficients and offsets."), "Calibration"
-        )
-        toolbox.addItem(
-            QLabel("Hardware interlock status and limits."), "Safety"
-        )
+        toolbox.addItem(QLabel("Acquisition timing and trigger settings."), "Timing")
+        toolbox.addItem(QLabel("Calibration coefficients and offsets."), "Calibration")
+        toolbox.addItem(QLabel("Hardware interlock status and limits."), "Safety")
         tb_layout.addWidget(toolbox)
         bottom_row.addWidget(toolbox_group, 1)
 
@@ -403,10 +380,7 @@ class DemoMainWindow(QMainWindow):
         layout = QHBoxLayout(page)
 
         xs = [i * (4.0 * math.pi / 120) for i in range(120)]
-        series = [
-            [math.sin(x + idx * 0.6) + idx * 0.5 for x in xs]
-            for idx in range(4)
-        ]
+        series = [[math.sin(x + idx * 0.6) + idx * 0.5 for x in xs] for idx in range(4)]
 
         added_any = False
 
@@ -481,8 +455,7 @@ class DemoMainWindow(QMainWindow):
         dock = QDockWidget("Theme Inspector", self)
         dock.setObjectName("ThemeInspectorDock")
         dock.setAllowedAreas(
-            Qt.DockWidgetArea.LeftDockWidgetArea
-            | Qt.DockWidgetArea.RightDockWidgetArea
+            Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea
         )
 
         body = QWidget(dock)
@@ -550,12 +523,8 @@ class DemoMainWindow(QMainWindow):
         if density in self._density_actions:
             self._density_actions[density].setChecked(True)
 
-        self._inspector_labels["theme"].setText(
-            f"{theme.display_name} ({theme.name})"
-        )
-        self._inspector_labels["polarity"].setText(
-            "Dark" if theme.is_dark else "Light"
-        )
+        self._inspector_labels["theme"].setText(f"{theme.display_name} ({theme.name})")
+        self._inspector_labels["polarity"].setText("Dark" if theme.is_dark else "Light")
         self._inspector_labels["style_mode"].setText(style_mode.value)
         self._inspector_labels["density"].setText(density.value)
         for token_key in (
@@ -564,9 +533,7 @@ class DemoMainWindow(QMainWindow):
             "accent.primary",
             "text.primary",
         ):
-            self._inspector_labels[token_key].setText(
-                theme.get_color(token_key)
-            )
+            self._inspector_labels[token_key].setText(theme.get_color(token_key))
 
     def _on_theme_changed(self, _theme_name: str) -> None:
         """Refresh preview widgets and inspector state when theme changes."""
@@ -611,21 +578,17 @@ class DemoMainWindow(QMainWindow):
         msg_box.setWindowTitle("Example QMessageBox")
         msg_box.setText(f"This is an example {kind_str} message box.")
         msg_box.setInformativeText("You can add more details here.")
-        msg_box.setDetailedText(
-            "This is the detailed text that can be expanded."
-        )
+        msg_box.setDetailedText("This is the detailed text that can be expanded.")
 
         if kind == "warning":
             msg_box.setIcon(QMessageBox.Icon.Warning)
             msg_box.setStandardButtons(
-                QMessageBox.StandardButton.Ok
-                | QMessageBox.StandardButton.Cancel
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel
             )
         elif kind == "critical":
             msg_box.setIcon(QMessageBox.Icon.Critical)
             msg_box.setStandardButtons(
-                QMessageBox.StandardButton.Ok
-                | QMessageBox.StandardButton.Cancel
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel
             )
         elif kind == "question":
             msg_box.setIcon(QMessageBox.Icon.Question)
