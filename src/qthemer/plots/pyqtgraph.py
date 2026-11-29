@@ -28,7 +28,11 @@ def _require_pyqtgraph() -> Any:
     return pg
 
 
-def configure_pyqtgraph(theme: Theme) -> None:
+def configure_pyqtgraph(
+    theme: Theme,
+    *,
+    antialias: bool | None = None,
+) -> None:
     """Configure PyQtGraph's global background and foreground defaults from ``theme``.
 
     Notes
@@ -41,12 +45,19 @@ def configure_pyqtgraph(theme: Theme) -> None:
     ----------
     theme : Theme
         Theme whose ``tokens.plot`` values will be applied globally.
+    antialias : bool or None, default=None
+        If ``True`` or ``False``, also sets PyQtGraph's global ``antialias``
+        option. If ``None``, leaves the current PyQtGraph antialias setting
+        unchanged.
     """
     pg = _require_pyqtgraph()
-    pg.setConfigOptions(
-        background=theme.tokens.plot.background,
-        foreground=theme.tokens.plot.foreground,
-    )
+    options: dict[str, Any] = {
+        "background": theme.tokens.plot.background,
+        "foreground": theme.tokens.plot.foreground,
+    }
+    if antialias is not None:
+        options["antialias"] = antialias
+    pg.setConfigOptions(**options)
 
 
 def trace_pen(theme: Theme, target: int | Any, **pen_kwargs: Any) -> Any:

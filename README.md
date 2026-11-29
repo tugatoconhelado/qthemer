@@ -565,7 +565,8 @@ class ThemeManager(QObject):
 - **`unbind_icon(target: QAction | QAbstractButton | QSystemTrayIcon) -> None`**: Unbind previously tracked icon.
 - **`bind_plot(target, *, recolor_traces: bool = False, **options) -> None`**: Bind a PyQtGraph, Matplotlib, or custom-adapted plot for live retheming.
 - **`unbind_plot(target) -> None`**: Unbind previously tracked plot.
-- **`sync_plot_defaults(*, pyqtgraph=None, matplotlib=None, match_window_bg=True, theme_savefig=False) -> None`**: Sync global PyQtGraph / Matplotlib defaults with the active theme.
+- **`trace_pen(target, **pen_kwargs) -> QPen`**: Construct a PyQtGraph `QPen` from the active theme's trace palette (accepts an `int` index, `PlotWidget`, or `PlotItem`).
+- **`sync_plot_defaults(*, pyqtgraph=None, matplotlib=None, antialias=None, match_window_bg=True, theme_savefig=False) -> None`**: Sync global PyQtGraph / Matplotlib defaults with the active theme.
 - **`save_state() -> None`**: Save active theme name to `QSettings`.
 - **`restore_state(default_theme: str = "catppuccin_mocha") -> str`**: Restore and apply theme from `QSettings`.
 - **`detect_system_dark_mode(default: bool = True) -> bool`**: Static method checking OS dark mode preference.

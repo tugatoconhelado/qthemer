@@ -255,25 +255,39 @@ def test_pyqtgraph_plot_widget_live_retheming(
     # 4. Global defaults helper (restore afterwards)
     prev_bg = pg.getConfigOption("background")
     prev_fg = pg.getConfigOption("foreground")
+    prev_aa = pg.getConfigOption("antialias")
     try:
+        pg.setConfigOptions(antialias=False)
         configure_pyqtgraph(dark_theme)
         assert pg.getConfigOption("background") == dark_theme.tokens.plot.background
         assert pg.getConfigOption("foreground") == dark_theme.tokens.plot.foreground
+        assert pg.getConfigOption("antialias") is False
+
+        configure_pyqtgraph(dark_theme, antialias=True)
+        assert pg.getConfigOption("antialias") is True
+
+        manager.sync_plot_defaults(pyqtgraph=True, matplotlib=False, antialias=False)
+        assert pg.getConfigOption("antialias") is False
     finally:
-        pg.setConfigOptions(background=prev_bg, foreground=prev_fg)
+        pg.setConfigOptions(background=prev_bg, foreground=prev_fg, antialias=prev_aa)
 
     with pytest.raises(TypeError, match="Unsupported PyQtGraph target type"):
         apply_pyqtgraph_theme(object(), dark_theme)
 
     # 5. Single polymorphic trace_pen(theme, int | PlotWidget | PlotItem)
+    #    and ThemeManager.trace_pen(target, **pen_kwargs)
     pen0 = trace_pen(dark_theme, 0, width=2)
     assert pen0.color().name() == dark_theme.get_trace_color(0)
     assert pen0.width() == 2
 
+    mgr_pen0 = manager.trace_pen(0, width=2)
+    assert mgr_pen0.color().name() == manager.theme.get_trace_color(0)
+    assert mgr_pen0.width() == 2
+
     cycle_plot = pg.PlotWidget()
     qtbot.addWidget(cycle_plot)
-    p0 = trace_pen(dark_theme, cycle_plot, width=2)
-    assert p0.color().name() == dark_theme.get_trace_color(0)
+    p0 = manager.trace_pen(cycle_plot, width=2)
+    assert p0.color().name() == manager.theme.get_trace_color(0)
     cycle_plot.plot([0, 1], [0, 1], pen=p0)
 
     p1 = trace_pen(dark_theme, cycle_plot.getPlotItem(), width=3)
