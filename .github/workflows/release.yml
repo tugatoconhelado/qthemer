@@ -43,22 +43,23 @@ jobs:
       - name: Stamp unique dev version for TestPyPI dry run
         if: github.event_name == 'workflow_dispatch' && inputs.publish_testpypi
         run: |
-          uv run --no-project python -c '
-          import os, pathlib, re
+          uv run --no-project python - <<'EOF'
+          import os, pathlib, re, tomllib
           p = pathlib.Path("pyproject.toml")
           run_num = os.environ["GITHUB_RUN_NUMBER"]
           text = p.read_text(encoding="utf-8")
           updated, count = re.subn(
-              r"^(version\s*=\s*\"[^\"]+)\"$",
-              rf"\1.dev{run_num}\"",
+              r'^(version\s*=\s*"[^"]+)"$',
+              rf'\1.dev{run_num}"',
               text,
               count=1,
               flags=re.MULTILINE,
           )
           assert count == 1, "Failed to update version in pyproject.toml"
+          ver = tomllib.loads(updated)["project"]["version"]
           p.write_text(updated, encoding="utf-8")
-          print(f"Stamped dev version suffix: .dev{run_num}")
-          '
+          print(f"Stamped version: {ver}")
+          EOF
 
       - name: Build sdist and wheel
         run: uv build
