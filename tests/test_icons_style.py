@@ -257,6 +257,8 @@ def test_themed_proxy_style_polish_and_unpolish_button_focus_and_style_mode(
     # In StyleMode.FULL, toolbar extension and dock separator extents are widened
     assert proxy.pixelMetric(QStyle.PixelMetric.PM_ToolBarExtensionExtent) == 22
     assert proxy.pixelMetric(QStyle.PixelMetric.PM_DockWidgetSeparatorExtent) == 5
+    assert proxy.pixelMetric(QStyle.PixelMetric.PM_TabCloseIndicatorWidth) == 12
+    assert proxy.pixelMetric(QStyle.PixelMetric.PM_TabCloseIndicatorHeight) == 12
 
     # In StyleMode.MINIMAL, polish() leaves button focus and spinbox margins untouched
     manager.set_style_mode(StyleMode.MINIMAL)

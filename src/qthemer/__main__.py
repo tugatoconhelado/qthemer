@@ -16,6 +16,7 @@ from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
     QApplication,
     QCalendarWidget,
+    QCheckBox,
     QComboBox,
     QDateEdit,
     QDateTimeEdit,
@@ -38,9 +39,11 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSpinBox,
+    QSplitter,
     QStackedWidget,
     QStatusBar,
     QStyle,
+    QTabWidget,
     QTimeEdit,
     QToolBar,
     QToolBox,
@@ -127,11 +130,13 @@ class DemoMainWindow(QMainWindow):
         self._controls_page = self._build_controls_and_dialogs_page()
         self._pixmap_gallery = StandardPixmapGallery(self)
         self._plots_page = self._build_plots_page()
+        self._tabs_page = self._build_tabs_page()
 
         self._stack.addWidget(self._preview_widget)
         self._stack.addWidget(self._controls_page)
         self._stack.addWidget(self._pixmap_gallery)
         self._stack.addWidget(self._plots_page)
+        self._stack.addWidget(self._tabs_page)
 
         self._inspector_dock = self._build_inspector_dock()
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector_dock)
@@ -216,6 +221,7 @@ class DemoMainWindow(QMainWindow):
                 QStyle.StandardPixmap.SP_FileDialogContentsView,
             ),
             ("Plots", 3, QStyle.StandardPixmap.SP_FileDialogInfoView),
+            ("Tabs", 4, QStyle.StandardPixmap.SP_FileDialogListView),
         )
         self._nav_actions: list[QAction] = []
         for label, page_index, sp in nav_specs:
@@ -447,6 +453,82 @@ class DemoMainWindow(QMainWindow):
             placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
             placeholder.setProperty("variant", "muted")
             layout.addWidget(placeholder)
+
+        return page
+
+    def _build_tabs_page(self) -> QWidget:
+        """Build a nested QTabWidget showcase covering all 4 orientations & states."""
+        page = QWidget(self)
+        layout = QVBoxLayout(page)
+
+        all_tab_widgets: list[QTabWidget] = []
+
+        def _make_nested_stack(closable: bool) -> QTabWidget:
+            positions = (
+                ("North", QTabWidget.TabPosition.North),
+                ("South", QTabWidget.TabPosition.South),
+                ("West", QTabWidget.TabPosition.West),
+                ("East", QTabWidget.TabPosition.East),
+            )
+            inner: QWidget = QLabel(
+                "Closable Tabs\n(North → South → West → East)"
+                if closable
+                else "Standard Tabs\n(North → South → West → East)"
+            )
+            inner.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            inner.setProperty("variant", "muted")
+
+            for label, pos in reversed(positions):
+                tw = QTabWidget()
+                tw.setTabPosition(pos)
+                tw.setTabsClosable(closable)
+                tw.tabCloseRequested.connect(
+                    lambda idx, widget=tw: self.statusBar().showMessage(
+                        f"Close requested on '{widget.tabText(idx)}'", 3000
+                    )
+                )
+                tw.addTab(inner, f"{label} 1")
+                second = QLabel(f"{label} 2 content")
+                second.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                second.setProperty("variant", "muted")
+                tw.addTab(second, f"{label} 2")
+                disabled = QLabel(f"{label} disabled content")
+                disabled.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                tw.addTab(disabled, f"{label} Off")
+                tw.setTabEnabled(2, False)
+                all_tab_widgets.append(tw)
+                inner = tw
+
+            assert isinstance(inner, QTabWidget)
+            return inner
+
+        # Top toggles for live document-mode and movable inspection
+        controls = QHBoxLayout()
+        doc_mode_cb = QCheckBox("Document mode", page)
+        movable_cb = QCheckBox("Movable tabs", page)
+        doc_mode_cb.toggled.connect(
+            lambda checked: [tw.setDocumentMode(checked) for tw in all_tab_widgets]
+        )
+        movable_cb.toggled.connect(
+            lambda checked: [tw.setMovable(checked) for tw in all_tab_widgets]
+        )
+        controls.addWidget(doc_mode_cb)
+        controls.addWidget(movable_cb)
+        controls.addStretch()
+        layout.addLayout(controls)
+
+        splitter = QSplitter(Qt.Orientation.Horizontal, page)
+        standard_group = QGroupBox("Standard (Non-closable)", splitter)
+        standard_layout = QVBoxLayout(standard_group)
+        standard_layout.addWidget(_make_nested_stack(closable=False))
+
+        closable_group = QGroupBox("Closable", splitter)
+        closable_layout = QVBoxLayout(closable_group)
+        closable_layout.addWidget(_make_nested_stack(closable=True))
+
+        splitter.addWidget(standard_group)
+        splitter.addWidget(closable_group)
+        layout.addWidget(splitter, 1)
 
         return page
 
