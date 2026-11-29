@@ -29,6 +29,7 @@ from qthemer.icons import get_colored_icon_path
 from qthemer.palette import build_palette
 from qthemer.plots import apply_plot_theme
 from qthemer.plots import sync_plot_defaults as _sync_plot_defaults
+from qthemer.plots import trace_pen as _trace_pen
 from qthemer.style import ThemedProxyStyle
 from qthemer.stylesheet import StyleMode, StyleSheetBuilder
 from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, Theme
@@ -1094,11 +1095,35 @@ class ThemeManager(QObject):
         """
         self._bound_plots.pop(target, None)
 
+    def trace_pen(self, target: int | Any, **pen_kwargs: Any) -> Any:
+        """Construct a PyQtGraph ``QPen`` from the active theme's trace palette.
+
+        Convenience wrapper around :func:`qthemer.plots.pyqtgraph.trace_pen`
+        using ``self.theme``.
+
+        Parameters
+        ----------
+        target : int or pyqtgraph.PlotWidget or pyqtgraph.PlotItem
+            Zero-based series index (wrapping modulo palette length), or a
+            ``PlotWidget`` / ``PlotItem`` whose existing curve count selects
+            the next trace color automatically.
+        **pen_kwargs : Any
+            Additional keyword arguments forwarded to ``pyqtgraph.mkPen``
+            (e.g., ``width=2``, ``style=Qt.PenStyle.DashLine``).
+
+        Returns
+        -------
+        PySide6.QtGui.QPen
+            Configured pen ready to pass to ``plot(..., pen=...)``.
+        """
+        return _trace_pen(self.theme, target, **pen_kwargs)
+
     def sync_plot_defaults(
         self,
         *,
         pyqtgraph: bool | None = None,
         matplotlib: bool | None = None,
+        antialias: bool | None = None,
         match_window_bg: bool = True,
         theme_savefig: bool = False,
     ) -> None:
@@ -1114,6 +1139,8 @@ class ThemeManager(QObject):
             Whether to configure ``pyqtgraph.setConfigOptions``.
         matplotlib : bool or None, default=None
             Whether to update ``matplotlib.rcParams``.
+        antialias : bool or None, default=None
+            Passed to :func:`qthemer.plots.pyqtgraph.configure_pyqtgraph`.
         match_window_bg : bool, default=True
             Passed to Matplotlib ``rcParams`` generation.
         theme_savefig : bool, default=False
@@ -1123,6 +1150,7 @@ class ThemeManager(QObject):
             self.theme,
             pyqtgraph=pyqtgraph,
             matplotlib=matplotlib,
+            antialias=antialias,
             match_window_bg=match_window_bg,
             theme_savefig=theme_savefig,
         )

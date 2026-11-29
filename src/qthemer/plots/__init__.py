@@ -137,6 +137,7 @@ def sync_plot_defaults(
     *,
     pyqtgraph: bool | None = None,
     matplotlib: bool | None = None,
+    antialias: bool | None = None,
     match_window_bg: bool = True,
     theme_savefig: bool = False,
 ) -> None:
@@ -156,6 +157,8 @@ def sync_plot_defaults(
     matplotlib : bool or None, default=None
         ``True`` to force-configure Matplotlib ``rcParams``, ``False`` to skip,
         or ``None`` to configure only if ``matplotlib`` is already imported.
+    antialias : bool or None, default=None
+        Passed to :func:`qthemer.plots.pyqtgraph.configure_pyqtgraph`.
     match_window_bg : bool, default=True
         Passed to :func:`qthemer.plots.matplotlib.configure_matplotlib`.
     theme_savefig : bool, default=False
@@ -164,7 +167,7 @@ def sync_plot_defaults(
     if pyqtgraph is True or (pyqtgraph is None and "pyqtgraph" in sys.modules):
         from qthemer.plots.pyqtgraph import configure_pyqtgraph
 
-        configure_pyqtgraph(theme)
+        configure_pyqtgraph(theme, antialias=antialias)
 
     if matplotlib is True or (matplotlib is None and "matplotlib" in sys.modules):
         from qthemer.plots.matplotlib import configure_matplotlib
