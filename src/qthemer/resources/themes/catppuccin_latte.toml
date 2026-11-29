@@ -29,12 +29,11 @@ surface0 = "#ccd0da"
 base = "#eff1f5"
 mantle = "#e6e9ef"
 crust = "#dce0e8"
-white = "#ffffff"
 
 [tokens.surface]
 background = "$base"
-base = "$white"
-alt = "$mantle"
+base = "$mantle"
+alt = "$crust"
 border = "$surface1"
 border_focus = "$overlay1"
 
@@ -46,7 +45,7 @@ disabled = "$overlay0"
 [tokens.accent]
 primary = "$blue"
 hover = "$lavender"
-text = "$white"
+text = "$base"
 selection = "$surface0"
 
 [tokens.status]
@@ -59,7 +58,7 @@ error = "$red"
 critical = "$maroon"
 
 [tokens.plot]
-bg = "$white"
+bg = "$base"
 fg = "$text"
 grid = "$crust"
 trace_colors = ["$blue", "$green", "$yellow", "$red", "$mauve", "$teal"]
