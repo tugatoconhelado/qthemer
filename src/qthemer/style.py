@@ -28,6 +28,8 @@ from qthemer.theme import Theme
 if TYPE_CHECKING:
     from qthemer.manager import ThemeManager
 
+_PM_TOOLBAR_EXT = QStyle.PixelMetric.PM_ToolBarExtensionExtent
+
 
 class ThemedProxyStyle(QProxyStyle):
     """Qt proxy style injecting dynamically recolored vector SVGs for standard pixmaps.
@@ -142,6 +144,23 @@ class ThemedProxyStyle(QProxyStyle):
                 pass  # Fall back to Fusion's native icon if SVG template is missing
 
         return super().standardIcon(standardIcon, option, widget)
+
+    def pixelMetric(
+        self,
+        metric: QStyle.PixelMetric,
+        option: QStyleOption | None = None,
+        widget: QWidget | None = None,
+    ) -> int:
+        """Return style pixel metrics, widening toolbar overflow buttons in FULL mode.
+
+        Fusion's default ``PM_ToolBarExtensionExtent`` is 12px, which clips styled
+        overflow chevron buttons in ``StyleMode.FULL``. Returning 22px gives
+        ``QToolBarLayout`` enough room to render the button without right/bottom
+        edge clipping.
+        """
+        if metric == _PM_TOOLBAR_EXT and self._manager.style_mode == StyleMode.FULL:
+            return 22
+        return super().pixelMetric(metric, option, widget)
 
     def polish(
         self,

@@ -302,6 +302,13 @@ def test_stylesheet_builder_and_parse_respect_density_presets(
     assert f"border-radius: {expected_tokens['geometry_border_radius']};" in full_qss
     assert f"height: {expected_tokens['geometry_spin_button_height']};" in full_qss
     assert f"min-height: {expected_tokens['geometry_row_height']};" in full_qss
+    assert "QToolBar:top {" in full_qss
+    assert "QToolBar:left {" in full_qss
+    assert "QToolButton#qt_toolbar_ext_button {" in full_qss
+    assert (
+        f"qproperty-iconSize: {expected_tokens['geometry_icon_size_s']} "
+        f"{expected_tokens['geometry_icon_size_s']};" in full_qss
+    )
 
 
 def test_stylesheet_density_rejects_invalid_preset(dark_theme: Theme) -> None:
