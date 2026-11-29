@@ -1342,11 +1342,24 @@
 
     QToolBar {
         background-color: ${surface_inset};
-        border: 1px solid ${surface_border};
-        border-radius: ${geometry_border_radius};
+        border: none;
+        border-radius: 0px;
+        margin: 0px;
         padding: ${geometry_padding_container};
         spacing: ${geometry_spacing_s};
         qproperty-iconSize: ${geometry_icon_size_m} ${geometry_icon_size_m};
+    }
+    QToolBar:top {
+        border-bottom: 1px solid ${surface_border};
+    }
+    QToolBar:bottom {
+        border-top: 1px solid ${surface_border};
+    }
+    QToolBar:left {
+        border-right: 1px solid ${surface_border};
+    }
+    QToolBar:right {
+        border-left: 1px solid ${surface_border};
     }
 
     QToolBar::separator {
@@ -1354,6 +1367,34 @@
         width: 1px;
         height: 1px;
         margin: ${geometry_spacing_s} 2px;
+    }
+    QToolBar::separator:vertical {
+        margin: 2px ${geometry_spacing_s};
+    }
+
+    /* Overflow extension dropdown button when toolbar actions exceed available space */
+    QToolButton#qt_toolbar_ext_button {
+        background-color: transparent;
+        border: 1px solid transparent;
+        border-radius: ${geometry_border_radius_small};
+        padding: 2px;
+        margin: 0px;
+        min-width: 0px;
+        min-height: 0px;
+        qproperty-iconSize: ${geometry_icon_size_s} ${geometry_icon_size_s};
+    }
+    QToolButton#qt_toolbar_ext_button:hover {
+        background-color: ${surface_control};
+        border: 1px solid ${surface_border};
+    }
+    QToolButton#qt_toolbar_ext_button:pressed,
+    QToolButton#qt_toolbar_ext_button:open {
+        background-color: ${surface_control_pressed};
+        border: 1px solid ${surface_border_focus};
+    }
+    QToolButton#qt_toolbar_ext_button::menu-indicator {
+        image: none;
+        width: 0px;
     }
 
     QToolButton {

@@ -254,8 +254,12 @@ def test_themed_proxy_style_polish_and_unpolish_button_focus_and_style_mode(
     assert btn_nofocus.focusPolicy() == Qt.FocusPolicy.NoFocus
     assert btn_nofocus.property("_qthemer_tab_focus") is None
 
+    # In StyleMode.FULL, toolbar extension button extent is widened to 22px
+    assert proxy.pixelMetric(QStyle.PixelMetric.PM_ToolBarExtensionExtent) == 22
+
     # In StyleMode.MINIMAL, polish() leaves button focus and spinbox margins untouched
     manager.set_style_mode(StyleMode.MINIMAL)
+    assert proxy.pixelMetric(QStyle.PixelMetric.PM_ToolBarExtensionExtent) < 22
     btn_min = QPushButton("Minimal")
     qtbot.addWidget(btn_min)
     btn_min.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
