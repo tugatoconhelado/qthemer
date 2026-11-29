@@ -16,9 +16,9 @@ jobs:
     name: Lint & Type Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
           python-version: "3.11"
@@ -39,7 +39,7 @@ jobs:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     env:
-      QT_QPA_PLATFORM: offscreen
+      PYTHONFAULTHANDLER: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -52,31 +52,60 @@ jobs:
             python-version: "3.14"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - name: Install Linux headless Qt libraries
+      - name: Install Linux Xvfb, fonts, and Qt6 libraries
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
+            xvfb \
+            fonts-dejavu-core \
             libegl1 \
             libgl1 \
             libxkbcommon0 \
+            libxkbcommon-x11-0 \
             libdbus-1-3 \
+            libfontconfig1 \
             libxcb-cursor0 \
-            libfontconfig1
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-xinerama0 \
+            libxcb-xinput0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
 
-      - name: Test core package (without optional plot extras)
+      - name: Test core package (Linux / Xvfb)
+        if: runner.os == 'Linux'
+        run: |
+          uv sync --locked --group dev
+          xvfb-run -a uv run --no-sync pytest
+
+      - name: Test full package with [plots] (Linux / Xvfb)
+        if: runner.os == 'Linux'
+        run: |
+          uv sync --locked --group dev --extra plots
+          xvfb-run -a uv run --no-sync pytest --cov --cov-report=term-missing
+
+      - name: Test core package (macOS / Windows)
+        if: runner.os != 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           uv sync --locked --group dev
           uv run --no-sync pytest
 
-      - name: Test full package (with [plots] extra + coverage)
+      - name: Test full package with [plots] (macOS / Windows)
+        if: runner.os != 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           uv sync --locked --group dev --extra plots
           uv run --no-sync pytest --cov --cov-report=term-missing
