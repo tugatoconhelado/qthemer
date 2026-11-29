@@ -4,13 +4,15 @@
 
 `qthemer` enables seamless, instantaneous theme switching in PySide6 applications without requiring application restarts or widget reconstruction. It combines native `QPalette` configuration, modern Qt Style Sheet (QSS) generation, and a dynamic vector SVG proxy style that recolors standard Qt icons on the fly.
 
----
+<!--
+Screenshots placeholder — drop images into docs/assets/ and uncomment:
 
-## New features coming
+| Dark (Catppuccin Mocha) | Light (Catppuccin Latte) |
+| :---: | :---: |
+| ![Dark Workbench](docs/assets/demo-dark.png) | ![Light Workbench](docs/assets/demo-light.png) |
 
-1. `ThemeManager.trace_pen(self, target, **pen_kwargs)` in manager.py: delegates to qthemer.trace_pen(self.theme, target, **pen_kwargs) so callers can write get_theme_manager().trace_pen(0) instead of trace_pen(get_theme(), 0).
-
-2. antialias: bool = True option in configure_pyqtgraph() (pyqtgraph.py): currently configure_pyqtgraph only sets background and foreground, whereas plot.py also enabled antialias=True (you can either add antialias: bool = True there or set pg.setConfigOptions(antialias=True) once in QuestPlotWidget / init_theme).
+![Live Plot Theming](docs/assets/plots-demo.png)
+-->
 
 ---
 
@@ -21,11 +23,12 @@
   - **`FULL`**: A complete, polished design system for modern desktop applications and workbenches.
   - **`MINIMAL`**: Styles workbench chrome (dock panels, tab bars, splitters, scrollbars, group boxes, headers) while preserving native widget metrics for buttons and text inputs.
   - **`PALETTE`**: Fast, stylesheet-free theming utilizing only native `QPalette` color roles and SVG vector icon recoloring.
+- 📐 **UI Density Presets (`Density`)**: Switch between `COMPACT`, `NORMAL`, and `COMFORTABLE` spacing, padding, and control sizing at runtime.
 - 🖼️ **Dynamic Vector SVG Proxy Style (`ThemedProxyStyle`)**: Replaces standard Qt pixmaps (message boxes, navigation chevrons, title bar controls, media buttons) with crisp vector SVG icons tinted to the active theme's tokens.
 - 🌓 **Automatic OS Theme Synchronization**: Seamlessly responds to operating system dark and light mode shifts (`system` theme mode) via `QStyleHints`.
 - 💾 **State Persistence**: Remembers user theme choices across sessions using `QSettings`.
 - 🧩 **Semantic Color Tokens**: Strongly typed [Pydantic](https://docs.pydantic.dev/) models (`surface`, `text`, `accent`, `status`, `plot`) with automatic fallback resolution.
-- 📦 **8 Built-in Themes**: Catppuccin Mocha, Catppuccin Latte, Dracula, Gruvbox, Nord, OneDark, Solarized Light, and Tokyo Night.
+- 📦 **8 Built-in Themes**: Catppuccin Mocha, Catppuccin Latte, Dracula, Gruvbox Dark, Nord, One Dark, Solarized Light, and Tokyo Night.
 - 🛠️ **Drop-in UI Helpers**:
   - `ThemeSelectorDialog`: Modal theme manager with live isolated widget preview, theme switcher, and custom TOML/JSON theme import.
   - `create_toggle_action`: Menu or toolbar action with auto-syncing sun/moon icons for dark/light toggling.
@@ -36,24 +39,24 @@
 
 ## Installation
 
-`qthemer` requires **Python >= 3.14** and **PySide6 >= 6.12.0**.
+`qthemer` requires **Python >= 3.11** and **PySide6 >= 6.12.0**.
 
-Install via `pip`:
+Install from GitHub via `pip`:
 
 ```bash
-pip install qthemer
+pip install "qthemer @ git+https://github.com/tugatoconhelado/qthemer.git"
 
 # With optional plotting support:
-pip install "qthemer[pyqtgraph]"
-pip install "qthemer[matplotlib]"
-pip install "qthemer[plots]"       # both pyqtgraph and matplotlib
+pip install "qthemer[pyqtgraph] @ git+https://github.com/tugatoconhelado/qthemer.git"
+pip install "qthemer[matplotlib] @ git+https://github.com/tugatoconhelado/qthemer.git"
+pip install "qthemer[plots] @ git+https://github.com/tugatoconhelado/qthemer.git"
 ```
 
 Or using `uv`:
 
 ```bash
-uv add qthemer
-uv add qthemer --extra plots
+uv add git+https://github.com/tugatoconhelado/qthemer.git
+uv add git+https://github.com/tugatoconhelado/qthemer.git --extra plots
 ```
 
 ---
@@ -156,6 +159,28 @@ manager.set_style_mode(StyleMode.FULL)
 
 ---
 
+## UI Density
+
+In `StyleMode.FULL`, you can adjust control padding, border radii, indicator sizes, and spacing using `Density`:
+
+```python
+from qthemer import Density
+
+# Set during initialization
+manager = ThemeManager(density=Density.COMPACT)
+
+# Or change at runtime
+manager.set_density(Density.COMFORTABLE)
+```
+
+| Preset | Identifier | Description |
+| :--- | :--- | :--- |
+| **`COMPACT`** | `"compact"` | Tighter padding, smaller radii, and compact rows for information-dense instrumentation panels. |
+| **`NORMAL`** | `"normal"` | Balanced default metrics suitable for most desktop applications. |
+| **`COMFORTABLE`** | `"comfortable"` | Extra breathing room, taller touch/click targets, and wider spacing. |
+
+---
+
 ## Bundled Themes
 
 `qthemer` ships with 8 curated dark and light themes:
@@ -165,11 +190,11 @@ manager.set_style_mode(StyleMode.FULL)
 | `catppuccin_mocha` *(default dark)* | Catppuccin Mocha | Dark |
 | `catppuccin_latte` *(default light)* | Catppuccin Latte | Light |
 | `dracula` | Dracula | Dark |
-| `gruvbox` | Gruvbox Dark | Dark |
+| `gruvbox_dark` | Gruvbox Dark | Dark |
 | `nord` | Nord | Dark |
-| `onedark` | One Dark | Dark |
+| `one_dark` | One Dark | Dark |
 | `solarized_light` | Solarized Light | Light |
-| `tokyionight` | Tokyo Night | Dark |
+| `tokyo_night` | Tokyo Night | Dark |
 | `system` *(dynamic)* | System Default | Mirrors OS appearance |
 
 ### Operating System Theme Tracking (`system`)
@@ -480,9 +505,9 @@ with mpl.rc_context(build_matplotlib_rcparams(manager.theme)):
 
 ---
 
-## Interactive Demo
+## Interactive Demo & Examples
 
-To test all themes, widget controls, style modes, and dialogs, run the interactive demo:
+To test all themes, widget controls, style modes, density presets, standard icons, dialogs, and optional live plots, run the interactive demo workbench:
 
 ```bash
 # Using the installed script entry point:
@@ -491,6 +516,10 @@ qthemer-demo
 # Or via Python module execution:
 python -m qthemer
 ```
+
+Additional runnable examples are included under `examples/`:
+- [`examples/quickstart.py`](examples/quickstart.py) — minimal application with theme toggle and selector dialog.
+- [`examples/plots_demo.py`](examples/plots_demo.py) — side-by-side live PyQtGraph and Matplotlib theme preview.
 
 ---
 
@@ -531,9 +560,12 @@ class ThemeManager(QObject):
 - **`set_theme(name: str, *, force: bool = False) -> bool`**: Switch active theme.
 - **`toggle_dark_light() -> str`**: Toggle between configured dark and light themes. Returns active theme name.
 - **`set_style_mode(mode: StyleMode | str) -> bool`**: Switch styling mode (`FULL`, `MINIMAL`, `PALETTE`).
+- **`set_density(density: Density | str) -> bool`**: Switch UI density preset (`COMPACT`, `NORMAL`, `COMFORTABLE`).
+- **`set_stylesheet(stylesheet: str | None = None) -> None`**: Override the QSS template in `FULL` mode, or pass `None` to restore the built-in template.
 - **`register_theme(theme, *, overwrite: bool = True) -> Theme`**: Register a theme from a file path, dict, or `Theme` object.
 - **`get_theme(name: str) -> Theme`**: Look up registered `Theme` by name.
 - **`apply_theme_to_widget(widget: QWidget, theme_name: str | None = None) -> None`**: Apply a theme locally to a specific widget tree.
+- **`get_icon(source: IconSource, *, color="text.primary") -> QIcon`**: Resolve a themed vector `QIcon` on demand.
 - **`bind_icon(target: QAction | QAbstractButton | QSystemTrayIcon, source, *, color="text.primary", dark=None, light=None) -> None`**: Auto-updating vector icon binding.
 - **`unbind_icon(target: QAction | QAbstractButton | QSystemTrayIcon) -> None`**: Unbind previously tracked icon.
 - **`bind_plot(target, *, recolor_traces: bool = False, **options) -> None`**: Bind a PyQtGraph, Matplotlib, or custom-adapted plot for live retheming.
@@ -578,14 +610,22 @@ class Theme(BaseModel):
 
 ---
 
-### UI Functions
+### UI & Icon Helpers
 
 - **`create_toggle_action(manager, parent=None, text="Toggle Dark/Light Theme", shortcut="Ctrl+Shift+T") -> QAction`**
 - **`create_dialog_action(manager, parent=None, text="Select Theme...", shortcut=None) -> QAction`**
 - **`ThemeSelectorDialog(parent=None, manager=None)`**
+- **`clear_icon_cache() -> int`**: Remove cached recolored SVG icons from the temporary cache directory.
+
+---
+
+## Credits
+
+- **Icons**: Bundled SVG icons are sourced from [Lucide](https://lucide.dev/) (ISC License; portions derived from [Feather](https://feathericons.com/), MIT License). See [`src/qthemer/resources/icons/LICENSE`](src/qthemer/resources/icons/LICENSE).
+- **Color Palettes**: Built-in themes are inspired by [Catppuccin](https://catppuccin.com/), [Dracula](https://draculatheme.com/), [Gruvbox](https://github.com/morhetz/gruvbox), [Nord](https://www.nordtheme.com/), [One Dark](https://github.com/atom/atom/tree/master/packages/one-dark-ui), [Solarized](https://ethanschoonover.com/solarized/), and [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme).
 
 ---
 
 ## License
 
-This project is licensed under the MIT License. See `LICENSE` for details.
+This project is licensed under the MIT License. See [`LICENSE`](LICENSE) for details.
