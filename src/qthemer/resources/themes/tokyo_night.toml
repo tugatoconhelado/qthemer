@@ -22,9 +22,9 @@ red = "#f7768e"
 red_dark = "#db4b4b"
 
 [tokens.surface]
-background = "$bg"
-base = "$bg_dark"
-alt = "$bg_highlight"
+window = "$bg"
+inset = "$bg_dark"
+control = "$bg_highlight"
 border = "$terminal_black"
 border_focus = "$comment"
 
@@ -35,7 +35,6 @@ disabled = "$comment"
 
 [tokens.accent]
 primary = "$blue"
-hover = "$sky"
 text = "$bg_dark"
 selection = "$selection"
 
@@ -49,7 +48,7 @@ error = "$red"
 critical = "$red_dark"
 
 [tokens.plot]
-bg = "$bg_dark"
-fg = "$fg"
+background = "$bg_dark"
+foreground = "$fg"
 grid = "$bg_highlight"
 trace_colors = ["$blue", "$green", "$yellow", "$red", "$magenta", "$cyan"]

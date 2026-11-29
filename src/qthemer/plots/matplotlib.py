@@ -46,9 +46,10 @@ def build_matplotlib_rcparams(
         Theme definition providing ``plot`` and ``surface`` color tokens.
     match_window_bg : bool, default=True
         If ``True``, maps ``figure.facecolor`` and ``figure.edgecolor`` to
-        ``tokens.surface.background`` so embedded figures blend seamlessly into
-        surrounding Qt panels while ``axes.facecolor`` uses ``tokens.plot.bg``.
-        If ``False``, maps both figure and axes backgrounds to ``tokens.plot.bg``.
+        ``tokens.surface.window`` so embedded figures blend seamlessly into
+        surrounding Qt panels while ``axes.facecolor`` uses ``tokens.plot.background``.
+        If ``False``, maps both figure and axes backgrounds to
+        ``tokens.plot.background``.
     theme_savefig : bool, default=False
         If ``True``, also sets ``savefig.facecolor`` and ``savefig.edgecolor``
         to match ``figure.facecolor``. Defaults to ``False`` so exported
@@ -63,25 +64,25 @@ def build_matplotlib_rcparams(
     _mpl, cycler = _require_matplotlib()
     plot = theme.tokens.plot
     surface = theme.tokens.surface
-    fig_bg = surface.background if match_window_bg else plot.bg
+    fig_bg = surface.window if match_window_bg else plot.background
 
     params: dict[str, Any] = {
         "figure.facecolor": fig_bg,
         "figure.edgecolor": fig_bg,
-        "axes.facecolor": plot.bg,
+        "axes.facecolor": plot.background,
         "axes.edgecolor": plot.axis,
-        "axes.labelcolor": plot.fg,
-        "axes.titlecolor": plot.fg,
+        "axes.labelcolor": plot.foreground,
+        "axes.titlecolor": plot.foreground,
         "axes.prop_cycle": cycler(color=list(plot.trace_colors)),
-        "text.color": plot.fg,
+        "text.color": plot.foreground,
         "xtick.color": plot.axis,
         "ytick.color": plot.axis,
-        "xtick.labelcolor": plot.fg,
-        "ytick.labelcolor": plot.fg,
+        "xtick.labelcolor": plot.foreground,
+        "ytick.labelcolor": plot.foreground,
         "grid.color": plot.grid,
-        "legend.facecolor": surface.alt,
+        "legend.facecolor": surface.control,
         "legend.edgecolor": surface.border,
-        "legend.labelcolor": plot.fg,
+        "legend.labelcolor": plot.foreground,
         "patch.edgecolor": plot.axis,
     }
     if theme_savefig:
@@ -110,7 +111,7 @@ def configure_matplotlib(
     theme : Theme
         Theme definition providing plot and surface color tokens.
     match_window_bg : bool, default=True
-        Whether ``figure.facecolor`` follows ``surface.background`` or ``plot.bg``.
+        Whether ``figure.facecolor`` follows ``surface.window`` or ``plot.background``.
     theme_savefig : bool, default=False
         Whether to also update ``savefig.facecolor`` and ``savefig.edgecolor``.
     """
@@ -131,15 +132,15 @@ def _style_legend(legend: Any, theme: Theme) -> None:
 
     frame = legend.get_frame()
     if frame is not None:
-        frame.set_facecolor(surface.alt)
+        frame.set_facecolor(surface.control)
         frame.set_edgecolor(surface.border)
 
     for text in legend.get_texts():
-        text.set_color(plot.fg)
+        text.set_color(plot.foreground)
 
     title = legend.get_title()
     if title is not None:
-        title.set_color(plot.fg)
+        title.set_color(plot.foreground)
 
 
 def _sync_legend_handles(ax: Any, legend: Any) -> None:
@@ -162,31 +163,35 @@ def _style_axes(ax: Any, theme: Theme, *, recolor_traces: bool = False) -> None:
     """Apply theme colors to a Matplotlib ``Axes`` (including colorbars and 3D)."""
     plot = theme.tokens.plot
 
-    ax.set_facecolor(plot.bg)
+    ax.set_facecolor(plot.background)
 
     for spine in ax.spines.values():
         spine.set_color(plot.axis)
 
-    ax.xaxis.label.set_color(plot.fg)
-    ax.yaxis.label.set_color(plot.fg)
-    ax.title.set_color(plot.fg)
+    ax.xaxis.label.set_color(plot.foreground)
+    ax.yaxis.label.set_color(plot.foreground)
+    ax.title.set_color(plot.foreground)
 
     for title_attr in ("_left_title", "_right_title"):
         extra_title = getattr(ax, title_attr, None)
         if extra_title is not None:
-            extra_title.set_color(plot.fg)
+            extra_title.set_color(plot.foreground)
 
-    ax.xaxis.get_offset_text().set_color(plot.fg)
-    ax.yaxis.get_offset_text().set_color(plot.fg)
-    ax.tick_params(axis="both", which="both", color=plot.axis, labelcolor=plot.fg)
+    ax.xaxis.get_offset_text().set_color(plot.foreground)
+    ax.yaxis.get_offset_text().set_color(plot.foreground)
+    ax.tick_params(
+        axis="both", which="both", color=plot.axis, labelcolor=plot.foreground
+    )
 
     for gridline in (*ax.get_xgridlines(), *ax.get_ygridlines()):
         gridline.set_color(plot.grid)
 
     if hasattr(ax, "zaxis"):
-        ax.zaxis.label.set_color(plot.fg)
-        ax.zaxis.get_offset_text().set_color(plot.fg)
-        ax.tick_params(axis="z", which="both", color=plot.axis, labelcolor=plot.fg)
+        ax.zaxis.label.set_color(plot.foreground)
+        ax.zaxis.get_offset_text().set_color(plot.foreground)
+        ax.tick_params(
+            axis="z", which="both", color=plot.axis, labelcolor=plot.foreground
+        )
 
     lines = ax.get_lines()
     if recolor_traces:
@@ -217,7 +222,7 @@ def _style_figure(
     """Apply theme colors across a Matplotlib ``Figure`` and all its ``Axes``."""
     plot = theme.tokens.plot
     surface = theme.tokens.surface
-    fig_bg = surface.background if match_window_bg else plot.bg
+    fig_bg = surface.window if match_window_bg else plot.background
 
     fig.set_facecolor(fig_bg)
     fig.set_edgecolor(fig_bg)
@@ -225,7 +230,7 @@ def _style_figure(
     for text_attr in ("_suptitle", "_supxlabel", "_supylabel"):
         text_artist = getattr(fig, text_attr, None)
         if text_artist is not None:
-            text_artist.set_color(plot.fg)
+            text_artist.set_color(plot.foreground)
 
     for fig_legend in getattr(fig, "legends", ()):
         _style_legend(fig_legend, theme)
@@ -280,9 +285,9 @@ def apply_matplotlib_theme(
     theme : Theme
         Theme definition providing ``plot`` and ``surface`` color tokens.
     match_window_bg : bool, default=True
-        If ``True``, uses ``tokens.surface.background`` for ``Figure`` facecolor
-        and ``tokens.plot.bg`` for ``Axes`` facecolor. If ``False``, uses
-        ``tokens.plot.bg`` for both.
+        If ``True``, uses ``tokens.surface.window`` for ``Figure`` facecolor
+        and ``tokens.plot.background`` for ``Axes`` facecolor. If ``False``,
+        uses ``tokens.plot.background`` for both.
     recolor_traces : bool, default=False
         If ``True``, updates existing plotted ``Line2D`` colors (and matching
         legend handles) to follow ``theme.tokens.plot.trace_colors``.

@@ -129,7 +129,7 @@ Styling Qt applications is often fraught with trade-offs: pure `QPalette` cannot
 
 1. **`build_palette(tokens)`**: Sets up standard Qt color roles (`Window`, `WindowText`, `Base`, `AlternateBase`, `Button`, `Highlight`, `Link`, `PlaceholderText`, etc.) across `Active`, `Inactive`, and `Disabled` states.
 2. **`ThemedProxyStyle`**: Extends Qt's `Fusion` style to intercept `standardIcon()` queries. Standard pixmaps (e.g., `SP_MessageBoxInformation`, `SP_ArrowRight`) are loaded from bundled SVGs, colored according to semantic tokens, and cached. It also polishes button tab focus policies and spinbox margins in `FULL` mode.
-3. **`StyleSheetBuilder`**: Compiles stylesheet templates containing token variables (`$surface_background`, `$accent_primary`, `${icon:sun:accent_primary}`, etc.) based on the active `StyleMode`.
+3. **`StyleSheetBuilder`**: Compiles stylesheet templates containing token variables (`$surface_window`, `$accent_primary`, `${icon:sun:accent_primary}`, etc.) based on the active `StyleMode`.
 
 ---
 
@@ -212,9 +212,9 @@ Each theme defines a structured token hierarchy with automatic fallback resoluti
 ```
 tokens
 ├── surface
-│   ├── background    # Main window and dock background
-│   ├── base          # Inputs, canvas, tables, consoles
-│   ├── alt           # Alternating rows, headers, secondary buttons
+│   ├── window        # Main window, dock, and panel background
+│   ├── inset         # Recessed surfaces: inputs, tables, lists, editors, canvases
+│   ├── control       # Interactive surfaces: buttons, headers, tooltips, alternating rows
 │   ├── border        # Divider lines and borders
 │   └── border_focus  # Focused input border (defaults to border)
 ├── text
@@ -223,7 +223,6 @@ tokens
 │   └── disabled      # Disabled controls and inactive labels
 ├── accent
 │   ├── primary       # Primary highlights, active tab lines, focused borders
-│   ├── hover         # Accent hover state (defaults to primary + 15% lighter)
 │   ├── text          # Text drawn on accent backgrounds
 │   └── selection     # Selected list/table item background
 ├── status
@@ -235,9 +234,9 @@ tokens
 │   ├── error         # Error / failure state
 │   └── critical      # Interlock / critical trip (defaults to error)
 └── plot
-    ├── bg            # Scientific plot canvas background (defaults to surface.base)
-    ├── fg            # Axis labels, titles, tick labels, and legend text (defaults to text.primary)
-    ├── grid          # Coordinate grid lines (defaults to surface.alt)
+    ├── background    # Scientific plot canvas background (defaults to surface.inset)
+    ├── foreground    # Axis labels, titles, tick labels, and legend text (defaults to text.primary)
+    ├── grid          # Coordinate grid lines (defaults to surface.control)
     ├── axis          # Axis spines and tick marks (defaults to text.muted)
     └── trace_colors  # Sequence of distinct curve colors for multi-curve plotting
 ```
@@ -246,7 +245,7 @@ tokens
 
 ```python
 # Hex string lookup
-bg_hex = manager.theme.get_color("surface.background")  # '#1e1e2e'
+window_hex = manager.theme.get_color("surface.window")  # '#1e1e2e'
 accent_hex = manager.theme.tokens.accent.primary  # '#cba6f7'
 
 # QColor lookup
@@ -281,9 +280,9 @@ red = "#ff003c"
 green = "#00ff66"
 
 [tokens.surface]
-background = "$black"
-base = "$dark_gray"
-alt = "$mid_gray"
+window = "$black"
+inset = "$dark_gray"
+control = "$mid_gray"
 border = "$cyan"
 border_focus = "$yellow"
 
@@ -294,7 +293,6 @@ disabled = "#444444"
 
 [tokens.accent]
 primary = "$yellow"
-hover = "#fff766"
 text = "$black"
 selection = "$mid_gray"
 
@@ -322,9 +320,9 @@ manager.register_theme(
         "is_dark": True,
         "tokens": {
             "surface": {
-                "background": "#1e1e1e",
-                "base": "#121212",
-                "alt": "#252525",
+                "window": "#1e1e1e",
+                "inset": "#121212",
+                "control": "#252525",
                 "border": "#333333",
             },
             "text": {

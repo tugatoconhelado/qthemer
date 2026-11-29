@@ -20,9 +20,9 @@ cyan = "#2aa198"
 green = "#859900"
 
 [tokens.surface]
-background = "$base3"
-base = "$base2"
-alt = "$base2_alt"
+window = "$base3"
+inset = "$base2"
+control = "$base2_alt"
 border = "$base1"
 border_focus = "$base00"
 
@@ -33,7 +33,6 @@ disabled = "$base1"
 
 [tokens.accent]
 primary = "$blue"
-hover = "$cyan"
 text = "$base3"
 selection = "$base1_sel"
 
@@ -47,7 +46,7 @@ error = "$red"
 critical = "$magenta"
 
 [tokens.plot]
-bg = "$base3"
-fg = "$base01"
+background = "$base3"
+foreground = "$base01"
 grid = "$base2"
 trace_colors = ["$blue", "$green", "$yellow", "$red", "$violet", "$cyan"]

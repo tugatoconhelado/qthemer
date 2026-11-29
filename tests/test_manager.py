@@ -105,7 +105,7 @@ def test_manager_initialization_modes_and_unconditional_proxy_style(
     assert qapp.styleSheet() == ""
     assert (
         qapp.palette().color(QPalette.ColorRole.Window).name()
-        == dark_theme.tokens.surface.background
+        == dark_theme.tokens.surface.window
     )
     assert isinstance(qapp.style(), ThemedProxyStyle)
     assert qapp.style() is manager_palette._proxy_style
@@ -163,7 +163,7 @@ def test_set_theme_updates_qapp_and_rolls_back_on_compile_failure(
     assert manager.theme.name == DEFAULT_LIGHT_THEME
     assert (
         qapp.palette().color(QPalette.ColorRole.Window).name()
-        == light_theme.tokens.surface.background
+        == light_theme.tokens.surface.window
     )
     assert light_theme.tokens.accent.primary in qapp.styleSheet()
 
@@ -370,7 +370,7 @@ def test_register_theme_sources_and_rollback_on_failure(
     assert manager.theme.display_name == "Updated Mocha"
     assert (
         qapp.palette().color(QPalette.ColorRole.Window).name()
-        == light_theme.tokens.surface.background
+        == light_theme.tokens.surface.window
     )
 
     # 7. State rollback when replacing active theme fails to compile stylesheet
@@ -700,7 +700,7 @@ def test_apply_theme_to_widget_and_set_stylesheet(
 
     assert (
         widget.palette().color(QPalette.ColorRole.Window).name()
-        == light_theme.tokens.surface.background
+        == light_theme.tokens.surface.window
     )
     first_style = widget.findChild(
         ThemedProxyStyle, options=Qt.FindChildOption.FindDirectChildrenOnly

@@ -49,14 +49,14 @@
 /* -----QLCDNumber----- */
 
     QLCDNumber {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${accent_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_container};
     }
     QLCDNumber:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
     }
 
@@ -74,7 +74,7 @@
 /* -----QPushButton----- */
 
     QPushButton {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
@@ -83,15 +83,15 @@
         outline: none;
     }
     QPushButton:hover {
-      background-color: ${surface_alt_hover};
+      background-color: ${surface_control_hover};
       border: 1px solid ${surface_border_hover};
     }
     QPushButton:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${surface_border_pressed};
     }
     QPushButton:checked {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${accent_primary};
     }
 
@@ -104,18 +104,18 @@
     }
     QPushButton:flat:hover,
     QPushButton[variant="ghost"]:hover {
-        background-color: ${surface_alt_hover};
-        border: 1px solid ${surface_alt_hover};
+        background-color: ${surface_control_hover};
+        border: 1px solid ${surface_control_hover};
         color: ${text_primary_hover};
     }
     QPushButton:flat:pressed,
     QPushButton[variant="ghost"]:pressed {
-        background-color: ${surface_alt_pressed};
-        border: 1px solid ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
+        border: 1px solid ${surface_control_pressed};
     }
     QPushButton:flat:checked,
     QPushButton[variant="ghost"]:checked {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${accent_primary};
     }
 
@@ -159,20 +159,20 @@
 
 
     QPushButton[variant="secondary"] {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         color: ${text_primary};
         border: 1px solid ${surface_border};
     }
     QPushButton[variant="secondary"]:hover {
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
         border: 1px solid ${surface_border_hover};
     }
     QPushButton[variant="secondary"]:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${surface_border_pressed};
     }
     QPushButton[variant="secondary"]:checked{
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${accent_primary};
     }
 
@@ -182,15 +182,15 @@
         border: 1px solid ${surface_border};
     }
     QPushButton[variant="outline"]:hover {
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
         border: 1px solid ${surface_border_hover};
         color: ${text_primary_hover};
     }
     QPushButton[variant="outline"]:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
     }
     QPushButton[variant="outline"]:checked{
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${accent_primary};
     }
 
@@ -336,7 +336,7 @@
 
     /* Disabled State (must come last so it overrides :default and :checked) */
     QPushButton:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
@@ -346,7 +346,7 @@
     QPushButton[variant="success"]:disabled,
     QPushButton[variant="warning"]:disabled,
     QPushButton:default:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
@@ -400,7 +400,7 @@
 /* -----QLineEdit----- */
 
     QLineEdit {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
@@ -414,13 +414,13 @@
     }
 
     QLineEdit:read-only {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_muted};
         border: 1px solid ${surface_border};
     }
 
     QLineEdit:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
@@ -443,11 +443,11 @@
         min-height: 0px;
     }
     QLineEdit QToolButton:hover {
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
         border: none;
     }
     QLineEdit QToolButton:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: none;
     }
     QLineEdit QToolButton:focus {
@@ -457,7 +457,7 @@
 /* -----QKeySequenceEdit----- */
 
     QKeySequenceEdit {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
@@ -468,7 +468,7 @@
         border: 1px solid ${surface_border_focus};
     }
     QKeySequenceEdit:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
@@ -476,17 +476,17 @@
 /* -----QDial (Rotary Knobs)----- */
 
     QDial {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
     }
     QDial:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
     }
 
 /* -----QTextEdit & QPlainTextEdit----- */
 
     QTextEdit,
     QPlainTextEdit {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
@@ -502,7 +502,7 @@
 
     QTextEdit:disabled,
     QPlainTextEdit:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
@@ -528,7 +528,7 @@
     QCheckBox::indicator {
         width: ${geometry_indicator_size};
         height: ${geometry_indicator_size};
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius_small};
     }
@@ -562,7 +562,7 @@
     QGroupBox::indicator:disabled,
     QAbstractItemView::indicator:disabled,
     QCheckBox::indicator:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         border: 1px solid ${surface_border};
     }
     QGroupBox::indicator:checked:disabled,
@@ -570,12 +570,12 @@
     QCheckBox::indicator:checked:disabled {
         background-color: ${text_disabled};
         border: 1px solid ${text_disabled};
-        image: url(${icon:check:surface_background});
+        image: url(${icon:check:surface_window});
     }
     QCheckBox::indicator:indeterminate:disabled {
         background-color: ${text_disabled};
         border: 1px solid ${text_disabled};
-        image: url(${icon:minus:surface_background});
+        image: url(${icon:minus:surface_window});
     }
 
     /* --- RadioButton Indicator  --- */
@@ -583,7 +583,7 @@
     QRadioButton::indicator {
         width: ${geometry_indicator_size};
         height: ${geometry_indicator_size};
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_indicator_radius};
     }
@@ -603,13 +603,13 @@
     }
 
     QRadioButton::indicator:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         border: 1px solid ${surface_border};
     }
     QRadioButton::indicator:checked:disabled {
         background-color: ${text_disabled};
         border: 1px solid ${text_disabled};
-        image: url(${icon:circle:surface_background});
+        image: url(${icon:circle:surface_window});
     }
 
     QCheckBox::indicator:focus,
@@ -624,7 +624,7 @@
     QDateTimeEdit,
     QDateEdit,
     QTimeEdit {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         padding: ${geometry_padding_loose};
@@ -647,7 +647,7 @@
     QDateTimeEdit:disabled,
     QDateEdit:disabled,
     QTimeEdit:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
@@ -694,7 +694,7 @@
     QDateTimeEdit::down-button:hover,
     QDateEdit::down-button:hover,
     QTimeEdit::down-button:hover {
-        background: ${surface_alt_hover};
+        background: ${surface_control_hover};
     }
     QSpinBox::up-button:pressed,
     QDoubleSpinBox::up-button:pressed,
@@ -706,7 +706,7 @@
     QDateTimeEdit::down-button:pressed,
     QDateEdit::down-button:pressed,
     QTimeEdit::down-button:pressed {
-        background: ${surface_alt_pressed};
+        background: ${surface_control_pressed};
     }
 
     QSpinBox::up-arrow,
@@ -743,7 +743,7 @@
     }
     QDateTimeEdit::drop-down:hover,
     QDateEdit::drop-down:hover {
-        background: ${surface_alt_hover};
+        background: ${surface_control_hover};
     }
     QDateTimeEdit::down-arrow:on,
     QDateEdit::down-arrow:on {
@@ -754,14 +754,14 @@
 
     /* Outer Card Frame */
     QCalendarWidget {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
     }
 
     /* Top Navigation Header (Month, Year, Prev/Next) */
     QCalendarWidget QWidget#qt_calendar_navigationbar {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border-bottom: 1px solid ${surface_border};
         border-top-left-radius: ${geometry_border_radius};
         border-top-right-radius: ${geometry_border_radius};
@@ -791,12 +791,12 @@
 
     QCalendarWidget QToolButton#qt_calendar_prevmonth:hover,
     QCalendarWidget QToolButton#qt_calendar_nextmonth:hover {
-        background-color: ${surface_base_hover};
+        background-color: ${surface_inset_hover};
     }
 
     QCalendarWidget QToolButton#qt_calendar_prevmonth:pressed,
     QCalendarWidget QToolButton#qt_calendar_nextmonth:pressed {
-        background-color: ${surface_base_pressed};
+        background-color: ${surface_inset_pressed};
     }
 
     /* Month and Year typography buttons */
@@ -812,7 +812,7 @@
 
     QCalendarWidget QToolButton#qt_calendar_monthbutton:hover,
     QCalendarWidget QToolButton#qt_calendar_yearbutton:hover {
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
     }
 
     QCalendarWidget QToolButton#qt_calendar_monthbutton::menu-indicator {
@@ -829,7 +829,7 @@
 
     /* Year SpinBox (when editing the year directly) */
     QCalendarWidget QSpinBox#qt_calendar_yearedit {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius_small};
@@ -843,7 +843,7 @@
 
     /* Days of the Week Header (Mon, Tue, Wed...) */
     QCalendarWidget QHeaderView::section:horizontal {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_muted};
         font-size: ${font_size_s};
         font-weight: 600;
@@ -855,8 +855,8 @@
 
     /* The Main Days Grid */
     QCalendarWidget QTableView#qt_calendar_calendarview {
-        background-color: ${surface_base};
-        alternate-background-color: ${surface_base};
+        background-color: ${surface_inset};
+        alternate-background-color: ${surface_inset};
         border: none;
         border-bottom-left-radius: ${geometry_border_radius};
         border-bottom-right-radius: ${geometry_border_radius};
@@ -870,7 +870,7 @@
     }
 
     QCalendarWidget QTableView#qt_calendar_calendarview::item:hover {
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
     }
 
     /* Selected Day Pill Badge */
@@ -893,23 +893,23 @@
         selection-color: ${text_primary};
     }
 
-    /* Non-editable ComboBox looks like a clickable button (surface_alt) */
+    /* Non-editable ComboBox looks like a clickable button (surface_control) */
     QComboBox:!editable {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
     }
 
     QComboBox:!editable:hover {
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
     }
 
     QComboBox:!editable:on {
         border: 1px solid ${surface_border_focus};
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
     }
 
-    /* Editable ComboBox looks like a text input (surface_base) */
+    /* Editable ComboBox looks like a text input (surface_inset) */
     QComboBox:editable {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
     }
 
     QComboBox:focus,
@@ -918,14 +918,14 @@
     }
 
     QComboBox:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
 
     /* Dropdown popup list inside QComboBox */
     QComboBox QAbstractItemView {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
@@ -948,12 +948,12 @@
     }
 
     QComboBox::drop-down:hover {
-        background: ${surface_alt_hover};
+        background: ${surface_control_hover};
     }
 
     QComboBox::drop-down:pressed,
     QComboBox::drop-down:on {
-        background: ${surface_alt_pressed};
+        background: ${surface_control_pressed};
     }
 
     QComboBox::down-arrow {
@@ -965,7 +965,7 @@
 /* -----QToolTip----- */
 
     QToolTip {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         padding: ${geometry_padding_tight};
@@ -976,7 +976,7 @@
 /* -----QSlider----- */
 
     QSlider::groove:horizontal {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: 1px solid transparent;
         height: 6px;
         border-radius: ${geometry_border_radius_xs};
@@ -987,7 +987,7 @@
     }
     QSlider::handle:horizontal {
         background-color: ${accent_primary};
-        border: 2px solid ${surface_background};
+        border: 2px solid ${surface_window};
         width: 14px;
         height: 14px;
         margin: -5px 0px;
@@ -1004,11 +1004,11 @@
     }
     QSlider::handle:horizontal:disabled {
         background-color: ${text_disabled};
-        border: 2px solid ${surface_background};
+        border: 2px solid ${surface_window};
     }
 
     QSlider::groove:vertical{
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: 1px solid transparent;
         width: 6px;
         border-radius: ${geometry_border_radius_xs};
@@ -1019,7 +1019,7 @@
     }
     QSlider::handle:vertical{
         background-color: ${accent_primary};
-        border: 2px solid ${surface_background};
+        border: 2px solid ${surface_window};
         width: 14px;
         height: 14px;
         margin: 0px -5px;
@@ -1036,7 +1036,7 @@
     }
     QSlider::handle:vertical:disabled {
         background-color: ${text_disabled};
-        border: 2px solid ${surface_background};
+        border: 2px solid ${surface_window};
     }
 
     QSlider::handle:horizontal:focus,
@@ -1116,7 +1116,7 @@
 
     /* Scrollbar intersection corner */
     QAbstractScrollArea::corner {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: none;
     }
 
@@ -1133,7 +1133,7 @@
 /* -----QProgressBar----- */
 
     QProgressBar {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius_small};
@@ -1160,7 +1160,7 @@
     }
 
     QProgressBar:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         border: 1px solid ${surface_border};
         color: ${text_disabled};
     }
@@ -1171,7 +1171,7 @@
     }
     QProgressBar[variant="thin"]:disabled,
     QProgressBar[variant="sleek"]:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
     }
 
 /* -----QGroupBox----- */
@@ -1192,7 +1192,7 @@
         left: ${geometry_spacing_l};
         padding: 2px 6px;
         color: ${text_primary};
-        background-color: ${surface_background};
+        background-color: ${surface_window};
     }
 
     QGroupBox:disabled,
@@ -1206,8 +1206,8 @@
     QTableView,
     QTreeView,
     QListView {
-        background-color: ${surface_base};
-        alternate-background-color: ${surface_base};
+        background-color: ${surface_inset};
+        alternate-background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
@@ -1264,7 +1264,7 @@
     QTreeView::item:hover,
     QTreeView::branch:hover,
     QListView::item:hover {
-        background-color: ${surface_base_hover};
+        background-color: ${surface_inset_hover};
     }
 
     QTreeView::item:selected,
@@ -1278,14 +1278,14 @@
     QTableView:disabled,
     QTreeView:disabled,
     QListView:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
 
     /* Inline cell editor inside Table / Tree / List views */
     QAbstractItemView QLineEdit {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border_focus};
         border-radius: ${geometry_border_radius};
@@ -1301,7 +1301,7 @@
     }
 
     QHeaderView::section:horizontal {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         padding: ${geometry_padding_compact};
         font-size: ${font_size_m};
@@ -1317,12 +1317,12 @@
     }
 
     QHeaderView::section:hover {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary_hover};
     }
 
     QHeaderView::section:vertical {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_muted};
         font-size: ${font_size_s};
         padding: 0px ${geometry_spacing_m};
@@ -1331,7 +1331,7 @@
     }
 
     QTableCornerButton::section {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         padding: 0px ${geometry_spacing_m};
         border: none;
         border-right: 1px solid ${surface_border};
@@ -1341,7 +1341,7 @@
 /* -----QToolBar & QToolButton----- */
 
     QToolBar {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_container};
@@ -1366,11 +1366,11 @@
     }
 
     QToolButton:hover {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         border: 1px solid ${surface_border};
     }
     QToolButton:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${surface_border_focus};
     }
     QToolButton:checked {
@@ -1385,11 +1385,11 @@
         border: 1px solid ${accent_primary_hover};
     }
     QToolButton:checked:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid ${surface_border_focus};
     }
     QToolButton:checked:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border: 1px solid ${surface_border};
     }
@@ -1404,7 +1404,7 @@
     }
 
     QToolButton:open {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid transparent;
     }
 
@@ -1425,12 +1425,12 @@
         border-left: 1px solid ${surface_border};
     }
     QToolButton::menu-button:hover {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         border: 1px solid ${surface_border};
     }
     QToolButton::menu-button:pressed,
     QToolButton::menu-button:open {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
         border: 1px solid transparent;
     }
 
@@ -1471,7 +1471,7 @@
 /* -----QMenuBar & QMenu----- */
 
     QMenuBar {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_primary};
         border-bottom: 1px solid ${surface_border};
         padding: 2px ${geometry_spacing_s};
@@ -1485,7 +1485,7 @@
         border-radius: ${geometry_border_radius_small};
     }
     QMenuBar::item:selected {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
     }
     QMenuBar::item:pressed {
         background-color: ${accent_selection};
@@ -1495,7 +1495,7 @@
     }
 
     QMenu {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_primary};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
@@ -1560,7 +1560,7 @@
     }
 
     QDockWidget::title {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         border: 1px solid ${surface_border};
         border-top-left-radius: ${geometry_border_radius};
         border-top-right-radius: ${geometry_border_radius};
@@ -1587,7 +1587,7 @@
     }
 
     QDockWidget::close-button:hover {
-        background: ${surface_alt_hover};
+        background: ${surface_control_hover};
         image: url(${icon:x:text_primary});
     }
 
@@ -1604,15 +1604,15 @@
         image: url(${icon:float:text_muted});
     }
     QDockWidget::float-button:hover {
-        background: ${surface_alt_hover};
+        background: ${surface_control_hover};
         image: url(${icon:float:text_primary});
     }
     QDockWidget::float-button:pressed {
-        background: ${surface_alt_pressed};
+        background: ${surface_control_pressed};
     }
 
     QDockWidget > QWidget {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         border: 1px solid ${surface_border};
         border-top: none;
         border-bottom-left-radius: ${geometry_border_radius};
@@ -1644,12 +1644,12 @@
 /* -----QMdiArea & QMdiSubWindow ----- */
 
     QMdiArea {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         border: none;
     }
 
     QMdiSubWindow {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
         padding: 1px;
@@ -1660,7 +1660,7 @@
     }
 
     QMdiSubWindow:minimized {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         border: 1px solid ${surface_border};
     }
 
@@ -1696,7 +1696,7 @@
         margin-left: 0px;
     }
     QTabWidget::pane {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         border: 1px solid ${surface_border};
         border-radius: ${geometry_border_radius};
     }
@@ -1707,7 +1707,7 @@
 
     QTabBar {
         qproperty-drawBase: 0;
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         border-radius: ${geometry_border_radius};
         padding: ${geometry_padding_container};
         outline: none;
@@ -1725,12 +1725,12 @@
         color: ${text_primary};
     }
     QTabBar::tab:selected {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_primary};
         border: 1px solid ${surface_border};
     }
     QTabBar::tab:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
     }
 
@@ -1749,10 +1749,10 @@
     }
     QTabBar::close-button:hover {
         image: url(${icon:x:text_primary});
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
     }
     QTabBar::close-button:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
     }
 
     QTabBar::tab:selected:focus {
@@ -1763,18 +1763,18 @@
         width: 40px;
     }
     QTabBar QToolButton {
-        background-color: ${surface_alt};
+        background-color: ${surface_control};
         border: 1px solid transparent;
         border-radius: ${geometry_border_radius_small};
         padding: 2px;
         min-height: 0px;
     }
     QTabBar QToolButton:hover {
-        background-color: ${surface_alt_hover};
+        background-color: ${surface_control_hover};
         border: 1px solid transparent;
     }
     QTabBar QToolButton:pressed {
-        background-color: ${surface_alt_pressed};
+        background-color: ${surface_control_pressed};
     }
     QTabBar QToolButton:disabled {
         background-color: transparent;
@@ -1805,7 +1805,7 @@
 
     /* The Accordion Section Headers */
     QToolBox::tab {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_primary};
         border: none;
         border-bottom: 1px solid ${surface_border};
@@ -1843,7 +1843,7 @@
     }
 
     QToolBox::tab:disabled {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_disabled};
         border-color: ${surface_border};
     }
@@ -1868,7 +1868,7 @@
 
     QDialog,
     QMessageBox {
-        background-color: ${surface_background};
+        background-color: ${surface_window};
         color: ${text_primary};
     }
 
@@ -1928,7 +1928,7 @@
 /* -----QStatusBar----- */
 
     QStatusBar {
-        background-color: ${surface_base};
+        background-color: ${surface_inset};
         color: ${text_muted};
         border-top: 1px solid ${surface_border};
         font-size: ${font_size_s};

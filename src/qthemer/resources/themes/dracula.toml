@@ -20,9 +20,9 @@ red = "#ff5555"
 yellow = "#f1fa8c"
 
 [tokens.surface]
-background = "$background"
-base = "$mantle"
-alt = "$surface"
+window = "$background"
+inset = "$mantle"
+control = "$surface"
 border = "$selection"
 border_focus = "$comment"
 
@@ -33,7 +33,6 @@ disabled = "$comment"
 
 [tokens.accent]
 primary = "$purple"
-hover = "$purple_light"
 text = "$background"
 selection = "$selection"
 
@@ -47,7 +46,7 @@ error = "$red"
 critical = "$pink"
 
 [tokens.plot]
-bg = "$mantle"
-fg = "$foreground"
+background = "$mantle"
+foreground = "$foreground"
 grid = "$surface"
 trace_colors = ["$cyan", "$green", "$orange", "$pink", "$purple", "$yellow"]

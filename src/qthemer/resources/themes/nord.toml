@@ -22,9 +22,9 @@ nord14 = "#a3be8c"
 nord15 = "#b48ead"
 
 [tokens.surface]
-background = "$nord0"
-base = "$nord_dark"
-alt = "$nord1"
+window = "$nord0"
+inset = "$nord_dark"
+control = "$nord1"
 border = "$nord3"
 border_focus = "$nord3_bright"
 
@@ -35,7 +35,6 @@ disabled = "$nord3_bright"
 
 [tokens.accent]
 primary = "$nord8"
-hover = "$nord7"
 text = "$nord0"
 selection = "$nord2"
 
@@ -49,7 +48,7 @@ error = "$nord11"
 critical = "$nord12"
 
 [tokens.plot]
-bg = "$nord_dark"
-fg = "$nord6"
+background = "$nord_dark"
+foreground = "$nord6"
 grid = "$nord1"
 trace_colors = ["$nord8", "$nord14", "$nord13", "$nord11", "$nord15", "$nord12"]

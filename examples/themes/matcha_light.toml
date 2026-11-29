@@ -18,9 +18,9 @@ cobalt = "#0277bd"
 selection_mint = "#b2dfdb"
 
 [tokens.surface]
-background = "$mint_bg"
-base = "$mint_surface"
-alt = "$mint_alt"
+window = "$mint_bg"
+inset = "$mint_surface"
+control = "$mint_alt"
 border = "$mint_border"
 border_focus = "$emerald"
 
@@ -31,7 +31,6 @@ disabled = "$sage_disabled"
 
 [tokens.accent]
 primary = "$emerald"
-hover = "$emerald_hover"
 text = "#ffffff"
 selection = "$selection_mint"
 
@@ -45,7 +44,7 @@ error = "$coral"
 critical = "#b71c1c"
 
 [tokens.plot]
-bg = "$mint_surface"
-fg = "$forest_text"
+background = "$mint_surface"
+foreground = "$forest_text"
 grid = "$mint_alt"
 trace_colors = ["$emerald", "$coral", "$cobalt", "$amber", "#8e24aa", "#2e7d32"]

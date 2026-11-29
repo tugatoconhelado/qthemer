@@ -474,8 +474,9 @@ class DemoMainWindow(QMainWindow):
             ("polarity", "Polarity:"),
             ("style_mode", "Style Mode:"),
             ("density", "Density:"),
-            ("surface.background", "Background:"),
-            ("surface.base", "Base:"),
+            ("surface.window", "Window:"),
+            ("surface.inset", "Inset:"),
+            ("surface.control", "Control:"),
             ("accent.primary", "Accent:"),
             ("text.primary", "Text:"),
         ):
@@ -530,8 +531,9 @@ class DemoMainWindow(QMainWindow):
         self._inspector_labels["style_mode"].setText(style_mode.value)
         self._inspector_labels["density"].setText(density.value)
         for token_key in (
-            "surface.background",
-            "surface.base",
+            "surface.window",
+            "surface.inset",
+            "surface.control",
             "accent.primary",
             "text.primary",
         ):

@@ -20,9 +20,9 @@ red_deep = "#be5046"
 yellow = "#e5c07b"
 
 [tokens.surface]
-background = "$bg"
-base = "$bg_deep"
-alt = "$bg_alt"
+window = "$bg"
+inset = "$bg_deep"
+control = "$bg_alt"
 border = "$border"
 border_focus = "$comment"
 
@@ -33,7 +33,6 @@ disabled = "$comment"
 
 [tokens.accent]
 primary = "$blue"
-hover = "$blue_bright"
 text = "$bg_deep"
 selection = "$border"
 
@@ -47,7 +46,7 @@ error = "$red"
 critical = "$red_deep"
 
 [tokens.plot]
-bg = "$bg_deep"
-fg = "$fg"
+background = "$bg_deep"
+foreground = "$fg"
 grid = "$bg_alt"
 trace_colors = ["$blue", "$green", "$yellow", "$red", "$purple", "$cyan"]
