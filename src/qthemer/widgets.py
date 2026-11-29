@@ -7,6 +7,7 @@ triggers.
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QSignalBlocker, Qt, Slot
@@ -109,6 +110,8 @@ def create_dialog_action(
     *,
     text: str = "Select Theme...",
     shortcut: str | QKeySequence | None = None,
+    import_dir: str | Path | None = None,
+    copy_imported: bool = False,
 ) -> QAction:
     """Create a ``QAction`` that opens the ``ThemeSelectorDialog``.
 
@@ -125,17 +128,33 @@ def create_dialog_action(
         Action label text for menus and toolbars.
     shortcut : str or PySide6.QtGui.QKeySequence or None, default=None
         Optional keyboard shortcut sequence.
+    import_dir : str or pathlib.Path or None, default=None
+        Initial directory opened by the dialog's **Import** file picker (and
+        destination folder when ``copy_imported=True``). Defaults to the user's
+        home directory when ``None``.
+    copy_imported : bool, default=False
+        If ``True``, copies successfully imported theme files into
+        ``import_dir`` so the host application can reload them on restart.
+        Requires ``import_dir`` to be provided.
 
     Returns
     -------
     PySide6.QtGui.QAction
         Configured action that launches ``ThemeSelectorDialog`` when triggered.
 
+    Raises
+    ------
+    ValueError
+        If ``copy_imported`` is ``True`` while ``import_dir`` is ``None``.
+
     Examples
     --------
     >>> action = create_dialog_action(manager, parent=window)
     >>> view_menu.addAction(action)
     """
+    if copy_imported and import_dir is None:
+        raise ValueError("copy_imported=True requires import_dir to be specified.")
+
     action = QAction(text, parent)
     if shortcut is not None:
         action.setShortcut(QKeySequence(shortcut))
@@ -143,7 +162,12 @@ def create_dialog_action(
     manager.bind_icon(action, "palette")
 
     def _open_dialog() -> None:
-        dialog = ThemeSelectorDialog(parent=parent, manager=manager)
+        dialog = ThemeSelectorDialog(
+            parent=parent,
+            manager=manager,
+            import_dir=import_dir,
+            copy_imported=copy_imported,
+        )
         try:
             dialog.exec()
         finally:
@@ -169,6 +193,14 @@ class ThemeSelectorDialog(QDialog):
         Parent widget hosting the dialog.
     manager : ThemeManager
         Active ``ThemeManager`` instance controlling themes.
+    import_dir : str or pathlib.Path or None, default=None
+        Initial directory opened by the **Import** file picker (and destination
+        folder when ``copy_imported=True``). Defaults to ``Path.home()`` when
+        ``None``.
+    copy_imported : bool, default=False
+        If ``True``, copies successfully imported theme files into
+        ``import_dir`` for persistence across restarts. Requires
+        ``import_dir`` to be specified.
 
     Attributes
     ----------
@@ -178,7 +210,8 @@ class ThemeSelectorDialog(QDialog):
     Raises
     ------
     ValueError
-        If ``manager`` is ``None``.
+        If ``manager`` is ``None``, or if ``copy_imported`` is ``True`` while
+        ``import_dir`` is ``None``.
 
     Examples
     --------
@@ -186,14 +219,25 @@ class ThemeSelectorDialog(QDialog):
     >>> dialog.exec()
     """
 
-    def __init__(self, parent=None, manager: ThemeManager | None = None):
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        manager: ThemeManager | None = None,
+        *,
+        import_dir: str | Path | None = None,
+        copy_imported: bool = False,
+    ) -> None:
         if manager is None:
             raise ValueError(
                 "ThemeSelectorDialog requires an active ThemeManager instance."
             )
+        if copy_imported and import_dir is None:
+            raise ValueError("copy_imported=True requires import_dir to be specified.")
 
         super().__init__(parent)
         self._manager = manager
+        self._import_dir = Path(import_dir) if import_dir is not None else None
+        self._copy_imported = copy_imported
 
         self._init_ui()
         self._init_preview()
@@ -318,25 +362,49 @@ class ThemeSelectorDialog(QDialog):
         """Prompt user with a file dialog to import an external theme file.
 
         Supports ``.toml`` and ``.json`` theme definitions. On successful import,
-        registers the theme with ``ThemeManager``, refreshes the dropdown list,
-        and selects the new theme. Shows a warning dialog if an unsupported file
-        format is selected.
+        registers the theme with ``ThemeManager`` (optionally copying the file
+        into ``import_dir`` when ``copy_imported=True``), refreshes the dropdown
+        list, and selects the new theme. Displays a warning dialog if an
+        unsupported format or invalid theme file is selected.
         """
         file_path, _ = self._open_file_dialog()
         if file_path is None:
             return
 
-        if file_path.suffix.lower() == ".toml" or file_path.suffix.lower() == ".json":
-            theme = self._manager.register_theme(file_path)
-            self.refresh_themes()
-            self._sync_from_manager(theme.name)
-        else:
+        if file_path.suffix.lower() not in {".toml", ".json"}:
             QMessageBox.warning(
                 self,
                 "Unsupported File Type",
                 f"The selected file type '{file_path.suffix}' is not supported.",
             )
             return
+
+        try:
+            theme = self._manager.register_theme(file_path)
+        except (ValueError, OSError, KeyError) as exc:
+            QMessageBox.warning(
+                self,
+                "Failed to Import Theme",
+                f"Could not import theme from '{file_path.name}':\n\n{exc}",
+            )
+            return
+
+        if self._copy_imported and self._import_dir is not None:
+            try:
+                self._import_dir.mkdir(parents=True, exist_ok=True)
+                dest = self._import_dir / file_path.name
+                if file_path.resolve() != dest.resolve():
+                    shutil.copy2(file_path, dest)
+            except OSError as exc:
+                QMessageBox.warning(
+                    self,
+                    "Failed to Save Theme Copy",
+                    f"Theme '{theme.display_name}' was loaded for this session, "
+                    f"but could not be copied to '{self._import_dir}':\n\n{exc}",
+                )
+
+        self.refresh_themes()
+        self._sync_from_manager(theme.name)
 
     def _open_file_dialog(
         self,
@@ -347,8 +415,9 @@ class ThemeSelectorDialog(QDialog):
         Parameters
         ----------
         directory : pathlib.Path or None, default=None
-            Initial folder to display in the file dialog. If ``None``, defaults
-            to the library's bundled theme directory.
+            Initial folder to display in the file dialog. If ``None``, uses
+            ``import_dir`` when configured, otherwise falls back to
+            ``Path.home()``.
 
         Returns
         -------
@@ -358,13 +427,15 @@ class ThemeSelectorDialog(QDialog):
             The filter string selected in the dialog.
         """
         if directory is None:
-            directory = Path(__file__).parent / "resources" / "themes"
+            directory = (
+                self._import_dir if self._import_dir is not None else Path.home()
+            )
 
         file_str, selected_filter = QFileDialog.getOpenFileName(
             parent=self,
             caption="Import Theme",
             dir=str(directory),
-            filter="TOML Files(*.toml);;JSON Files (*.json);;All Files (*)",
+            filter="TOML Files (*.toml);;JSON Files (*.json);;All Files (*)",
             options=QFileDialog.Option.ReadOnly,
         )
         if not file_str:
