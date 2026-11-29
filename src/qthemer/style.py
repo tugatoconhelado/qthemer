@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from qthemer.manager import ThemeManager
 
 _PM_TOOLBAR_EXT = QStyle.PixelMetric.PM_ToolBarExtensionExtent
+_PM_DOCK_SEP_EXT = QStyle.PixelMetric.PM_DockWidgetSeparatorExtent
 
 
 class ThemedProxyStyle(QProxyStyle):
@@ -151,15 +152,19 @@ class ThemedProxyStyle(QProxyStyle):
         option: QStyleOption | None = None,
         widget: QWidget | None = None,
     ) -> int:
-        """Return style pixel metrics, widening toolbar overflow buttons in FULL mode.
+        """Return style pixel metrics adjusted for ``StyleMode.FULL`` styling.
 
-        Fusion's default ``PM_ToolBarExtensionExtent`` is 12px, which clips styled
-        overflow chevron buttons in ``StyleMode.FULL``. Returning 22px gives
-        ``QToolBarLayout`` enough room to render the button without right/bottom
-        edge clipping.
+        - ``PM_ToolBarExtensionExtent``: returns ``22`` (Fusion's default is
+          12px) so ``QToolBarLayout`` reserves enough room for the styled
+          overflow chevron button without edge clipping.
+        - ``PM_DockWidgetSeparatorExtent``: returns ``5`` so
+          ``QMainWindow::separator`` matches ``QSplitter::handle`` pill sizing.
         """
-        if metric == _PM_TOOLBAR_EXT and self._manager.style_mode == StyleMode.FULL:
-            return 22
+        if self._manager.style_mode == StyleMode.FULL:
+            if metric == _PM_TOOLBAR_EXT:
+                return 22
+            if metric == _PM_DOCK_SEP_EXT:
+                return 5
         return super().pixelMetric(metric, option, widget)
 
     def polish(
