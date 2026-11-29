@@ -43,19 +43,19 @@ def test_build_palette_active_and_inactive_roles(dark_theme: Theme) -> None:
 
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.Window
-    ) == QColor(tokens.surface.background)
+    ) == QColor(tokens.surface.window)
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText
     ) == QColor(tokens.text.primary)
     assert palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Base) == QColor(
-        tokens.surface.base
+        tokens.surface.inset
     )
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.AlternateBase
-    ) == QColor(tokens.surface.alt)
+    ) == QColor(tokens.surface.control)
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.ToolTipBase
-    ) == QColor(tokens.surface.alt)
+    ) == QColor(tokens.surface.control)
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.ToolTipText
     ) == QColor(tokens.text.primary)
@@ -67,7 +67,7 @@ def test_build_palette_active_and_inactive_roles(dark_theme: Theme) -> None:
     )
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.Button
-    ) == QColor(tokens.surface.alt)
+    ) == QColor(tokens.surface.control)
     assert palette.color(
         QPalette.ColorGroup.Active, QPalette.ColorRole.ButtonText
     ) == QColor(tokens.text.primary)
@@ -98,7 +98,7 @@ def test_build_palette_active_and_inactive_roles(dark_theme: Theme) -> None:
 
 
 def test_build_palette_disabled_group(light_theme: Theme) -> None:
-    """Disabled color group should use text.disabled and surface.background tokens."""
+    """Disabled color group should use text.disabled and surface.window tokens."""
     tokens = light_theme.tokens
     palette = build_palette(tokens)
 
@@ -113,13 +113,13 @@ def test_build_palette_disabled_group(light_theme: Theme) -> None:
     ) == QColor(tokens.text.disabled)
     assert palette.color(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Base
-    ) == QColor(tokens.surface.background)
+    ) == QColor(tokens.surface.window)
     assert palette.color(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Button
-    ) == QColor(tokens.surface.background)
+    ) == QColor(tokens.surface.window)
     assert palette.color(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.Highlight
-    ) == QColor(tokens.surface.alt)
+    ) == QColor(tokens.surface.control)
     assert palette.color(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.HighlightedText
     ) == QColor(tokens.text.disabled)
@@ -149,7 +149,7 @@ def test_build_minimal_stylesheet_targets_workbench_chrome(
         assert selector in qss_dark
 
     assert dark_theme.tokens.accent.primary in qss_dark
-    assert dark_theme.tokens.surface.alt in qss_dark
+    assert dark_theme.tokens.surface.control in qss_dark
     assert light_theme.tokens.accent.primary in qss_light
     assert qss_dark != qss_light
 
@@ -164,26 +164,26 @@ def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
     """parse_stylesheet() interpolates tokens, pseudo-modifiers, and icons."""
     template = (
         "QWidget { "
-        "background: $surface_background; "
+        "background: $surface_window; "
         "color: ${text_primary}; "
         "border-radius: ${geometry_border_radius}; "
         "font-size: $font_size_m; "
-        "border-color: $surface_alt_hover; "
-        "outline-color: ${surface_alt_pressed}; "
+        "border-color: $surface_control_hover; "
+        "outline-color: ${surface_control_pressed}; "
         "image: url(${icon:check:accent_text}); "
         "}"
     )
 
     parsed_dark = parse_stylesheet(template, dark_theme)
-    assert dark_theme.tokens.surface.background in parsed_dark
+    assert dark_theme.tokens.surface.window in parsed_dark
     assert dark_theme.tokens.text.primary in parsed_dark
-    normal_radius = get_density_tokens(Density.NORMAL)['geometry_border_radius']
+    normal_radius = get_density_tokens(Density.NORMAL)["geometry_border_radius"]
     assert f"border-radius: {normal_radius};" in parsed_dark
     assert "font-size: 13px;" in parsed_dark
 
     # Dark theme _hover lightens by 118%, _pressed darkens by 120%
-    expected_dark_hover = QColor(dark_theme.tokens.surface.alt).lighter(118).name()
-    expected_dark_pressed = QColor(dark_theme.tokens.surface.alt).darker(120).name()
+    expected_dark_hover = QColor(dark_theme.tokens.surface.control).lighter(118).name()
+    expected_dark_pressed = QColor(dark_theme.tokens.surface.control).darker(120).name()
     assert expected_dark_hover in parsed_dark
     assert expected_dark_pressed in parsed_dark
 
@@ -195,8 +195,10 @@ def test_parse_stylesheet_interpolates_vars_modifiers_and_icons(
 
     # Light theme _hover darkens by 108%, _pressed darkens by 118%
     parsed_light = parse_stylesheet(template, light_theme)
-    expected_light_hover = QColor(light_theme.tokens.surface.alt).darker(108).name()
-    expected_light_pressed = QColor(light_theme.tokens.surface.alt).darker(118).name()
+    expected_light_hover = QColor(light_theme.tokens.surface.control).darker(108).name()
+    expected_light_pressed = (
+        QColor(light_theme.tokens.surface.control).darker(118).name()
+    )
     assert expected_light_hover in parsed_light
     assert expected_light_pressed in parsed_light
 
@@ -219,7 +221,7 @@ def test_stylesheet_builder_across_style_modes(
     full_qss = builder_full.build(dark_theme)
     assert "QPushButton" in full_qss
     assert "QLineEdit" in full_qss
-    assert dark_theme.tokens.surface.base in full_qss
+    assert dark_theme.tokens.surface.inset in full_qss
     assert "$" not in full_qss  # All placeholders resolved
 
     # Custom QSS override in FULL mode

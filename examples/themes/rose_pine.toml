@@ -18,9 +18,9 @@ iris = "#c4a7e7"
 highlight_med = "#403d52"
 
 [tokens.surface]
-background = "$base"
-base = "$surface"
-alt = "$overlay"
+window = "$base"
+inset = "$surface"
+control = "$overlay"
 border = "$highlight_med"
 border_focus = "$iris"
 
@@ -31,7 +31,6 @@ disabled = "$muted"
 
 [tokens.accent]
 primary = "$iris"
-hover = "$rose"
 text = "$base"
 selection = "$highlight_med"
 
@@ -45,7 +44,7 @@ error = "$love"
 critical = "$love"
 
 [tokens.plot]
-bg = "$base"
-fg = "$text"
+background = "$base"
+foreground = "$text"
 grid = "$overlay"
 trace_colors = ["$iris", "$foam", "$gold", "$love", "$rose", "$pine"]

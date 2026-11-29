@@ -353,9 +353,9 @@ class ThemeManager(QObject):
         ...     "is_dark": True,
         ...     "tokens": {
         ...         "surface": {
-        ...             "background": "#1e222a",
-        ...             "base": "#1b1f27",
-        ...             "alt": "#282c34",
+        ...             "window": "#1e222a",
+        ...             "inset": "#1b1f27",
+        ...             "control": "#282c34",
         ...             "border": "#3b4048",
         ...         },
         ...         "text": {

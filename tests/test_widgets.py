@@ -76,7 +76,7 @@ def test_dialog_previews_locally_and_commits_on_apply_or_ok(
     assert line_edit is not None
     assert (
         line_edit.palette().color(QPalette.ColorRole.Base).name()
-        == dark_theme.tokens.surface.base
+        == dark_theme.tokens.surface.inset
     )
 
     # 1. Select "catppuccin_latte" -> preview updates, manager stays "catppuccin_mocha"
@@ -88,7 +88,7 @@ def test_dialog_previews_locally_and_commits_on_apply_or_ok(
     assert manager.theme.name == DEFAULT_DARK_THEME
     assert (
         line_edit.palette().color(QPalette.ColorRole.Base).name()
-        == light_theme.tokens.surface.base
+        == light_theme.tokens.surface.inset
     )
 
     # Status item foreground colors inside ThemePreviewWidget also update to light theme

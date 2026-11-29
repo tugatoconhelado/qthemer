@@ -51,8 +51,8 @@ def _flatten_dict(
 
     Examples
     --------
-    >>> _flatten_dict({"surface": {"base": "#181825"}}, separator="_")
-    {'surface_base': '#181825'}
+    >>> _flatten_dict({"surface": {"inset": "#181825"}}, separator="_")
+    {'surface_inset': '#181825'}
     """
     result = {}
     for key, value in d.items():
@@ -74,7 +74,7 @@ def _resolve_color(name: str, tokens: dict[str, Any], is_dark: bool) -> str:
     Parameters
     ----------
     name : str
-        Token key to look up (e.g., ``"surface_base"``, ``"accent_primary_hover"``).
+        Token key to look up (e.g., ``"surface_inset"``, ``"accent_primary_hover"``).
     tokens : dict[str, Any]
         Flat dictionary of available token names and their concrete values.
     is_dark : bool
@@ -136,7 +136,7 @@ def parse_stylesheet(
     Notes
     -----
     In addition to theme color tokens (accessible via flattened names like
-    ``$surface_background`` or ``$accent_primary``), the template environment
+    ``$surface_window`` or ``$accent_primary``), the template environment
     provides:
     - ``$geometry_border_radius`` (``"8px"``)
     - ``$geometry_border_radius_small`` (``"4px"``)
@@ -149,7 +149,7 @@ def parse_stylesheet(
 
     Examples
     --------
-    >>> template = "QWidget { background-color: $surface_background; }"
+    >>> template = "QWidget { background-color: $surface_window; }"
     >>> qss = parse_stylesheet(template, theme)
     >>> "background-color: #" in qss
     True
@@ -367,7 +367,7 @@ QLabel:disabled {{
 
 /* --- Tooltips --- */
 QToolTip {{
-    background-color: {tokens.surface.alt};
+    background-color: {tokens.surface.control};
     color: {tokens.text.primary};
     border: 1px solid {tokens.surface.border};
     padding: 4px 6px;
@@ -395,7 +395,7 @@ QDockWidget {{
     titlebar-close-icon: url(none);
 }}
 QDockWidget::title {{
-    background-color: {tokens.surface.alt};
+    background-color: {tokens.surface.control};
     border: 1px solid {tokens.surface.border};
     padding: 5px 8px;
     text-align: left;
@@ -404,10 +404,10 @@ QDockWidget::title {{
 /* --- Tab Widgets & Tab Bars --- */
 QTabWidget::pane {{
     border: 1px solid {tokens.surface.border};
-    background-color: {tokens.surface.background};
+    background-color: {tokens.surface.window};
 }}
 QTabBar::tab {{
-    background-color: {tokens.surface.alt};
+    background-color: {tokens.surface.control};
     color: {tokens.text.muted};
     border: 1px solid {tokens.surface.border};
     border-bottom: none;
@@ -419,14 +419,14 @@ QTabBar::tab:hover {{
     background-color: {tokens.accent.selection};
 }}
 QTabBar::tab:selected {{
-    background-color: {tokens.surface.background};
+    background-color: {tokens.surface.window};
     color: {tokens.text.primary};
     border-top: 2px solid {tokens.accent.primary};
 }}
 
 /* --- Slim Modern Scrollbars --- */
 QScrollBar:vertical {{
-    background: {tokens.surface.base};
+    background: {tokens.surface.inset};
     width: 10px;
     margin: 0px;
 }}
@@ -443,7 +443,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
     height: 0px;
 }}
 QScrollBar:horizontal {{
-    background: {tokens.surface.base};
+    background: {tokens.surface.inset};
     height: 10px;
     margin: 0px;
 }}
@@ -481,7 +481,7 @@ QTableView {{
     gridline-color: {tokens.surface.border};
 }}
 QHeaderView::section {{
-    background-color: {tokens.surface.alt};
+    background-color: {tokens.surface.control};
     color: {tokens.text.primary};
     border: none;
     border-right: 1px solid {tokens.surface.border};
@@ -490,7 +490,7 @@ QHeaderView::section {{
     font-weight: bold;
 }}
 QTableCornerButton::section {{
-    background-color: {tokens.surface.alt};
+    background-color: {tokens.surface.control};
     border: none;
     border-right: 1px solid {tokens.surface.border};
     border-bottom: 1px solid {tokens.surface.border};
@@ -498,7 +498,7 @@ QTableCornerButton::section {{
 
 /* --- Progress Bars --- */
 QProgressBar {{
-    background-color: {tokens.surface.base};
+    background-color: {tokens.surface.inset};
     color: {tokens.text.primary};
     border: 1px solid {tokens.surface.border};
     border-radius: 4px;
@@ -511,7 +511,7 @@ QProgressBar::chunk {{
 
 /* --- Menus & Menu Bars --- */
 QMenuBar {{
-    background-color: {tokens.surface.background};
+    background-color: {tokens.surface.window};
     color: {tokens.text.primary};
     border-bottom: 1px solid {tokens.surface.border};
 }}
@@ -519,7 +519,7 @@ QMenuBar::item:selected {{
     background-color: {tokens.accent.selection};
 }}
 QMenu {{
-    background-color: {tokens.surface.base};
+    background-color: {tokens.surface.inset};
     color: {tokens.text.primary};
     border: 1px solid {tokens.surface.border};
     padding: 4px;

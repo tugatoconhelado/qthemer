@@ -58,9 +58,9 @@ def test_builtin_tokens_are_valid_and_immutable(
     dark_tokens = dark_theme.tokens
     light_tokens = light_theme.tokens
 
-    assert dark_tokens.get("surface.background") == "#1e1e2e"
-    assert dark_tokens.get("surface.base") == "#181825"
-    assert light_tokens.get("surface.background") == "#eff1f5"
+    assert dark_tokens.get("surface.window") == "#1e1e2e"
+    assert dark_tokens.get("surface.inset") == "#181825"
+    assert light_tokens.get("surface.window") == "#eff1f5"
 
     with pytest.raises(ValidationError):
         dark_tokens.surface = light_tokens.surface  # type: ignore[misc]
@@ -74,14 +74,14 @@ def test_dotted_token_and_palette_lookups(dark_theme: Theme) -> None:
     tokens = dark_theme.tokens
 
     # Dotted token lookups via ColorTokens.get()
-    assert tokens.get("surface.background") == "#1e1e2e"
+    assert tokens.get("surface.window") == "#1e1e2e"
     assert tokens.get("text.primary") == "#cdd6f4"
     assert tokens.get("accent.primary") == "#cba6f7"
     assert tokens.get("status.error") == "#f38ba8"
-    assert tokens.get("plot.bg") == "#181825"
+    assert tokens.get("plot.background") == "#181825"
 
     # Theme.get_color() resolves both semantic tokens and raw palette entries
-    assert dark_theme.get_color("surface.background") == "#1e1e2e"
+    assert dark_theme.get_color("surface.window") == "#1e1e2e"
     assert dark_theme.get_color("status.critical") == dark_theme.tokens.status.critical
     assert dark_theme.get_color("mauve") == "#cba6f7"
 
@@ -113,7 +113,7 @@ def test_token_lookup_errors(dark_theme: Theme) -> None:
     tokens = dark_theme.tokens
 
     for invalid_key in (
-        "background",
+        "window",
         "accent",
         "nonexistent_token",
         "surface.nonexistent",
@@ -132,13 +132,13 @@ def test_token_lookup_errors(dark_theme: Theme) -> None:
         dark_theme.get_qcolor("nonexistent_token_or_palette")
 
 
-def test_default_fallbacks_for_status_plot_surface_and_accent() -> None:
-    """Omitting optional status, plot, border_focus, and hover populates defaults."""
+def test_default_fallbacks_for_status_plot_and_surface() -> None:
+    """Omitting optional status, plot, and border_focus populates defaults."""
     minimal_data = {
         "surface": {
-            "background": "#1e1e2e",
-            "base": "#181825",
-            "alt": "#313244",
+            "window": "#1e1e2e",
+            "inset": "#181825",
+            "control": "#313244",
             "border": "#45475a",
         },
         "text": {
@@ -159,9 +159,8 @@ def test_default_fallbacks_for_status_plot_surface_and_accent() -> None:
     }
     tokens = ColorTokens.model_validate(minimal_data)
 
-    # Surface & Accent defaults
+    # Surface default
     assert tokens.surface.border_focus == "#45475a"
-    assert tokens.accent.hover == QColor("#89b4fa").lighter(115).name()
 
     # Status fallbacks
     assert tokens.status.trace == "#6c7086"  # text.disabled
@@ -170,9 +169,9 @@ def test_default_fallbacks_for_status_plot_surface_and_accent() -> None:
     assert tokens.status.critical == "#f38ba8"  # status.error
 
     # Plot fallbacks
-    assert tokens.plot.bg == "#181825"  # surface.base
-    assert tokens.plot.fg == "#cdd6f4"  # text.primary
-    assert tokens.plot.grid == "#313244"  # surface.alt
+    assert tokens.plot.background == "#181825"  # surface.inset
+    assert tokens.plot.foreground == "#cdd6f4"  # text.primary
+    assert tokens.plot.grid == "#313244"  # surface.control
     assert tokens.plot.axis == "#a6adc8"  # text.muted
     assert tokens.plot.trace_colors == DEFAULT_TRACE_COLORS
     assert tokens.trace_colors == DEFAULT_TRACE_COLORS
@@ -191,9 +190,9 @@ display_name = "Minimal Dark"
 is_dark = true
 
 [tokens.surface]
-background = "#1e1e2e"
-base = "#181825"
-alt = "#313244"
+window = "#1e1e2e"
+inset = "#181825"
+control = "#313244"
 border = "#45475a"
 
 [tokens.text]
@@ -216,15 +215,14 @@ error = "#f38ba8"
 
     loaded = Theme.from_file(toml_file)
     assert loaded.name == "minimal_dark"
-    assert loaded.tokens.plot.bg == "#181825"
-    assert loaded.tokens.plot.fg == "#cdd6f4"
+    assert loaded.tokens.plot.background == "#181825"
+    assert loaded.tokens.plot.foreground == "#cdd6f4"
     assert loaded.tokens.plot.grid == "#313244"
     assert loaded.tokens.plot.axis == "#a6adc8"
     assert loaded.tokens.status.trace == "#6c7086"
     assert loaded.tokens.status.debug == "#a6adc8"
     assert loaded.tokens.status.info == "#89b4fa"
     assert loaded.tokens.status.critical == "#f38ba8"
-    assert QColor.isValidColorName(loaded.tokens.accent.hover)
 
 
 def test_theme_serialization_and_deserialization(
@@ -260,15 +258,15 @@ def test_palette_reference_resolution_and_errors(dark_theme: Theme) -> None:
     """Theme.from_dict() resolves $palette refs and fails on undefined references."""
     base = dark_theme.to_dict()
     base["palette"] = {"brand_bg": "#121314", "brand_trace": "#abcdef"}
-    base["tokens"]["surface"]["background"] = "$brand_bg"
+    base["tokens"]["surface"]["window"] = "$brand_bg"
     base["tokens"]["plot"]["trace_colors"] = ["$brand_trace", "#112233"]
 
     resolved = Theme.from_dict(base)
-    assert resolved.tokens.surface.background == "#121314"
+    assert resolved.tokens.surface.window == "#121314"
     assert resolved.tokens.plot.trace_colors == ("#abcdef", "#112233")
 
     # Undefined reference with non-empty palette
-    base["tokens"]["surface"]["background"] = "$missing_color"
+    base["tokens"]["surface"]["window"] = "$missing_color"
     with pytest.raises(ValidationError, match="Undefined palette reference"):
         Theme.from_dict(base)
 
@@ -297,6 +295,11 @@ def test_invalid_color_and_unknown_fields_raise_validation_error(
     with pytest.raises(ValidationError):
         ColorTokens.model_validate(raw_extra)
 
+    raw_extra_accent = dark_theme.to_dict()["tokens"]
+    raw_extra_accent["accent"]["hover"] = "#ffffff"
+    with pytest.raises(ValidationError):
+        ColorTokens.model_validate(raw_extra_accent)
+
     # Explicitly invalid optional fields should not be masked by defaults
     raw_bad_focus = dark_theme.to_dict()["tokens"]
     raw_bad_focus["surface"]["border_focus"] = ""
@@ -308,7 +311,9 @@ def test_invalid_color_and_unknown_fields_raise_validation_error(
     with pytest.raises(ValidationError):
         ColorTokens.model_validate(raw_bad_axis)
 
-    standalone_plot = PlotTokens(bg="#111111", fg="#eeeeee", grid="#222222")
+    standalone_plot = PlotTokens(
+        background="#111111", foreground="#eeeeee", grid="#222222"
+    )
     assert standalone_plot.axis == "#eeeeee"
 
     raw_null_plot = dark_theme.to_dict()["tokens"]

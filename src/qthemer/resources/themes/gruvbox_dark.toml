@@ -20,9 +20,9 @@ aqua = "#8ec07c"
 orange = "#fe8019"
 
 [tokens.surface]
-background = "$bg0"
-base = "$bg0_h"
-alt = "$bg1"
+window = "$bg0"
+inset = "$bg0_h"
+control = "$bg1"
 border = "$bg2"
 border_focus = "$gray"
 
@@ -33,7 +33,6 @@ disabled = "$gray"
 
 [tokens.accent]
 primary = "$orange"
-hover = "$yellow"
 text = "$bg0_h"
 selection = "$bg2"
 
@@ -47,7 +46,7 @@ error = "$red"
 critical = "$red_dim"
 
 [tokens.plot]
-bg = "$bg0_h"
-fg = "$fg1"
+background = "$bg0_h"
+foreground = "$fg1"
 grid = "$bg1"
 trace_colors = ["$blue", "$green", "$yellow", "$red", "$purple", "$aqua"]

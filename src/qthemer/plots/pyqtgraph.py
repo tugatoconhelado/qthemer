@@ -44,8 +44,8 @@ def configure_pyqtgraph(theme: Theme) -> None:
     """
     pg = _require_pyqtgraph()
     pg.setConfigOptions(
-        background=theme.tokens.plot.bg,
-        foreground=theme.tokens.plot.fg,
+        background=theme.tokens.plot.background,
+        foreground=theme.tokens.plot.foreground,
     )
 
 
@@ -132,23 +132,23 @@ def _apply_to_plot_item(
             continue
         axis.setPen(plot.axis)
         axis.setTickPen(plot.axis)
-        axis.setTextPen(plot.fg)
+        axis.setTextPen(plot.foreground)
 
     # Update plot title while preserving existing size/font/bold options.
     title_label = getattr(plot_item, "titleLabel", None)
     if title_label is not None:
-        title_label.setAttr("color", plot.fg)
+        title_label.setAttr("color", plot.foreground)
         if getattr(title_label, "text", ""):
-            title_label.setText(title_label.text, color=plot.fg)
+            title_label.setText(title_label.text, color=plot.foreground)
 
     # Update legend frame and text. PyQtGraph's LegendItem.setLabelTextColor only
     # mutates label.opts['color'] without regenerating HTML, so we explicitly call
     # label.setText(label.text) to force a live repaint of existing legend entries.
     legend = getattr(plot_item, "legend", None)
     if legend is not None:
-        legend.setBrush(surface.alt)
+        legend.setBrush(surface.control)
         legend.setPen(surface.border)
-        legend.setLabelTextColor(plot.fg)
+        legend.setLabelTextColor(plot.foreground)
         for _sample, label in getattr(legend, "items", ()):
             label.setText(label.text)
 
@@ -190,7 +190,7 @@ def apply_pyqtgraph_theme(
     plot = theme.tokens.plot
 
     if isinstance(target, pg.PlotWidget):
-        target.setBackground(plot.bg)
+        target.setBackground(plot.background)
         _apply_to_plot_item(
             target.getPlotItem(),
             theme,
@@ -200,25 +200,25 @@ def apply_pyqtgraph_theme(
         return
 
     if isinstance(target, pg.GraphicsLayoutWidget):
-        target.setBackground(plot.bg)
+        target.setBackground(plot.background)
         for item in list(target.ci.items.keys()):
             if isinstance(item, pg.PlotItem):
                 _apply_to_plot_item(item, theme, pg, recolor_traces=recolor_traces)
             elif isinstance(item, pg.LabelItem):
-                item.setAttr("color", plot.fg)
+                item.setAttr("color", plot.foreground)
                 if getattr(item, "text", ""):
-                    item.setText(item.text, color=plot.fg)
+                    item.setText(item.text, color=plot.foreground)
         return
 
     if isinstance(target, pg.PlotItem):
         vb = target.getViewBox()
         if vb is not None:
-            vb.setBackgroundColor(plot.bg)
+            vb.setBackgroundColor(plot.background)
         _apply_to_plot_item(target, theme, pg, recolor_traces=recolor_traces)
         return
 
     if isinstance(target, pg.GraphicsView):
-        target.setBackground(plot.bg)
+        target.setBackground(plot.background)
         return
 
     raise TypeError(

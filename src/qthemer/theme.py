@@ -118,9 +118,9 @@ class Theme(BaseModel):
     ...     "palette": {"bg": "#121212", "fg": "#ffffff"},
     ...     "tokens": {
     ...         "surface": {
-    ...             "background": "$bg",
-    ...             "base": "$bg",
-    ...             "alt": "#222222",
+    ...             "window": "$bg",
+    ...             "inset": "$bg",
+    ...             "control": "#222222",
     ...             "border": "#333333",
     ...         },
     ...         "text": {
@@ -140,7 +140,7 @@ class Theme(BaseModel):
     ...         },
     ...     },
     ... })
-    >>> theme.get_color("surface.background")
+    >>> theme.get_color("surface.window")
     '#121212'
     """
 
@@ -271,7 +271,7 @@ class Theme(BaseModel):
         Parameters
         ----------
         token_name : str
-            Semantic token path (e.g., ``"surface.background"``,
+            Semantic token path (e.g., ``"surface.window"``,
             ``"accent.primary"``, ``"text.muted"``) or a raw palette color name
             (e.g., ``"mauve"``, ``"base"``).
 
@@ -288,7 +288,7 @@ class Theme(BaseModel):
 
         Examples
         --------
-        >>> theme.get_color("surface.background")
+        >>> theme.get_color("surface.window")
         '#1e1e2e'
         >>> theme.get_color("mauve")
         '#cba6f7'
@@ -306,7 +306,7 @@ class Theme(BaseModel):
         Parameters
         ----------
         token_name : str
-            Semantic token path (e.g., ``"surface.background"``,
+            Semantic token path (e.g., ``"surface.window"``,
             ``"accent.primary"``) or palette color name.
 
         Returns

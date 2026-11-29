@@ -60,16 +60,16 @@ ColorStr = Annotated[str, AfterValidator(_validate_qt_color)]
 
 
 class SurfaceTokens(BaseModel):
-    """Surface and border colors for windows, inputs, docks, and panels.
+    """Surface and border colors for windows, inputs, docks, and controls.
 
     Parameters
     ----------
-    background : str
+    window : str
         Main window and dock area background color.
-    base : str
-        Base surface color for inputs, tables, consoles, and canvases.
-    alt : str
-        Alternating row, header, or secondary button background color.
+    inset : str
+        Recessed surface color for inputs, editors, tables, tracks, and toolbars.
+    control : str
+        Interactive control, button, header, tooltip, and alternating-row color.
     border : str
         Border and divider line color for docks, tabs, and inputs.
     border_focus : str, default=""
@@ -78,12 +78,12 @@ class SurfaceTokens(BaseModel):
 
     Attributes
     ----------
-    background : str
+    window : str
         Main window and dock area background color.
-    base : str
-        Base surface color for inputs, tables, consoles, and canvases.
-    alt : str
-        Alternating row, header, or secondary button background color.
+    inset : str
+        Recessed surface color for inputs, editors, tables, tracks, and toolbars.
+    control : str
+        Interactive control, button, header, tooltip, and alternating-row color.
     border : str
         Border and divider line color for docks, tabs, and inputs.
     border_focus : str
@@ -92,9 +92,9 @@ class SurfaceTokens(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    background: ColorStr
-    base: ColorStr
-    alt: ColorStr
+    window: ColorStr
+    inset: ColorStr
+    control: ColorStr
     border: ColorStr
     border_focus: ColorStr = ""
 
@@ -154,10 +154,6 @@ class AccentTokens(BaseModel):
     ----------
     primary : str
         Primary interactive highlight and focus indicator color.
-    hover : str, default=""
-        Hover state color for accent buttons and interactive elements.
-        If omitted, automatically computed as a 115% lighter shade of
-        ``primary``.
     text : str
         Foreground text color drawn on top of ``primary`` accent backgrounds.
     selection : str
@@ -167,8 +163,6 @@ class AccentTokens(BaseModel):
     ----------
     primary : str
         Primary interactive highlight and focus indicator color.
-    hover : str
-        Hover state color for accent buttons and interactive elements.
     text : str
         Foreground text color drawn on top of ``primary`` accent backgrounds.
     selection : str
@@ -178,33 +172,8 @@ class AccentTokens(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     primary: ColorStr
-    hover: ColorStr = ""
     text: ColorStr
     selection: ColorStr
-
-    @model_validator(mode="before")
-    @classmethod
-    def _default_hover(cls, data: Any) -> Any:
-        """Compute ``hover`` from ``primary`` if omitted.
-
-        Parameters
-        ----------
-        data : Any
-            Raw input data passed to the model validator.
-
-        Returns
-        -------
-        Any
-            Data dictionary with ``hover`` populated if missing, or original data.
-        """
-        if isinstance(data, dict) and "hover" not in data and "primary" in data:
-            primary_str = data["primary"]
-            if isinstance(primary_str, str) and QColor.isValidColorName(primary_str):
-                data = {
-                    **data,
-                    "hover": QColor(primary_str).lighter(115).name(),
-                }
-        return data
 
 
 class StatusTokens(BaseModel):
@@ -265,24 +234,24 @@ class PlotTokens(BaseModel):
 
     Parameters
     ----------
-    bg : str
+    background : str
         Background color for plot canvases.
-    fg : str
+    foreground : str
         Foreground color for plot text, tick labels, axis titles, and legends.
     grid : str
         Grid line color for scientific plots.
     axis : str, default=""
         Color for plot axis spines and tick marks. When constructed via
         ``ColorTokens``, defaults to ``text.muted``; when constructed directly,
-        defaults to ``fg``.
+        defaults to ``foreground``.
     trace_colors : tuple[str, ...], default=DEFAULT_TRACE_COLORS
         Ordered sequence of distinct data trace colors for multi-curve plots.
 
     Attributes
     ----------
-    bg : str
+    background : str
         Background color for plot canvases.
-    fg : str
+    foreground : str
         Foreground color for plot text, tick labels, axis titles, and legends.
     grid : str
         Grid line color for scientific plots.
@@ -294,8 +263,8 @@ class PlotTokens(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    bg: ColorStr
-    fg: ColorStr
+    background: ColorStr
+    foreground: ColorStr
     grid: ColorStr
     axis: ColorStr = ""
     trace_colors: tuple[ColorStr, ...] = Field(
@@ -305,9 +274,9 @@ class PlotTokens(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _default_axis(cls, data: Any) -> Any:
-        """Default ``axis`` to ``fg`` when constructed standalone without ``axis``."""
-        if isinstance(data, dict) and "axis" not in data and "fg" in data:
-            data = {**data, "axis": data["fg"]}
+        """Default ``axis`` to ``foreground`` when constructed standalone."""
+        if isinstance(data, dict) and "axis" not in data and "foreground" in data:
+            data = {**data, "axis": data["foreground"]}
         return data
 
     def trace_color(self, index: int) -> str:
@@ -364,18 +333,18 @@ class ColorTokens(BaseModel):
     - ``status.debug`` defaults to ``text.muted``
     - ``status.info`` defaults to ``accent.primary``
     - ``status.critical`` defaults to ``status.error``
-    - ``plot.bg`` defaults to ``surface.base``
-    - ``plot.fg`` defaults to ``text.primary``
-    - ``plot.grid`` defaults to ``surface.alt``
+    - ``plot.background`` defaults to ``surface.inset``
+    - ``plot.foreground`` defaults to ``text.primary``
+    - ``plot.grid`` defaults to ``surface.control``
     - ``plot.axis`` defaults to ``text.muted``
 
     Examples
     --------
     >>> tokens = ColorTokens(
     ...     surface={
-    ...         "background": "#1e1e2e",
-    ...         "base": "#181825",
-    ...         "alt": "#313244",
+    ...         "window": "#1e1e2e",
+    ...         "inset": "#181825",
+    ...         "control": "#313244",
     ...         "border": "#45475a",
     ...     },
     ...     text={
@@ -395,9 +364,9 @@ class ColorTokens(BaseModel):
     ...     },
     ...     plot={},
     ... )
-    >>> tokens.get("surface.background")
+    >>> tokens.get("surface.window")
     '#1e1e2e'
-    >>> tokens.plot.bg
+    >>> tokens.plot.background
     '#181825'
     """
 
@@ -455,9 +424,9 @@ class ColorTokens(BaseModel):
         if isinstance(plot := data.get("plot", {}), dict):
             merged_plot = dict(plot)
             for key, fallback in (
-                ("bg", _val(surface, "base")),
-                ("fg", _val(text, "primary")),
-                ("grid", _val(surface, "alt")),
+                ("background", _val(surface, "inset")),
+                ("foreground", _val(text, "primary")),
+                ("grid", _val(surface, "control")),
                 ("axis", _val(text, "muted")),
             ):
                 if fallback is not None:
@@ -478,8 +447,8 @@ class ColorTokens(BaseModel):
         ----------
         token_name : str
             Dotted token path formatted as ``"<group>.<field>"`` (e.g.,
-            ``"surface.background"``, ``"text.primary"``, ``"accent.primary"``,
-            ``"plot.bg"``).
+            ``"surface.window"``, ``"text.primary"``, ``"accent.primary"``,
+            ``"plot.background"``).
 
         Returns
         -------
@@ -494,7 +463,7 @@ class ColorTokens(BaseModel):
 
         Examples
         --------
-        >>> tokens.get("surface.base")
+        >>> tokens.get("surface.inset")
         '#181825'
         >>> tokens.get("accent.primary")
         '#cba6f7'
