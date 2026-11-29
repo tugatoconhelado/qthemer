@@ -30,6 +30,8 @@ if TYPE_CHECKING:
 
 _PM_TOOLBAR_EXT = QStyle.PixelMetric.PM_ToolBarExtensionExtent
 _PM_DOCK_SEP_EXT = QStyle.PixelMetric.PM_DockWidgetSeparatorExtent
+_PM_TAB_CLOSE_W = QStyle.PixelMetric.PM_TabCloseIndicatorWidth
+_PM_TAB_CLOSE_H = QStyle.PixelMetric.PM_TabCloseIndicatorHeight
 
 
 class ThemedProxyStyle(QProxyStyle):
@@ -159,12 +161,17 @@ class ThemedProxyStyle(QProxyStyle):
           overflow chevron button without edge clipping.
         - ``PM_DockWidgetSeparatorExtent``: returns ``5`` so
           ``QMainWindow::separator`` matches ``QSplitter::handle`` pill sizing.
+        - ``PM_TabCloseIndicatorWidth`` / ``PM_TabCloseIndicatorHeight``:
+          returns ``12`` so closable ``QTabBar`` tabs match the slim height of
+          non-closable tabs across all density presets.
         """
         if self._manager.style_mode == StyleMode.FULL:
             if metric == _PM_TOOLBAR_EXT:
                 return 22
             if metric == _PM_DOCK_SEP_EXT:
                 return 5
+            if metric in (_PM_TAB_CLOSE_W, _PM_TAB_CLOSE_H):
+                return 12
         return super().pixelMetric(metric, option, widget)
 
     def polish(

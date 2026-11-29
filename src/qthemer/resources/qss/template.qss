@@ -1797,13 +1797,23 @@
         padding: ${geometry_padding_loose_vertical}; /* swapped for vertical tabs */
     }
 
+    QTabBar[tabsClosable="true"]::tab:top,
+    QTabBar[tabsClosable="true"]::tab:bottom {
+        padding-right: 4px;
+    }
+    QTabBar[tabsClosable="true"]::tab:left {
+        padding-top: 4px;
+    }
+    QTabBar[tabsClosable="true"]::tab:right {
+        padding-bottom: 4px;
+    }
+
 
     QTabBar::close-button {
         image: url(${icon:x:text_muted});
-        border-radius: ${geometry_border_radius};
-        padding: 3px;
-        min-width: 14px;
-        min-height: 14px;
+        border-radius: ${geometry_border_radius_small};
+        padding: 1px;
+        margin: 0px;
     }
     QTabBar::close-button:hover {
         image: url(${icon:x:text_primary});
