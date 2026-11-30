@@ -37,22 +37,22 @@
 
 `qthemer` requires **Python >= 3.11** and **PySide6 >= 6.6.0**.
 
-Install from GitHub via `pip`:
+Install from PyPI via `pip`:
 
 ```bash
-pip install "qthemer @ git+https://github.com/tugatoconhelado/qthemer.git"
+pip install qthemer
 
 # With optional plotting support:
-pip install "qthemer[pyqtgraph] @ git+https://github.com/tugatoconhelado/qthemer.git"
-pip install "qthemer[matplotlib] @ git+https://github.com/tugatoconhelado/qthemer.git"
-pip install "qthemer[plots] @ git+https://github.com/tugatoconhelado/qthemer.git"
+pip install "qthemer[pyqtgraph]"
+pip install "qthemer[matplotlib]"
+pip install "qthemer[plots]"
 ```
 
 Or using `uv`:
 
 ```bash
-uv add git+https://github.com/tugatoconhelado/qthemer.git
-uv add git+https://github.com/tugatoconhelado/qthemer.git --extra plots
+uv add qthemer
+uv add qthemer --extra plots
 ```
 
 ---

@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-11-29
+
+### Changed
+- **BREAKING — Semantic Color Token Schema**:
+  - `tokens.surface`: renamed `background` → `window`, `base` → `inset`, and `alt` → `control` (QSS variables updated to `$surface_window`, `$surface_inset`, and `$surface_control`).
+  - `tokens.accent`: removed unused `hover` field and default validator (QSS hover states continue using `${accent_primary_hover}`).
+  - `tokens.plot`: renamed `bg` → `background` and `fg` → `foreground` (with fallbacks updated to `surface.inset` and `surface.control`).
+- **QToolBar & Layout Polish**:
+  - Switched `QToolBar` to flat edge-to-edge bands with single inner dividers (`:top`, `:bottom`, `:left`, `:right`) matching `QMenuBar` and `QStatusBar`.
+  - Replaced unthemed `QToolBar::handle` dots with bundled Lucide `grip_vertical` / `grip_horizontal` vector icons.
+  - Replaced full-length `QMainWindow::separator` and `QSplitter::handle` bars with slim `3×28px` centered pill handles (`surface_border` at rest, `accent_primary` on hover/press) inside a matching `5px` track.
+  - Updated `catppuccin_latte` surface colors to use official Catppuccin Latte palette tokens.
+
+### Added
+- **`ThemeSelectorDialog` & `create_dialog_action()`**: Added optional `import_dir` and `copy_imported` parameters for custom user theme directories and persistent theme imports (defaulting the file picker to `Path.home()` instead of `site-packages`).
+- **Plotting Ergonomics**: Added `ThemeManager.trace_pen(target, **pen_kwargs)` convenience method and optional `antialias: bool | None = None` on `configure_pyqtgraph()` and `sync_plot_defaults()`.
+- **Demo Workbench (`qthemer-demo`)**: Added a dedicated **Tabs** showcase page displaying side-by-side Standard and Closable nested `QTabWidget` stacks (`North → South → West → East`) with live `Document mode` and `Movable tabs` toggles, and enabled bottom docking on the Theme Inspector dock.
+
+### Fixed
+- **Graceful Theme Import Errors**: `ThemeSelectorDialog._on_import_clicked()` now catches invalid TOML/JSON, schema validation errors, reserved `"system"` names, and I/O errors with a `QMessageBox.warning` instead of raising unhandled exceptions.
+- **QToolBar Overflow Button (`qt_toolbar_ext_button`)**: Added dedicated QSS rules and `ThemedProxyStyle.pixelMetric()` sizing (`PM_ToolBarExtensionExtent = 22`) so the overflow chevron stays crisp and unclipped across all density presets.
+- **Closable `QTabBar` Sizing**: Tuned `QTabBar::close-button` and `PM_TabCloseIndicatorWidth/Height = 12` so closable tabs match the exact slim height of non-closable tabs across all density presets, with tighter close-side padding.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added
@@ -17,4 +40,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Optional Scientific Plot Theming**: Lazy-imported `PyQtGraphAdapter` and `MatplotlibAdapter`, `apply_plot_theme()`, `ThemeManager.bind_plot()`, `sync_plot_defaults()`, `trace_pen()`, and extensible `PlotAdapter` registry.
 - **Interactive Workbench Demo (`qthemer-demo`)**: Pure-Python demonstration application with live theme, style mode, and density controls plus a dockable theme inspector.
 
+[0.2.0]: https://github.com/tugatoconhelado/qthemer/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/tugatoconhelado/qthemer/releases/tag/0.1.0

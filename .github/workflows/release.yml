@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_testpypi:
-        description: "Publish a dev build (0.1.0.dev<run>) to TestPyPI"
+        description: "Publish a dev build (<version>.dev<run>) to TestPyPI"
         type: boolean
         default: false
 
@@ -131,21 +131,20 @@ jobs:
         with:
           repository-url: https://test.pypi.org/legacy/
 
-  # Uncomment once you configure PyPI Trusted Publishing on https://pypi.org:
-  # publish-pypi:
-  #   name: Publish to PyPI
-  #   if: github.ref_type == 'tag'
-  #   needs: build
-  #   runs-on: ubuntu-latest
-  #   environment: pypi
-  #   permissions:
-  #     id-token: write
-  #   steps:
-  #     - name: Download build artifacts
-  #       uses: actions/download-artifact@v8
-  #       with:
-  #         name: dist
-  #         path: dist/
-  #
-  #     - name: Publish package to PyPI
-  #       uses: pypa/gh-action-pypi-publish@release/v1
+  publish-pypi:
+    name: Publish to PyPI
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish package to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
