@@ -1,7 +1,7 @@
 """Pydantic semantic color token models.
 
 Defines strongly-typed, immutable token hierarchies for surface backgrounds,
-typography, accents, status indicators, and scientific plot canvases used by
+typography, accents, status indicators, and plot canvases used by
 qthemer themes.
 """
 
@@ -197,7 +197,7 @@ class StatusTokens(BaseModel):
     error : str
         Color for errors, failures, or broken states.
     critical : str
-        Color for severe failures or interlock trips (falls back to ``error``
+        Color for severe failures or critical alerts (falls back to ``error``
         when populated by ``ColorTokens``).
 
     Attributes
@@ -215,7 +215,7 @@ class StatusTokens(BaseModel):
     error : str
         Color for errors, failures, or broken states.
     critical : str
-        Color for severe failures or interlock trips.
+        Color for severe failures or critical alerts.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -230,7 +230,7 @@ class StatusTokens(BaseModel):
 
 
 class PlotTokens(BaseModel):
-    """Scientific plot and canvas colors (e.g. pyqtgraph, matplotlib).
+    """Plot and canvas colors (e.g. pyqtgraph, matplotlib).
 
     Parameters
     ----------
@@ -239,7 +239,7 @@ class PlotTokens(BaseModel):
     foreground : str
         Foreground color for plot text, tick labels, axis titles, and legends.
     grid : str
-        Grid line color for scientific plots.
+        Grid line color for plots.
     axis : str, default=""
         Color for plot axis spines and tick marks. When constructed via
         ``ColorTokens``, defaults to ``text.muted``; when constructed directly,
@@ -254,7 +254,7 @@ class PlotTokens(BaseModel):
     foreground : str
         Foreground color for plot text, tick labels, axis titles, and legends.
     grid : str
-        Grid line color for scientific plots.
+        Grid line color for plots.
     axis : str
         Color for plot axis spines and tick marks.
     trace_colors : tuple[str, ...]
@@ -309,7 +309,7 @@ class ColorTokens(BaseModel):
     status : StatusTokens or dict
         Status indicator and alert token group.
     plot : PlotTokens or dict
-        Scientific plot canvas token group.
+        Plot canvas token group.
 
     Attributes
     ----------
@@ -322,7 +322,7 @@ class ColorTokens(BaseModel):
     status : StatusTokens
         Status indicator and alert token group.
     plot : PlotTokens
-        Scientific plot canvas token group.
+        Plot canvas token group.
 
     Notes
     -----

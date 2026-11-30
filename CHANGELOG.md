@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-11-29
+
+### Changed
+- Refined README and API docstring wording for general-purpose clarity.
+
 ## [0.2.0] - 2026-11-29
 
 ### Changed
@@ -37,8 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dynamic Vector Icons (`ThemedProxyStyle`)**: Runtime SVG recoloring and disk caching for standard Qt pixmaps, bundled icon names, external SVG `Path`s, `(dark, light)` pairs, and callable factories via `get_icon()`, `bind_icon()`, and `clear_icon_cache()`.
 - **8 Built-in Themes**: Catppuccin Mocha, Catppuccin Latte, Dracula, Gruvbox Dark, Nord, One Dark, Solarized Light, and Tokyo Night.
 - **Drop-in UI Helpers**: `ThemeSelectorDialog`, `ThemePreviewWidget`, `StandardPixmapGallery`, `create_toggle_action()`, and `create_dialog_action()`.
-- **Optional Scientific Plot Theming**: Lazy-imported `PyQtGraphAdapter` and `MatplotlibAdapter`, `apply_plot_theme()`, `ThemeManager.bind_plot()`, `sync_plot_defaults()`, `trace_pen()`, and extensible `PlotAdapter` registry.
+- **Optional Plot Theming**: Lazy-imported `PyQtGraphAdapter` and `MatplotlibAdapter`, `apply_plot_theme()`, `ThemeManager.bind_plot()`, `sync_plot_defaults()`, `trace_pen()`, and extensible `PlotAdapter` registry.
 - **Interactive Workbench Demo (`qthemer-demo`)**: Pure-Python demonstration application with live theme, style mode, and density controls plus a dockable theme inspector.
 
+[0.2.1]: https://github.com/tugatoconhelado/qthemer/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/tugatoconhelado/qthemer/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/tugatoconhelado/qthemer/releases/tag/0.1.0

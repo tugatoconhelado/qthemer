@@ -368,7 +368,7 @@ class DemoMainWindow(QMainWindow):
         toolbox = QToolBox()
         toolbox.addItem(QLabel("Acquisition timing and trigger settings."), "Timing")
         toolbox.addItem(QLabel("Calibration coefficients and offsets."), "Calibration")
-        toolbox.addItem(QLabel("Hardware interlock status and limits."), "Safety")
+        toolbox.addItem(QLabel("System status and safety limits."), "Safety")
         tb_layout.addWidget(toolbox)
         bottom_row.addWidget(toolbox_group, 1)
 

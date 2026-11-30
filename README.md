@@ -29,7 +29,7 @@
   - `ThemeSelectorDialog`: Modal theme manager with live isolated widget preview, theme switcher, and custom TOML/JSON theme import.
   - `create_toggle_action`: Menu or toolbar action with auto-syncing sun/moon icons for dark/light toggling.
   - `create_dialog_action`: One-line action to launch the theme selector dialog.
-- 📈 **Live Scientific Plot Theming**: Built-in, optional adapters for **`pyqtgraph`** and **`matplotlib`** with `manager.bind_plot(...)`, `rcParams` generation, and an extensible `PlotAdapter` protocol.
+- 📈 **Live Plot Theming**: Built-in, optional adapters for **`pyqtgraph`** and **`matplotlib`** with `manager.bind_plot(...)`, `rcParams` generation, and an extensible `PlotAdapter` protocol.
 
 ---
 
@@ -150,7 +150,7 @@ manager.set_style_mode(StyleMode.FULL)
 | Mode | Identifier | Description | Best For |
 | :--- | :--- | :--- | :--- |
 | **`FULL`** | `"full"` | Injects a complete custom QSS stylesheet covering buttons, inputs, tabs, sliders, docks, menus, and views. | Modern standalone tools, consumer desktop applications, cohesive custom styling. |
-| **`MINIMAL`** | `"minimal"` | Styles only workbench chrome (dock panels, tab bars, splitters, scrollbars, headers, tooltips, group boxes). Leaves buttons, line edits, and spinboxes to native Fusion metrics. | Complex scientific instrumentation suites, large engineering panels, CAD/data dashboards. |
+| **`MINIMAL`** | `"minimal"` | Styles only window chrome (dock panels, tab bars, splitters, scrollbars, headers, tooltips, group boxes). Leaves buttons, line edits, and spinboxes to native Fusion metrics. | Complex desktop tools, large control panels, CAD/data dashboards. |
 | **`PALETTE`** | `"palette"` | No QSS stylesheet injected. Uses `QPalette` roles and vector SVG standard icons only. | Maximum performance, native accessibility compliance, or legacy widgets with embedded QSS. |
 
 ---
@@ -171,7 +171,7 @@ manager.set_density(Density.COMFORTABLE)
 
 | Preset | Identifier | Description |
 | :--- | :--- | :--- |
-| **`COMPACT`** | `"compact"` | Tighter padding, smaller radii, and compact rows for information-dense instrumentation panels. |
+| **`COMPACT`** | `"compact"` | Tighter padding, smaller radii, and compact rows for information-dense panels and dashboards. |
 | **`NORMAL`** | `"normal"` | Balanced default metrics suitable for most desktop applications. |
 | **`COMFORTABLE`** | `"comfortable"` | Extra breathing room, taller touch/click targets, and wider spacing. |
 
@@ -232,9 +232,9 @@ tokens
 │   ├── success       # Connected / normal / ready state
 │   ├── warning       # Caution / warning state
 │   ├── error         # Error / failure state
-│   └── critical      # Interlock / critical trip (defaults to error)
+│   └── critical      # Critical alert / fatal state (defaults to error)
 └── plot
-    ├── background    # Scientific plot canvas background (defaults to surface.inset)
+    ├── background    # Plot canvas background (defaults to surface.inset)
     ├── foreground    # Axis labels, titles, tick labels, and legend text (defaults to text.primary)
     ├── grid          # Coordinate grid lines (defaults to surface.control)
     ├── axis          # Axis spines and tick marks (defaults to text.muted)
@@ -424,7 +424,7 @@ preview_window.show()
 from PySide6.QtWidgets import QLabel
 
 # Bold accent-colored section heading
-heading = QLabel("Instrument Settings")
+heading = QLabel("General Settings")
 heading.setProperty("variant", "heading")  # or heading.setProperty("heading", True)
 
 # De-emphasized secondary text
@@ -434,7 +434,7 @@ helper.setProperty("variant", "muted")
 
 ---
 
-## Scientific Plotting Integration
+## Plotting Integration
 
 `qthemer` includes optional, zero-overhead plot adapters for **`pyqtgraph`** and **`matplotlib`**. Both libraries are imported lazily, so core `qthemer` stays lightweight when neither is installed.
 

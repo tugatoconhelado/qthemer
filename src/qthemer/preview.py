@@ -488,7 +488,7 @@ class ThemePreviewWidget(QWidget, _TabMixin):
                 "WARNING — Temperature approaching upper threshold",
             ),
             ("status.error", "ERROR — Timeout waiting for trigger pulse"),
-            ("status.critical", "CRITICAL — Safety interlock tripped!"),
+            ("status.critical", "CRITICAL — Unrecoverable error occurred!"),
         ]
         for token_key, label in log_entries:
             item = QListWidgetItem(label)

@@ -1,4 +1,4 @@
-"""Extensible scientific plot theming subsystem for PyQtGraph and Matplotlib.
+"""Extensible plot theming subsystem for PyQtGraph and Matplotlib.
 
 Provides a lightweight ``PlotAdapter`` protocol, automatic dispatch for live
 ``pyqtgraph`` and ``matplotlib`` objects without importing unused plotting
