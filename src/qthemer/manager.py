@@ -597,6 +597,7 @@ class ThemeManager(QObject):
         style = widget.findChild(
             ThemedProxyStyle, options=Qt.FindChildOption.FindDirectChildrenOnly
         )
+        children = widget.findChildren(QWidget)
         if style is not None:
             style.set_theme(theme)
 
@@ -604,15 +605,15 @@ class ThemeManager(QObject):
             style = ThemedProxyStyle(manager=self, theme=theme, base_style="Fusion")
             style.setParent(widget)  # Ensure style is not garbage-collected
 
-        widget.setStyleSheet("")
-        widget.setStyle(style)
-        for child in widget.findChildren(QWidget):
-            child.setStyle(style)
+            widget.setStyleSheet("")
+            widget.setStyle(style)
+            for child in children:
+                child.setStyle(style)
 
         widget.setStyleSheet(stylesheet)
         widget.setAutoFillBackground(True)
         widget.setPalette(palette)
-        for child in widget.findChildren(QWidget):
+        for child in children:
             child.setPalette(palette)
 
         for child in widget.findChildren(QAbstractItemView):
