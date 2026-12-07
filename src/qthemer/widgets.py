@@ -346,12 +346,16 @@ class ThemeSelectorDialog(QDialog):
         Populates the combobox with each theme's display name and associates
         its unique identifier with item user data.
         """
+        self._populate_theme_combo(self._manager.theme.name)
+
+    def _populate_theme_combo(self, selected_theme: str) -> None:
+        """Repopulate the theme combobox and preview ``selected_theme``."""
         with QSignalBlocker(self._theme_combo):
             self._theme_combo.clear()
             for theme_name in self._manager.available_themes:
                 theme = self._manager.get_theme(theme_name)
                 self._theme_combo.addItem(theme.display_name, userData=theme_name)
-            self._sync_from_manager(self._manager.theme.name)
+        self._sync_from_manager(selected_theme)
 
     # =========================================================================
     # Internal
@@ -403,8 +407,7 @@ class ThemeSelectorDialog(QDialog):
                     f"but could not be copied to '{self._import_dir}':\n\n{exc}",
                 )
 
-        self.refresh_themes()
-        self._sync_from_manager(theme.name)
+        self._populate_theme_combo(theme.name)
 
     def _open_file_dialog(
         self,
