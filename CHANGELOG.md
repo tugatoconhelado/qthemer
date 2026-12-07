@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-07
+
+### Fixed
+- **Flush `QDockWidget` Alignment (`StyleMode.FULL`)**: Removed horizontal outer
+margins and card corner radii on `QDockWidget::title` and dropped the `QDockWidget
+> QWidget` selector in `template.qss` so plain `QWidget`s, custom `QWidget`
+subclasses (e.g., `RichJupyterWidget`, `LogViewerWidget`), `QFrame` containers,
+direct editors/views, and widgets with local stylesheets align cleanly with the
+dock title bar across all densities. Flushed `QMainWindow > QTabBar` side margins
+for tabified docks (#19).
+- **`ThemeManager` Initialization Order**: Moved `ThemedProxyStyle` creation and
+`QApplication.setStyle()` after theme validation and `self._theme` assignment so
+instantiating `ThemeManager` while widgets already exist no longer raises
+`AttributeError` in `standardIcon()`, and failed initializations leave
+`QApplication.style()` untouched (#21).
+
+### Changed
+- **Faster Theme Preview Re-theming**: `ThemeManager.apply_theme_to_widget()` now
+reuses an already-attached `ThemedProxyStyle` without redundantly clearing
+stylesheets and re-running per-child `setStyle()` loops (~5× faster preview
+switches), and `ThemeSelectorDialog._on_import_clicked()` avoids double-rendering
+the preview on import (#22).
+- **Demo Workbench (`qthemer-demo`)**: Added a **Frames & Dividers** showcase (all
+`QFrame.Shape` values + interactive `QFrame.Shadow` selector) to
+`ThemePreviewWidget`'s Structure tab and framed the Theme Inspector dock body in a
+`QFrame`.
+
+
 ## [0.2.1] - 2026-11-29
 
 ### Changed
@@ -45,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Optional Plot Theming**: Lazy-imported `PyQtGraphAdapter` and `MatplotlibAdapter`, `apply_plot_theme()`, `ThemeManager.bind_plot()`, `sync_plot_defaults()`, `trace_pen()`, and extensible `PlotAdapter` registry.
 - **Interactive Workbench Demo (`qthemer-demo`)**: Pure-Python demonstration application with live theme, style mode, and density controls plus a dockable theme inspector.
 
+[0.2.2]: https://github.com/tugatoconhelado/qthemer/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/tugatoconhelado/qthemer/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/tugatoconhelado/qthemer/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/tugatoconhelado/qthemer/releases/tag/0.1.0
