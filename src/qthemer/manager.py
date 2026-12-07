@@ -173,9 +173,6 @@ class ThemeManager(QObject):
         self._bound_plots: weakref.WeakKeyDictionary[Any, dict[str, Any]] = (
             weakref.WeakKeyDictionary()
         )
-        self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
-        app.setStyle(self._proxy_style)
-
         self._applied_stylesheet: str = ""
 
         if themes is not None:
@@ -195,6 +192,11 @@ class ThemeManager(QObject):
             raise KeyError(f"Initial theme '{initial_theme}' is not available.")
 
         self._theme: Theme = self._themes[initial_theme]
+
+        # Install proxy style only after _theme is initialized so existing
+        # widgets receiving StyleChange can safely query standardIcon().
+        self._proxy_style = ThemedProxyStyle(self, base_style="Fusion")
+        app.setStyle(self._proxy_style)
 
         # Listens for OS color scheme changes
         if isinstance(app, QGuiApplication):

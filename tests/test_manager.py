@@ -13,6 +13,9 @@ from PySide6.QtCore import QEvent, QSettings, Qt
 from PySide6.QtGui import QAction, QIcon, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QDialogButtonBox,
+    QDockWidget,
+    QMainWindow,
     QPushButton,
     QStyle,
     QTreeView,
@@ -736,3 +739,34 @@ def test_apply_theme_to_widget_and_set_stylesheet(
     # Reset back to built-in template
     manager.set_stylesheet(None)
     assert qapp.styleSheet() == builtin_qss
+
+
+def test_manager_init_with_existing_widgets_and_validation_error(
+    qapp: QApplication,
+    qtbot: QtBot,
+    temp_settings: QSettings,
+) -> None:
+    """ThemeManager initializes cleanly with live widgets and preserves style on err."""
+    qapp.setStyleSheet("")
+    win = QMainWindow()
+    dock = QDockWidget("Panel", win)
+    buttons = QDialogButtonBox(
+        QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
+        win,
+    )
+    dock.setWidget(buttons)
+    win.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)
+    qtbot.addWidget(win)
+    win.show()
+    qtbot.waitExposed(win)
+
+    # Initializing ThemeManager while dock/dialog-button widgets exist must not raise
+    manager = ThemeManager(settings=temp_settings, apply_on_init=False)
+    assert manager.theme.name == DEFAULT_DARK_THEME
+    assert qapp.style() is manager._proxy_style
+
+    # A failed ThemeManager construction must not replace QApplication's active style
+    style_before = qapp.style()
+    with pytest.raises(KeyError):
+        ThemeManager(initial_theme="nonexistent", settings=temp_settings)
+    assert qapp.style() is style_before
