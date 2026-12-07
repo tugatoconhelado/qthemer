@@ -10,17 +10,22 @@ import pytest
 from PySide6.QtCore import QMargins, QPoint, QSettings, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QPalette
 from PySide6.QtWidgets import (
+    QAbstractButton,
+    QCheckBox,
     QDialogButtonBox,
     QDockWidget,
     QFrame,
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMdiArea,
     QMenu,
     QMessageBox,
     QPlainTextEdit,
     QScrollArea,
     QStyle,
+    QTabBar,
+    QToolBox,
     QVBoxLayout,
     QWidget,
 )
@@ -35,6 +40,7 @@ from qthemer import (
     create_dialog_action,
     create_toggle_action,
 )
+from qthemer.density import get_density_tokens
 from qthemer.preview import StandardPixmapGallery, ThemePreviewWidget
 from qthemer.theme import DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME
 
@@ -579,8 +585,11 @@ def test_dock_widget_aligns_plain_qwidget_and_qframe_identically(
     qtbot.waitExposed(win)
 
     # Custom QWidget, QFrame, and local-QSS QWidget all align identically to dock width
+    spacing_s = int(
+        get_density_tokens(density)["geometry_spacing_s"].removesuffix("px")
+    )
     assert panel.contentsMargins() == QMargins(0, 0, 0, 0)
-    assert frame.contentsMargins() == QMargins(0, 0, 0, 0)
+    assert frame.contentsMargins() == QMargins(0, 0, 0, spacing_s)
     assert local_panel.contentsMargins() == QMargins(0, 0, 0, 0)
     assert panel.geometry().width() == dock_custom.width()
     assert panel.editor.geometry().width() == dock_custom.width()
@@ -711,3 +720,170 @@ def test_qframe_shapes_and_shadows_styled_without_affecting_subclasses(
     scroll.show()
     qtbot.waitExposed(scroll)
     assert scroll.contentsMargins() == QMargins(0, 0, 0, 0)
+
+
+def test_container_direct_children_preserve_surface_inset_background(
+    qtbot: QtBot,
+    manager: ThemeManager,
+) -> None:
+    """Direct QPlainTextEdit children inside containers keep surface_inset fill."""
+    manager.set_style_mode(StyleMode.FULL)
+    tokens = manager.theme.tokens
+    inset_hex = tokens.surface.inset.lower()
+    window_hex = tokens.surface.window.lower()
+
+    def _center_hex(widget: QWidget) -> str:
+        img = widget.grab().toImage()
+        return img.pixelColor(img.width() // 2, img.height() // 2).name().lower()
+
+    # 1. Direct QPlainTextEdit inside QScrollArea
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll_editor = QPlainTextEdit()
+    scroll.setWidget(scroll_editor)
+    scroll.resize(200, 120)
+    qtbot.addWidget(scroll)
+    scroll.show()
+    qtbot.waitExposed(scroll)
+    assert _center_hex(scroll_editor) == inset_hex
+
+    # 2. Direct QPlainTextEdit inside QMdiSubWindow
+    mdi = QMdiArea()
+    mdi.resize(320, 220)
+    mdi_editor = QPlainTextEdit()
+    sub = mdi.addSubWindow(mdi_editor)
+    sub.resize(200, 120)
+    qtbot.addWidget(mdi)
+    mdi.show()
+    qtbot.waitExposed(mdi)
+    assert _center_hex(mdi_editor) == inset_hex
+
+    # 3. Direct QPlainTextEdit inside QToolBox
+    toolbox = QToolBox()
+    tb_editor = QPlainTextEdit()
+    toolbox.addItem(tb_editor, "Editor")
+    toolbox.resize(240, 180)
+    qtbot.addWidget(toolbox)
+    toolbox.show()
+    qtbot.waitExposed(toolbox)
+    assert _center_hex(tb_editor) == inset_hex
+
+    # 4. Plain QWidget containers inside QScrollArea & QMdiSubWindow stay transparent
+    win = QMainWindow()
+    plain_scroll = QScrollArea(win)
+    plain_scroll.setWidgetResizable(True)
+    plain_scroll.setWidget(QWidget())
+    win.setCentralWidget(plain_scroll)
+    win.resize(200, 120)
+    qtbot.addWidget(win)
+    win.show()
+    qtbot.waitExposed(win)
+    assert _center_hex(win) == window_hex
+
+    plain_sub = mdi.addSubWindow(QWidget())
+    plain_sub.resize(200, 120)
+    plain_sub.show()
+    qtbot.waitExposed(plain_sub)
+    assert _center_hex(plain_sub) == inset_hex
+
+
+@pytest.mark.parametrize("density", list(Density))
+def test_toolbox_header_height_does_not_leak_onto_nested_buttons(
+    qtbot: QtBot,
+    manager: ThemeManager,
+    density: Density,
+) -> None:
+    """QToolBox > QAbstractButton sizes accordion headers without stretching pages."""
+    manager.set_style_mode(StyleMode.FULL)
+    manager.set_density(density)
+
+    toolbox = QToolBox()
+    page = QWidget()
+    layout = QVBoxLayout(page)
+    nested_cb = QCheckBox("Nested option")
+    layout.addWidget(nested_cb)
+    toolbox.addItem(page, "Section 1")
+    toolbox.resize(260, 200)
+    qtbot.addWidget(toolbox)
+
+    standalone_cb = QCheckBox("Standalone option")
+    qtbot.addWidget(standalone_cb)
+
+    toolbox.show()
+    standalone_cb.show()
+    qtbot.waitExposed(toolbox)
+    qtbot.waitExposed(standalone_cb)
+
+    assert nested_cb.sizeHint().height() == standalone_cb.sizeHint().height()
+
+    expected_row_height = int(
+        get_density_tokens(density)["geometry_row_height"].removesuffix("px")
+    )
+    header_buttons = [
+        child for child in toolbox.children() if isinstance(child, QAbstractButton)
+    ]
+    assert header_buttons
+    for btn in header_buttons:
+        assert btn.height() >= expected_row_height
+
+
+@pytest.mark.parametrize("density", list(Density))
+def test_tabified_dock_qframe_card_and_tabbar_margins(
+    qtbot: QtBot,
+    manager: ThemeManager,
+    density: Density,
+) -> None:
+    """Tabified QFrame docks fuse cleanly with title and QTabBar keeps clean gaps."""
+    manager.set_style_mode(StyleMode.FULL)
+    manager.set_density(density)
+    spacing_s = int(
+        get_density_tokens(density)["geometry_spacing_s"].removesuffix("px")
+    )
+
+    win = QMainWindow()
+    win.resize(600, 400)
+    win.setCentralWidget(QLabel("Central"))
+    qtbot.addWidget(win)
+
+    dock_box = QDockWidget("BoxDock", win)
+    box_frame = QFrame(dock_box)
+    box_frame.setFrameShape(QFrame.Shape.Box)
+    dock_box.setWidget(box_frame)
+
+    dock_noframe = QDockWidget("NoFrameDock", win)
+    no_frame = QFrame(dock_noframe)
+    no_frame.setFrameShape(QFrame.Shape.NoFrame)
+    dock_noframe.setWidget(no_frame)
+
+    win.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock_box)
+    win.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock_noframe)
+    win.tabifyDockWidget(dock_box, dock_noframe)
+    dock_box.raise_()
+
+    win.show()
+    qtbot.waitExposed(win)
+
+    # Box card fuses seamlessly with title (top=0) and keeps 1px sides + bottom spacing
+    assert box_frame.contentsMargins() == QMargins(1, 0, 1, 1 + spacing_s)
+    assert no_frame.contentsMargins() == QMargins(0, 0, 0, spacing_s)
+
+    # Tabified QMainWindow > QTabBar clips its background cleanly on top and bottom
+    tabbar = next(child for child in win.children() if isinstance(child, QTabBar))
+    img = win.grab().toImage()
+    dpr = img.devicePixelRatio()
+    tb_rect = tabbar.geometry()
+    unsel_x = round((tb_rect.x() + tabbar.tabRect(1).center().x()) * dpr)
+    window_hex = manager.theme.tokens.surface.window.lower()
+    control_hex = manager.theme.tokens.surface.control.lower()
+
+    # Top and bottom outer margin rows show surface_window (no stretched control fill)
+    top_y = round(tb_rect.top() * dpr)
+    bottom_y = round(tb_rect.bottom() * dpr)
+    mid_y = round((tb_rect.top() + tb_rect.height() // 2) * dpr)
+    assert img.pixelColor(unsel_x, top_y).name().lower() == window_hex
+    assert img.pixelColor(unsel_x, bottom_y).name().lower() == window_hex
+    # Unselected tab interior renders on the surface_control track (not window/black)
+    assert img.pixelColor(unsel_x, mid_y).name().lower() != window_hex
+    # Top edge inside the pill (offset by spacing_s) paints surface_control
+    pill_top_y = round((tb_rect.top() + spacing_s + 1) * dpr)
+    assert img.pixelColor(unsel_x, pill_top_y).name().lower() == control_hex

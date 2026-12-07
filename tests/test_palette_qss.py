@@ -362,3 +362,24 @@ def test_template_qss_styles_exact_qframe_shapes_and_shadows(
     for shape_val in ("1", "2", "3", "6"):
         assert f'.QFrame[frameShape="{shape_val}"][frameShadow="32"]' in compiled_qss
         assert f'.QFrame[frameShape="{shape_val}"][frameShadow="48"]' in compiled_qss
+
+
+@pytest.mark.parametrize("density", list(Density))
+def test_template_qss_narrows_container_and_toolbox_selectors(
+    dark_theme: Theme, density: Density
+) -> None:
+    """Container and QToolBox rules must use exact/child selectors to avoid leaks."""
+    builder = StyleSheetBuilder(StyleMode.FULL, density=density)
+    compiled_qss = builder.build(dark_theme)
+
+    assert "QScrollArea > QWidget > .QWidget {" in compiled_qss
+    assert "QScrollArea > QWidget > QWidget" not in compiled_qss
+
+    assert "QMdiSubWindow > .QWidget {" in compiled_qss
+    assert "QMdiSubWindow > QWidget" not in compiled_qss
+
+    assert "QToolBox > QScrollArea > QWidget > .QWidget {" in compiled_qss
+    assert "QToolBox > QScrollArea > QWidget > QWidget" not in compiled_qss
+
+    assert "QToolBox > QAbstractButton {" in compiled_qss
+    assert "QToolBox QAbstractButton" not in compiled_qss

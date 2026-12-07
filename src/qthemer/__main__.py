@@ -36,8 +36,10 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
+    QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QSpinBox,
     QSplitter,
@@ -140,7 +142,11 @@ class DemoMainWindow(QMainWindow):
         self._stack.addWidget(self._tabs_page)
 
         self._inspector_dock = self._build_inspector_dock()
+        self._console_dock = self._build_console_dock()
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector_dock)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._console_dock)
+        self.tabifyDockWidget(self._inspector_dock, self._console_dock)
+        self._inspector_dock.raise_()
 
         self._build_menus_and_toolbars()
         self._build_status_bar()
@@ -201,6 +207,7 @@ class DemoMainWindow(QMainWindow):
         view_menu.addSeparator()
         panels_menu = view_menu.addMenu("Panels")
         panels_menu.addAction(self._inspector_dock.toggleViewAction())
+        panels_menu.addAction(self._console_dock.toggleViewAction())
 
         # Main toolbar: page navigation + quick theme/mode/density controls
         toolbar = QToolBar("Main Toolbar", self)
@@ -367,8 +374,28 @@ class DemoMainWindow(QMainWindow):
         toolbox_group = QGroupBox("QToolBox", container)
         tb_layout = QVBoxLayout(toolbox_group)
         toolbox = QToolBox()
-        toolbox.addItem(QLabel("Acquisition timing and trigger settings."), "Timing")
-        toolbox.addItem(QLabel("Calibration coefficients and offsets."), "Calibration")
+
+        timing_page = QWidget()
+        timing_layout = QVBoxLayout(timing_page)
+        timing_cb = QCheckBox("Enable hardware trigger")
+        timing_cb.setChecked(True)
+        timing_radio_a = QRadioButton("Rising edge")
+        timing_radio_a.setChecked(True)
+        timing_radio_b = QRadioButton("Falling edge")
+        timing_btn = QPushButton("Arm Trigger")
+        timing_layout.addWidget(timing_cb)
+        timing_layout.addWidget(timing_radio_a)
+        timing_layout.addWidget(timing_radio_b)
+        timing_layout.addWidget(timing_btn)
+        timing_layout.addStretch()
+        toolbox.addItem(timing_page, "Timing")
+
+        cal_notes = QPlainTextEdit(
+            "Direct QPlainTextEdit page inside QToolBox.\n"
+            "Should keep surface_inset background."
+        )
+        toolbox.addItem(cal_notes, "Calibration Notes")
+
         toolbox.addItem(QLabel("System status and safety limits."), "Safety")
         tb_layout.addWidget(toolbox)
         bottom_row.addWidget(toolbox_group, 1)
@@ -569,6 +596,32 @@ class DemoMainWindow(QMainWindow):
             form.addRow(title, lbl)
         layout.addLayout(form)
         layout.addStretch()
+
+        dock.setWidget(body)
+        return dock
+
+    def _build_console_dock(self) -> QDockWidget:
+        """Build a tabified dockable activity log using a QFrame card container."""
+        dock = QDockWidget("Activity Log", self)
+        dock.setObjectName("ActivityLogDock")
+        dock.setAllowedAreas(
+            Qt.DockWidgetArea.LeftDockWidgetArea
+            | Qt.DockWidgetArea.RightDockWidgetArea
+            | Qt.DockWidgetArea.BottomDockWidgetArea
+        )
+
+        body = QFrame(dock)
+        body.setFrameShape(QFrame.Shape.NoFrame)
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        log_edit = QPlainTextEdit(body)
+        log_edit.setPlainText(
+            "[info] qthemer workbench initialized\n"
+            "[info] QFrame card dock container\n"
+            "[info] Tabified with Theme Inspector"
+        )
+        layout.addWidget(log_edit)
 
         dock.setWidget(body)
         return dock

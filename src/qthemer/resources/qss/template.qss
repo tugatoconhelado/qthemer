@@ -1126,7 +1126,7 @@
         background-color: transparent;
         border: none;
     }
-    QScrollArea > QWidget > QWidget {
+    QScrollArea > QWidget > .QWidget {
         background-color: transparent;
     }
 
@@ -1667,6 +1667,10 @@
         background: ${surface_control_pressed};
     }
 
+    QDockWidget > .QFrame {
+        margin-bottom: ${geometry_spacing_s};
+    }
+
     QDockWidget > .QFrame[frameShape="1"],
     QDockWidget > .QFrame[frameShape="2"],
     QDockWidget > .QFrame[frameShape="6"] {
@@ -1675,17 +1679,18 @@
         border-top-right-radius: 0px;
         border-bottom-left-radius: ${geometry_border_radius};
         border-bottom-right-radius: ${geometry_border_radius};
-        margin-bottom: ${geometry_spacing_s};
     }
 
     /* Standalone tab bar used by QMainWindow for tabified QDockWidgets */
     QMainWindow > QTabBar {
         border: none;
-        margin: 0px;
+        margin: ${geometry_spacing_s} 0px;
         qproperty-expanding: 1;
     }
 
+    QMainWindow > QTabBar::tab:top,
     QMainWindow > QTabBar::tab:bottom {
+        margin-top: ${geometry_spacing_s};
         margin-bottom: ${geometry_spacing_s};
     }
     QMainWindow > QTabBar::tab:bottom:first {
@@ -1723,7 +1728,7 @@
         border-radius: 0px;
     }
 
-    QMdiSubWindow > QWidget {
+    QMdiSubWindow > .QWidget {
         background-color: transparent;
     }
 
@@ -1859,11 +1864,11 @@
         border: none;
     }
 
-    QToolBox > QScrollArea > QWidget > QWidget {
+    QToolBox > QScrollArea > QWidget > .QWidget {
         background-color: transparent;
     }
 
-    QToolBox QAbstractButton {
+    QToolBox > QAbstractButton {
         min-height: ${geometry_row_height};
     }
 
