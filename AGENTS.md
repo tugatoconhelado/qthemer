@@ -6,8 +6,6 @@
 
 1. **ALWAYS read the actual file from disk before editing.** The git committed state is irrelevant; the user often has uncommitted changes. Trust `read_file`, not `git`.
 2. **Do not edit, create, or delete files unless explicitly asked** (e.g., when only asked to explain, review, or plan).
-3. **Do not run state-changing `git` or `gh` commands** (`git add`, `git commit`, `git push`, `gh pr create`). Draft Conventional Commit messages (subject + body) when asked so the user can run them manually.
-
 
 ## Quick Commands
 
