@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QDockWidget,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -542,10 +543,9 @@ class DemoMainWindow(QMainWindow):
             | Qt.DockWidgetArea.BottomDockWidgetArea
         )
 
-        body = QWidget(dock)
+        body = QFrame(dock)
+        body.setFrameShape(QFrame.Shape.Box)
         layout = QVBoxLayout(body)
-        layout.setContentsMargins(12, 10, 12, 12)
-        layout.setSpacing(8)
 
         heading = QLabel("Active Configuration")
         heading.setProperty("variant", "heading")
