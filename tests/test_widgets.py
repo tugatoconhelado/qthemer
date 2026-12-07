@@ -590,11 +590,12 @@ def test_dock_widget_aligns_plain_qwidget_and_qframe_identically(
 
     # Title bar left/right borders align flush with dock edges (x=0 and x=width-1)
     title_img = dock_custom.grab().toImage()
+    dpr = title_img.devicePixelRatio()
     border_hex = manager.theme.tokens.surface.border.lower()
-    title_y = panel.geometry().y() - 1
+    title_y = round(panel.geometry().y() * dpr) - 1
     assert title_img.pixelColor(0, title_y).name().lower() == border_hex
     assert (
-        title_img.pixelColor(dock_custom.width() - 1, title_y).name().lower()
+        title_img.pixelColor(title_img.width() - 1, title_y).name().lower()
         == border_hex
     )
 
