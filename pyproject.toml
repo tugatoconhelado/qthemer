@@ -1,6 +1,6 @@
 [project]
 name = "qthemer"
-version = "0.2.2"
+version = "0.2.3"
 description = "Runtime dynamic PySide6 theme manager for custom apps."
 readme = "README.md"
 license = "MIT"

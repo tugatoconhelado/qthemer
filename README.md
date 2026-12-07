@@ -432,6 +432,23 @@ helper = QLabel("Values are synchronized every 500ms")
 helper.setProperty("variant", "muted")
 ```
 
+### Dock Widget Containers (`QDockWidget`)
+
+In `StyleMode.FULL`, wrapping a `QDockWidget`'s content in a `QFrame` is recommended for consistent bottom spacing (both solo and tabified) and seamless card styling:
+
+- **`QFrame.Shape.Box` / `Panel` / `StyledPanel`**: Fuses cleanly with `QDockWidget::title` as a single rounded card with no doubled top border.
+- **`QFrame.Shape.NoFrame`**: Provides a borderless container that still gets matching bottom spacing above tab bars and status bars.
+
+```python
+from PySide6.QtWidgets import QDockWidget, QFrame, QVBoxLayout
+
+dock = QDockWidget("Inspector", window)
+body = QFrame(dock)
+body.setFrameShape(QFrame.Shape.Box)  # or QFrame.Shape.NoFrame for borderless
+layout = QVBoxLayout(body)
+dock.setWidget(body)
+```
+
 ---
 
 ## Plotting Integration
