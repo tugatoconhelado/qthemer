@@ -111,6 +111,7 @@ class ThemePreviewWidget(QWidget, _TabMixin):
         self._status_items: list[tuple[QStandardItem | QListWidgetItem, str]] = []
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 0, 4)
 
         tabs = QTabWidget(parent=self)
         layout.addWidget(tabs)
@@ -619,6 +620,9 @@ class ThemePreviewWidget(QWidget, _TabMixin):
             if isinstance(selected, QFrame.Shadow):
                 for sample in sample_frames:
                     sample.setFrameShadow(selected)
+                    sample.style().unpolish(sample)
+                    sample.style().polish(sample)
+                    sample.update()
 
         shadow_combo.currentIndexChanged.connect(_on_shadow_changed)
 

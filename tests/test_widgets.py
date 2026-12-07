@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPlainTextEdit,
+    QScrollArea,
     QStyle,
     QVBoxLayout,
     QWidget,
@@ -643,3 +644,70 @@ def test_demo_main_window_navigation_and_live_controls(
     win._density_combo.setCurrentIndex(compact_idx)
     assert manager.density == Density.COMPACT
     assert win._density_actions[Density.COMPACT].isChecked()
+
+
+def test_qframe_shapes_and_shadows_styled_without_affecting_subclasses(
+    qtbot: QtBot,
+    manager: ThemeManager,
+) -> None:
+    """Exact .QFrame rules style QFrame shapes/shadows without leaking to subclasses."""
+    manager.set_style_mode(StyleMode.FULL)
+    tokens = manager.theme.tokens
+
+    # 1. NoFrame stays borderless with zero contents margins
+    no_frame = QFrame()
+    no_frame.setFrameShape(QFrame.Shape.NoFrame)
+    no_frame.resize(80, 40)
+    qtbot.addWidget(no_frame)
+    no_frame.show()
+    qtbot.waitExposed(no_frame)
+    assert no_frame.contentsMargins() == QMargins(0, 0, 0, 0)
+
+    # 2. Container shapes honor 1px border margins and distinct shadow surface fills
+    expected_fills = {
+        (QFrame.Shape.StyledPanel, QFrame.Shadow.Plain): tokens.surface.window,
+        (QFrame.Shape.StyledPanel, QFrame.Shadow.Raised): tokens.surface.control,
+        (QFrame.Shape.StyledPanel, QFrame.Shadow.Sunken): tokens.surface.inset,
+        (QFrame.Shape.Box, QFrame.Shadow.Plain): tokens.surface.window,
+        (QFrame.Shape.Box, QFrame.Shadow.Sunken): tokens.surface.inset,
+        (QFrame.Shape.Panel, QFrame.Shadow.Plain): tokens.surface.window,
+        (QFrame.Shape.Panel, QFrame.Shadow.Raised): tokens.surface.control,
+        (QFrame.Shape.Panel, QFrame.Shadow.Sunken): tokens.surface.inset,
+        (QFrame.Shape.WinPanel, QFrame.Shadow.Plain): tokens.surface.window,
+        (QFrame.Shape.WinPanel, QFrame.Shadow.Raised): tokens.surface.control,
+        (QFrame.Shape.WinPanel, QFrame.Shadow.Sunken): tokens.surface.inset,
+    }
+    for (shape, shadow), expected_hex in expected_fills.items():
+        frame = QFrame()
+        frame.setFrameShape(shape)
+        frame.setFrameShadow(shadow)
+        frame.resize(80, 40)
+        qtbot.addWidget(frame)
+        frame.show()
+        qtbot.waitExposed(frame)
+
+        assert frame.contentsMargins() == QMargins(1, 1, 1, 1)
+        img = frame.grab().toImage()
+        center_hex = img.pixelColor(img.width() // 2, img.height() // 2).name().lower()
+        assert center_hex == expected_hex.lower()
+
+    # 3. QFrame subclasses (StyledPanel by default) must not be clobbered by .QFrame
+    editor = QPlainTextEdit("Hello")
+    editor.resize(120, 60)
+    qtbot.addWidget(editor)
+    editor.show()
+    qtbot.waitExposed(editor)
+    assert editor.frameShape() == QFrame.Shape.StyledPanel
+    assert editor.contentsMargins().left() > 1
+    ed_img = editor.grab().toImage()
+    assert (
+        ed_img.pixelColor(ed_img.width() // 2, ed_img.height() - 4).name().lower()
+        == tokens.surface.inset.lower()
+    )
+
+    scroll = QScrollArea()
+    scroll.resize(120, 60)
+    qtbot.addWidget(scroll)
+    scroll.show()
+    qtbot.waitExposed(scroll)
+    assert scroll.contentsMargins() == QMargins(0, 0, 0, 0)

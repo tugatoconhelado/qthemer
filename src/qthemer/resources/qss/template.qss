@@ -1620,7 +1620,10 @@
     QDockWidget::title {
         background-color: ${surface_control};
         border: 1px solid ${surface_border};
-        border-radius: 0px;
+        border-top-left-radius: ${geometry_border_radius};
+        border-top-right-radius: ${geometry_border_radius};
+        border-bottom-left-radius: 0px;
+        border-bottom-right-radius: 0px;
         padding: ${geometry_padding_compact};
         text-align: left;
         margin-top: ${geometry_spacing_s};
@@ -1662,6 +1665,17 @@
     }
     QDockWidget::float-button:pressed {
         background: ${surface_control_pressed};
+    }
+
+    QDockWidget > .QFrame[frameShape="1"],
+    QDockWidget > .QFrame[frameShape="2"],
+    QDockWidget > .QFrame[frameShape="6"] {
+        border-top: none;
+        border-top-left-radius: 0px;
+        border-top-right-radius: 0px;
+        border-bottom-left-radius: ${geometry_border_radius};
+        border-bottom-right-radius: ${geometry_border_radius};
+        margin-bottom: ${geometry_spacing_s};
     }
 
     /* Standalone tab bar used by QMainWindow for tabified QDockWidgets */
@@ -1898,7 +1912,93 @@
         border-color: ${surface_border};
     }
 
-/* -----QFrame Dividers----- */
+/* -----QFrame----- */
+
+    /* Exact-class .QFrame selectors avoid clobbering QFrame subclasses
+       (QPlainTextEdit, QTreeView, QTableView, QScrollArea, QLabel, etc.).
+       Qt frameShape values:  NoFrame=0, Box=1, Panel=2, WinPanel=3,
+                              HLine=4, VLine=5, StyledPanel=6
+       Qt frameShadow values: Plain=16, Raised=32, Sunken=48 */
+
+    .QFrame[frameShape="0"] { /* NoFrame */
+        background-color: transparent;
+        border: none;
+    }
+
+    .QFrame[frameShape="6"] { /* StyledPanel */
+        background-color: ${surface_window};
+        border: 1px solid ${surface_border};
+        border-radius: ${geometry_border_radius};
+    }
+    .QFrame[frameShape="6"][frameShadow="32"] { /* StyledPanel + Raised */
+        background-color: ${surface_control};
+        border-color: ${surface_border_hover};
+    }
+    .QFrame[frameShape="6"][frameShadow="48"] { /* StyledPanel + Sunken */
+        background-color: ${surface_inset};
+        border-color: ${surface_border};
+    }
+
+    .QFrame[frameShape="1"] { /* Box */
+        background-color: ${surface_window};
+        border: 1px solid ${surface_border};
+        border-radius: ${geometry_border_radius};
+    }
+    .QFrame[frameShape="1"][frameShadow="32"] { /* Box + Raised */
+        border-color: ${surface_border_hover};
+    }
+    .QFrame[frameShape="1"][frameShadow="48"] { /* Box + Sunken */
+        background-color: ${surface_inset};
+        border-color: ${surface_border};
+    }
+
+    .QFrame[frameShape="2"] { /* Panel */
+        background-color: ${surface_window};
+        border: 1px solid ${surface_border};
+        border-radius: ${geometry_border_radius};
+    }
+    .QFrame[frameShape="2"][frameShadow="32"] { /* Panel + Raised */
+        background-color: ${surface_control};
+        border-top-color: ${surface_border_hover};
+        border-left-color: ${surface_border_hover};
+        border-bottom-color: ${surface_border_pressed};
+        border-right-color: ${surface_border_pressed};
+    }
+    .QFrame[frameShape="2"][frameShadow="48"] { /* Panel + Sunken */
+        background-color: ${surface_inset};
+        border-top-color: ${surface_border_pressed};
+        border-left-color: ${surface_border_pressed};
+        border-bottom-color: ${surface_border_hover};
+        border-right-color: ${surface_border_hover};
+    }
+
+    .QFrame[frameShape="3"] { /* WinPanel */
+        background-color: ${surface_window};
+        border: 1px solid ${surface_border};
+        border-radius: 0px;
+    }
+    .QFrame[frameShape="3"][frameShadow="32"] { /* WinPanel + Raised */
+        background-color: ${surface_control};
+        border-top-color: ${surface_border_hover};
+        border-left-color: ${surface_border_hover};
+        border-bottom-color: ${surface_border_pressed};
+        border-right-color: ${surface_border_pressed};
+    }
+    .QFrame[frameShape="3"][frameShadow="48"] { /* WinPanel + Sunken */
+        background-color: ${surface_inset};
+        border-top-color: ${surface_border_pressed};
+        border-left-color: ${surface_border_pressed};
+        border-bottom-color: ${surface_border_hover};
+        border-right-color: ${surface_border_hover};
+    }
+
+    .QFrame[frameShape="1"]:disabled,
+    .QFrame[frameShape="2"]:disabled,
+    .QFrame[frameShape="3"]:disabled,
+    .QFrame[frameShape="6"]:disabled {
+        background-color: ${surface_window};
+        border-color: ${surface_border};
+    }
 
     QFrame[frameShape="4"], /* HLine */
     QFrame[frameShape="5"] { /* VLine */

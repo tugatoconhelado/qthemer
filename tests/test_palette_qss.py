@@ -342,3 +342,23 @@ def test_template_qss_dock_widget_is_flush_without_child_selector(
     title_block = compiled_qss.split("QDockWidget::title {", 1)[1].split("}", 1)[0]
     assert "margin-left" not in title_block
     assert "margin-right" not in title_block
+
+
+@pytest.mark.parametrize("density", list(Density))
+def test_template_qss_styles_exact_qframe_shapes_and_shadows(
+    dark_theme: Theme, density: Density
+) -> None:
+    """QFrame container shapes use exact .QFrame selectors across all densities."""
+    builder = StyleSheetBuilder(StyleMode.FULL, density=density)
+    compiled_qss = builder.build(dark_theme)
+    assert "$" not in compiled_qss
+
+    for shape_val in ("0", "1", "2", "3", "6"):
+        assert f'.QFrame[frameShape="{shape_val}"]' in compiled_qss
+        # Guard against bare QFrame[frameShape=...] leaking onto subclasses
+        assert f' QFrame[frameShape="{shape_val}"]' not in compiled_qss
+        assert f'\nQFrame[frameShape="{shape_val}"]' not in compiled_qss
+
+    for shape_val in ("1", "2", "3", "6"):
+        assert f'.QFrame[frameShape="{shape_val}"][frameShadow="32"]' in compiled_qss
+        assert f'.QFrame[frameShape="{shape_val}"][frameShadow="48"]' in compiled_qss
