@@ -326,3 +326,19 @@ def test_stylesheet_density_rejects_invalid_preset(dark_theme: Theme) -> None:
 
     with pytest.raises(ValueError):
         StyleSheetBuilder(StyleMode.FULL, density="invalid")
+
+
+@pytest.mark.parametrize("density", list(Density))
+def test_template_qss_dock_widget_is_flush_without_child_selector(
+    dark_theme: Theme, density: Density
+) -> None:
+    """QDockWidget::title stays flush with no QDockWidget > QWidget selector."""
+    builder = StyleSheetBuilder(StyleMode.FULL, density=density)
+    compiled_qss = builder.build(dark_theme)
+
+    assert "QDockWidget > QWidget" not in compiled_qss
+    assert "QDockWidget::title {" in compiled_qss
+
+    title_block = compiled_qss.split("QDockWidget::title {", 1)[1].split("}", 1)[0]
+    assert "margin-left" not in title_block
+    assert "margin-right" not in title_block

@@ -1620,15 +1620,10 @@
     QDockWidget::title {
         background-color: ${surface_control};
         border: 1px solid ${surface_border};
-        border-top-left-radius: ${geometry_border_radius};
-        border-top-right-radius: ${geometry_border_radius};
-        border-bottom-left-radius: 0px;
-        border-bottom-right-radius: 0px;
+        border-radius: 0px;
         padding: ${geometry_padding_compact};
         text-align: left;
         margin-top: ${geometry_spacing_s};
-        margin-left: ${geometry_spacing_s};
-        margin-right: ${geometry_spacing_s};
     }
 
     QDockWidget::close-button {
@@ -1669,34 +1664,21 @@
         background: ${surface_control_pressed};
     }
 
-    QDockWidget > QWidget {
-        background-color: ${surface_window};
-        border: 1px solid ${surface_border};
-        border-top: none;
-        border-bottom-left-radius: ${geometry_border_radius};
-        border-bottom-right-radius: ${geometry_border_radius};
-        margin-bottom: ${geometry_spacing_s};
-        margin-left: ${geometry_spacing_s};
-        margin-right: ${geometry_spacing_s};
-    }
-
     /* Standalone tab bar used by QMainWindow for tabified QDockWidgets */
     QMainWindow > QTabBar {
         border: none;
-        margin-bottom: ${geometry_spacing_m};
-        margin-left: ${geometry_spacing_m};
-        margin-right: ${geometry_spacing_m};
+        margin: 0px;
         qproperty-expanding: 1;
     }
 
     QMainWindow > QTabBar::tab:bottom {
-        margin-bottom: ${geometry_spacing_m};
+        margin-bottom: ${geometry_spacing_s};
     }
     QMainWindow > QTabBar::tab:bottom:first {
-        margin-left: ${geometry_spacing_m};
+        margin-left: 0px;
     }
     QMainWindow > QTabBar::tab:bottom:last {
-        margin-right: ${geometry_spacing_m};
+        margin-right: 0px;
     }
 
 /* -----QMdiArea & QMdiSubWindow ----- */
