@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-07
+
+### Changed
+- **`QFrame` Styling & Fused `QDockWidget` Cards (`StyleMode.FULL`)**: Added exact-class `.QFrame` rules in `template.qss` for `NoFrame`, `Box`, `Panel`, `WinPanel`, and `StyledPanel` across `Plain`, `Raised`, `Sunken`, and `:disabled` states without leaking onto `QFrame` subclasses. Rounded `QDockWidget::title` top corners, fused direct `QDockWidget > .QFrame` bordered cards seamlessly below the title bar, and added consistent bottom spacing for all direct `QDockWidget > .QFrame` containers (#20).
+- **Demo Workbench & Preview (`qthemer-demo`, `ThemePreviewWidget`)**: Added live style repolishing when switching `QFrame.Shadow` in `ThemePreviewWidget`, expanded `QToolBox` with interactive controls and a direct `QPlainTextEdit` page, and added a tabified `Activity Log` dock alongside `Theme Inspector` (#20, #27).
+
+### Fixed
+- **Narrowed Container & `QToolBox` QSS Selectors**: Replaced broad `QScrollArea > QWidget > QWidget`, `QMdiSubWindow > QWidget`, and `QToolBox > QScrollArea > QWidget > QWidget` selectors with exact-class `.QWidget` so direct child editors/views retain their `surface_inset` fill, and narrowed `QToolBox QAbstractButton` to `QToolBox > QAbstractButton` so buttons inside `QToolBox` pages keep their natural height (#27).
+- **Tabified `QDockWidget` `QTabBar` Spacing**: Matched top and bottom margins on `QMainWindow > QTabBar` and its tabs so the `surface_control` pill background no longer stretches into the bottom margin or touches the status bar (#27).
+
 ## [0.2.2] - 2026-12-07
 
 ### Fixed
@@ -73,6 +83,7 @@ the preview on import (#22).
 - **Optional Plot Theming**: Lazy-imported `PyQtGraphAdapter` and `MatplotlibAdapter`, `apply_plot_theme()`, `ThemeManager.bind_plot()`, `sync_plot_defaults()`, `trace_pen()`, and extensible `PlotAdapter` registry.
 - **Interactive Workbench Demo (`qthemer-demo`)**: Pure-Python demonstration application with live theme, style mode, and density controls plus a dockable theme inspector.
 
+[0.2.3]: https://github.com/tugatoconhelado/qthemer/compare/0.2.2...0.2.3
 [0.2.2]: https://github.com/tugatoconhelado/qthemer/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/tugatoconhelado/qthemer/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/tugatoconhelado/qthemer/compare/0.1.0...0.2.0
