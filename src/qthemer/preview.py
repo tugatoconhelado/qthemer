@@ -552,6 +552,76 @@ class ThemePreviewWidget(QWidget, _TabMixin):
         gb_row_2.addWidget(disabled_gb_checkable)
         layout.addLayout(gb_row_2)
 
+        layout.addWidget(self._heading("Frames & Dividers"))
+
+        shadow_row = QHBoxLayout()
+        shadow_row.addWidget(QLabel("Frame shadow:"))
+        shadow_combo = QComboBox()
+        for shadow in (
+            QFrame.Shadow.Plain,
+            QFrame.Shadow.Raised,
+            QFrame.Shadow.Sunken,
+        ):
+            shadow_combo.addItem(shadow.name, userData=shadow)
+        shadow_row.addWidget(shadow_combo)
+        shadow_row.addStretch()
+        layout.addLayout(shadow_row)
+
+        frames_grid = QGridLayout()
+        for col in range(3):
+            frames_grid.setColumnStretch(col, 1)
+
+        sample_frames: list[QFrame] = []
+        for idx, shape in enumerate(
+            (
+                QFrame.Shape.StyledPanel,
+                QFrame.Shape.Panel,
+                QFrame.Shape.Box,
+                QFrame.Shape.WinPanel,
+                QFrame.Shape.NoFrame,
+            )
+        ):
+            frame = QFrame()
+            frame.setFrameShape(shape)
+            f_layout = QVBoxLayout(frame)
+            f_layout.addWidget(QLabel(f"QFrame ({shape.name})"))
+            f_muted = QLabel(f"{shape.name} framed container")
+            f_muted.setProperty("variant", "muted")
+            f_layout.addWidget(f_muted)
+            frames_grid.addWidget(frame, idx // 3, idx % 3)
+            sample_frames.append(frame)
+
+        dividers_frame = QFrame()
+        dividers_frame.setFrameShape(QFrame.Shape.NoFrame)
+        dividers_layout = QHBoxLayout(dividers_frame)
+
+        hf_layout = QVBoxLayout()
+        hf_layout.addWidget(QLabel("HLine Frame"))
+        hline = QFrame()
+        hline.setFrameShape(QFrame.Shape.HLine)
+        hf_layout.addWidget(hline)
+        dividers_layout.addLayout(hf_layout)
+
+        vline_row = QHBoxLayout()
+        vline_row.addWidget(QLabel("Left of VLine"))
+        vline = QFrame()
+        vline.setFrameShape(QFrame.Shape.VLine)
+        vline_row.addWidget(vline)
+        vline_row.addWidget(QLabel("Right of VLine"))
+        dividers_layout.addLayout(vline_row)
+
+        sample_frames.extend((hline, vline))
+        frames_grid.addWidget(dividers_frame, 1, 2)
+        layout.addLayout(frames_grid)
+
+        def _on_shadow_changed(index: int) -> None:
+            selected = shadow_combo.itemData(index)
+            if isinstance(selected, QFrame.Shadow):
+                for sample in sample_frames:
+                    sample.setFrameShadow(selected)
+
+        shadow_combo.currentIndexChanged.connect(_on_shadow_changed)
+
         layout.addWidget(self._heading("Splitter"))
 
         splitter = QSplitter(Qt.Orientation.Horizontal)

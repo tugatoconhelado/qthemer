@@ -7,19 +7,27 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint, QSettings, QTimer
+from PySide6.QtCore import QMargins, QPoint, QSettings, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QPalette
 from PySide6.QtWidgets import (
     QDialogButtonBox,
+    QDockWidget,
+    QFrame,
+    QLabel,
     QLineEdit,
     QMainWindow,
     QMenu,
     QMessageBox,
+    QPlainTextEdit,
     QStyle,
+    QVBoxLayout,
+    QWidget,
 )
 from pytestqt.qtbot import QtBot
 
 from qthemer import (
+    Density,
+    StyleMode,
     Theme,
     ThemeManager,
     ThemeSelectorDialog,
@@ -511,11 +519,97 @@ def test_standard_pixmap_gallery_population_filter_and_clipboard(
     assert clipboard.text() == "QStyle.StandardPixmap.SP_MediaPlay"
 
 
+class _ZeroMarginDockPanel(QWidget):
+    """Composite QWidget subclass with zero layout margins (e.g. RichJupyterWidget)."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.editor = QPlainTextEdit("Panel content")
+        layout.addWidget(self.editor)
+
+
+@pytest.mark.parametrize("density", list(Density))
+def test_dock_widget_aligns_plain_qwidget_and_qframe_identically(
+    qtbot: QtBot,
+    manager: ThemeManager,
+    density: Density,
+) -> None:
+    """Plain QWidget, QWidget subclasses, and QFrame align inside QDockWidget."""
+    manager.set_style_mode(StyleMode.FULL)
+    manager.set_density(density)
+
+    win = QMainWindow()
+    win.resize(900, 450)
+    win.setCentralWidget(QLabel("Central"))
+    qtbot.addWidget(win)
+
+    # 1. Custom QWidget subclass with zero layout margins
+    dock_custom = QDockWidget("CustomPanel", win)
+    panel = _ZeroMarginDockPanel(dock_custom)
+    dock_custom.setWidget(panel)
+    win.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock_custom)
+
+    # 2. QFrame container with zero layout margins
+    dock_frame = QDockWidget("QFrame", win)
+    frame = QFrame(dock_frame)
+    frame_layout = QVBoxLayout(frame)
+    frame_layout.setContentsMargins(0, 0, 0, 0)
+    frame_editor = QPlainTextEdit("Frame content")
+    frame_layout.addWidget(frame_editor)
+    dock_frame.setWidget(frame)
+    win.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock_frame)
+
+    # 3. Direct QPlainTextEdit keeps its own symmetric padding/border
+    dock_direct = QDockWidget("DirectEditor", win)
+    direct_editor = QPlainTextEdit("Direct content")
+    dock_direct.setWidget(direct_editor)
+    win.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock_direct)
+
+    # 4. Custom QWidget subclass with local stylesheet
+    dock_local_qss = QDockWidget("LocalQSS", win)
+    local_panel = _ZeroMarginDockPanel(dock_local_qss)
+    local_panel.setStyleSheet("QPlainTextEdit { color: red; }")
+    dock_local_qss.setWidget(local_panel)
+    win.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock_local_qss)
+
+    win.show()
+    qtbot.waitExposed(win)
+
+    # Custom QWidget, QFrame, and local-QSS QWidget all align identically to dock width
+    assert panel.contentsMargins() == QMargins(0, 0, 0, 0)
+    assert frame.contentsMargins() == QMargins(0, 0, 0, 0)
+    assert local_panel.contentsMargins() == QMargins(0, 0, 0, 0)
+    assert panel.geometry().width() == dock_custom.width()
+    assert panel.editor.geometry().width() == dock_custom.width()
+    assert frame.geometry().width() == dock_frame.width()
+    assert frame_editor.geometry().width() == dock_frame.width()
+    assert local_panel.geometry().width() == dock_local_qss.width()
+    assert local_panel.editor.geometry().width() == dock_local_qss.width()
+
+    # Title bar left/right borders align flush with dock edges (x=0 and x=width-1)
+    title_img = dock_custom.grab().toImage()
+    dpr = title_img.devicePixelRatio()
+    border_hex = manager.theme.tokens.surface.border.lower()
+    title_y = round(panel.geometry().y() * dpr) - 1
+    assert title_img.pixelColor(0, title_y).name().lower() == border_hex
+    assert (
+        title_img.pixelColor(title_img.width() - 1, title_y).name().lower()
+        == border_hex
+    )
+
+    # Direct editor retains symmetric margins rather than being clobbered
+    direct_margins = direct_editor.contentsMargins()
+    assert direct_margins.left() == direct_margins.right()
+    assert direct_margins.top() == direct_margins.bottom()
+    assert direct_margins.top() > 0
+
+
 def test_demo_main_window_navigation_and_live_controls(
     qtbot: QtBot, manager: ThemeManager
 ) -> None:
     """DemoMainWindow switches pages exclusively and syncs theme, mode, and density."""
-    from qthemer import Density, StyleMode
     from qthemer.__main__ import DemoMainWindow
 
     win = DemoMainWindow(manager=manager)
