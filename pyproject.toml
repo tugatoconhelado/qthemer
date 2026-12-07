@@ -8,32 +8,32 @@ license-files = ["LICENSE", "src/qthemer/resources/icons/LICENSE"]
 authors = [{ name = "Nicolás Vera Castillo", email = "nicolas.vera@uc.cl" }]
 requires-python = ">=3.11"
 keywords = [
-    "pyside6",
-    "qt",
-    "qt6",
-    "theme",
-    "dark-mode",
-    "qss",
-    "pyqtgraph",
-    "matplotlib",
+  "pyside6",
+  "qt",
+  "qt6",
+  "theme",
+  "dark-mode",
+  "qss",
+  "pyqtgraph",
+  "matplotlib",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Environment :: X11 Applications :: Qt",
-    "Intended Audience :: Developers",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
-    "Topic :: Software Development :: User Interfaces",
-    "Typing :: Typed",
+  "Development Status :: 3 - Alpha",
+  "Environment :: X11 Applications :: Qt",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: User Interfaces",
+  "Typing :: Typed",
 ]
 dependencies = [
-    "pydantic>=2.14.2",
-    "pyside6>=6.6.0,!=6.12.0; python_version < '3.12'",
-    "pyside6>=6.6.0; python_version >= '3.12'",
+  "pydantic>=2.14.2",
+  "pyside6>=6.6.0,!=6.12.0; python_version < '3.12'",
+  "pyside6>=6.6.0; python_version >= '3.12'",
 ]
 
 [project.urls]
@@ -56,11 +56,11 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "pytest>=9.2.0",
-    "pytest-cov>=7.1.0",
-    "pytest-qt>=4.5.0",
-    "ruff>=0.17.6",
-    "ty>=0.0.112",
+  "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
+  "pytest-qt>=4.5.0",
+  "ruff>=0.17.6",
+  "ty>=0.0.112",
 ]
 
 [tool.pytest.ini_options]
